@@ -27,7 +27,7 @@ Then, if needed, an **optional add-on**: a mobile convoy.
 The colored cards are the four core steps. The convoy is not required for R1 or R2; it is an interim response for the villages that remain far after the investment.
 
 <div class="landscape">
-<img src="rifaccess-village-story.png" alt="One village, end to end">
+<img src="../visuals/rifaccess-village-story.png" alt="One village, end to end">
 </div>
 
 ---
@@ -205,6 +205,6 @@ The 2-hour rule can still be used as an **equity constraint** for primary care. 
 
 ## Go deeper
 
-The full method, model cards, validation plan and open decisions are in **`rifaccess-system-architecture.md`**.
+The full method, model cards, validation plan and open decisions are in **`../architecture/rifaccess-system-architecture.md`**.
 
-**Visuals:** `rifaccess-village-story.png` (this one), `rifaccess-technical-map.png` (architecture and tools), `rifaccess-geo-toolkit.png` (geo concepts and tools), `rifaccess-plan.png` (four-week plan). All four are also in `rifaccess-visual-pack.pdf`.
+**Visuals:** `../visuals/rifaccess-village-story.png` (this one), `../visuals/rifaccess-technical-map.png` (architecture and tools), `../visuals/rifaccess-geo-toolkit.png` (geo concepts and tools), `../visuals/rifaccess-plan.png` (four-week plan). All four are also in `../visuals/rifaccess-visual-pack.pdf`.

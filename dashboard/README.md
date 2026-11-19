@@ -1,6 +1,6 @@
 # `dashboard/` — planner interface
 
-Not built yet. The design is in `rifaccess-technical-map.png` and `rifaccess-village-story.png`.
+Not built yet. The design is in `../docs/visuals/rifaccess-technical-map.png` and `../docs/visuals/rifaccess-village-story.png`.
 
 ## Screens
 

@@ -23,7 +23,10 @@
 │   ├── data.md             # inventory, links, first findings
 │   ├── team.md             # 4 roles, RACI, weekly focus
 │   ├── decisions.md        # accepted and open decisions
-│   └── architecture/       # long-form method notes
+│   ├── architecture/       # method + history
+│   ├── guides/             # plain-language guide
+│   ├── plan/               # four-week plan
+│   └── visuals/            # four visuals + A3 pack
 ├── pipelines/              # 10 stages: boundaries → geolocate → access → features → M1 → M2 → validate
 ├── src/rifaccess/          # shared Python package (config, geo helpers)
 ├── scripts/
@@ -92,13 +95,15 @@ See **`docs/data.md`** for the full inventory, direct links and findings.
 
 | File | What it is |
 |---|---|
-| `rifaccess-village-story.png` | Non-technical one-village story |
-| `rifaccess-technical-map.png` | Technical architecture with the tools |
-| `rifaccess-geo-toolkit.png` | Geo concepts, tools and learning order |
-| `rifaccess-plan.png` | Four-week visual plan |
-| `rifaccess-visual-pack.pdf` | All four on A3 pages |
-| `rifaccess-simple-guide.pdf` | 7-page plain-language guide |
-| `rifaccess-system-architecture.md` | Detailed method and architecture |
+| `docs/visuals/rifaccess-village-story.png` | Non-technical one-village story |
+| `docs/visuals/rifaccess-technical-map.png` | Technical architecture with the tools |
+| `docs/visuals/rifaccess-geo-toolkit.png` | Geo concepts, tools and learning order |
+| `docs/visuals/rifaccess-plan.png` | Four-week visual plan |
+| `docs/visuals/rifaccess-visual-pack.pdf` | All four on A3 pages |
+| `docs/guides/rifaccess-simple-guide.pdf` | 7-page plain-language guide |
+| `docs/architecture/rifaccess-system-architecture.md` | Detailed method and architecture |
+
+The superseded originals are archived outside the repository at `/home/soulaymane/dev/Hackathons/datathon-docs` and are not tracked by git. See `docs/architecture/history.md`.
 
 ---
 
@@ -126,7 +131,7 @@ The four-week plan:
 3. **Week 3 — R2:** candidate sites, M2, MCLP/p-median, dashboard.
 4. **Week 4 — Proof:** field validation, sensitivity, report, pitch.
 
-See **`rifaccess-plan.md`** and **`rifaccess-plan.png`**. The convoy is outside the critical path.
+See **`docs/plan/rifaccess-plan.md`** and **`docs/visuals/rifaccess-plan.png`**. The convoy is outside the critical path.
 
 ---
 

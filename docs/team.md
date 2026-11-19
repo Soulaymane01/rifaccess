@@ -63,7 +63,7 @@ R = responsible, A = accountable, C = consulted, I = informed.
 
 | Person | Learn first | When | Resource |
 |---|---|---|---|
-| **Geo** | QGIS, CRS, GDAL, GRASS `r.walk` | Week 1 | `rifaccess-geo-toolkit.png` |
+| **Geo** | QGIS, CRS, GDAL, GRASS `r.walk` | Week 1 | `visuals/rifaccess-geo-toolkit.png` |
 | **ML** | LightGBM, SHAP, OR-Tools | Week 1–2 | Architecture doc, Section 6–7 |
 | **Platform** | DuckDB, PostGIS, FastAPI | Week 1 | `docs/data.md`, `pipelines/README.md` |
 | **Product** | MapLibre, deck.gl, Figma | Week 1 | Prototype screens |

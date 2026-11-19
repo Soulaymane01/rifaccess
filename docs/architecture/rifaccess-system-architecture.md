@@ -105,7 +105,7 @@ The whiteboard says: *one village → M1 → isolation true/false + recommendati
 | 4 | **"Close to all villages equally"** | Equal distance is geometrically impossible and politically undesirable. A site cannot be equally close to villages on both sides of a ridge. "Equal" also hides the difference between efficiency (total people reached) and equity (the worst-off are reached) | Define the objective explicitly: maximise population-weighted coverage within a threshold, or minimise population-weighted travel time. Add equity constraints (max time, coverage of the bottom quintile) and show the Pareto frontier |
 | 5 | **A universal "less than 2 hours walking" rule** | In the Rif, 2 hours of walking is roughly 4–6 km and 400–800 m of climb. Requiring every douar to be within 2 hours' walk of a hospital would imply dozens of hospitals and is not affordable. A single threshold for all services also confuses walking with motorised access | Use **tiered thresholds by service and mode** (e.g. 30 min walk to primary school, 60 min to a health centre, 90–120 min by road to a hospital). Treat them as adjustable policy parameters, and show the cost of tightening them |
 | 6 | **Running M1 independently for every village, then repeating it 3,020 times** | Per-village inference loses spatial context (neighbouring douars, shared roads, shared facilities) and is computationally wasteful if each run does its own routing. The whiteboard's "multi-village" step is exactly where the useful signal is | Build one **multi-source accessibility surface** for the whole region (a handful of raster passes), then a per-douar feature table. M1 sees the douar *and* its spatial neighbourhood. No per-village Dijkstra |
-| 7 | **Using the HCP douar table as if it had coordinates** | The HCP douar file has population and households but **no coordinates** (confirmed in `sources.md`). Every map, every travel time and every recommendation depends on locating those 3,020 douars | Treat douar geolocation as an explicit sub-project with confidence tiers, multiple methods and field validation. Show low-confidence douars differently on the map |
+| 7 | **Using the HCP douar table as if it had coordinates** | The HCP douar file has population and households but **no coordinates** (confirmed in `../data.md`). Every map, every travel time and every recommendation depends on locating those 3,020 douars | Treat douar geolocation as an explicit sub-project with confidence tiers, multiple methods and field validation. Show low-confidence douars differently on the map |
 | 8 | **Putting mobile convoys inside R2** | A convoy is not a building. It is a periodic routing and scheduling problem: who to visit, in what order, with what capacity, how often. It also depends on real-time or seasonal need data that we do not have | Make it **R3**, a separate module. Be honest that it recommends *priority circuits*, not real-time dispatch. "Who is in need" becomes a transparent need proxy, not a claim of live knowledge |
 
 ### 1.3 The corrected mental model
@@ -493,25 +493,25 @@ These are conceptual JSON contracts. They are deliberately explicit: the contrac
 
 ### 4.1 Source inventory
 
-The table below separates what is **confirmed** (accessed or verified in `sources.md` or during this review), what is **likely** (well-known public dataset, coverage not yet checked for TTH) and what is **to verify** (needs a download or a phone call).
+The table below separates what is **confirmed** (accessed or verified in `../data.md` or during this review), what is **likely** (well-known public dataset, coverage not yet checked for TTH) and what is **to verify** (needs a download or a phone call).
 
 | Theme | Source | Use in the system | Grain / format | Status | Notes |
 |---|---|---|---|---|---|
-| **Administrative boundaries** | OSM `admin_level=8` via Geofabrik | Commune aggregation, maps | Polygon, 146 communes | Confirmed in `sources.md` | No HCP code; 140/146 name matches, 6 to fix |
+| **Administrative boundaries** | OSM `admin_level=8` via Geofabrik | Commune aggregation, maps | Polygon, 146 communes | Confirmed in `../data.md` | No HCP code; 140/146 name matches, 6 to fix |
 | | GADM 4.1 level 4 | Fallback | Polygon | Confirmed | Outdated 16-region split; do not use as primary |
 | | HDX COD-AB Morocco | Province and region | Polygon | Confirmed | Region/province only |
-| **Douar population** | HCP RGPH 2024 douar table | Demand, vulnerability, diagnosis | ~3,020 rows, XLSX | Confirmed in `sources.md` | **No coordinates**; this is the central geolocation problem |
-| **Commune indicators** | HCP RGPH 2024 XLSX + Superset API | Vulnerability, validation | Commune | Confirmed in `sources.md` | The Superset platform adds distance to paved road; excellent external check |
+| **Douar population** | HCP RGPH 2024 douar table | Demand, vulnerability, diagnosis | ~3,020 rows, XLSX | Confirmed in `../data.md` | **No coordinates**; this is the central geolocation problem |
+| **Commune indicators** | HCP RGPH 2024 XLSX + Superset API | Vulnerability, validation | Commune | Confirmed in `../data.md` | The Superset platform adds distance to paved road; excellent external check |
 | **Buildings and settlements** | Overture Maps buildings | Douar geolocation, building density | Global, GeoParquet | Likely | Combines OSM, Google and Microsoft; check TTH coverage |
 | | Microsoft GlobalMLBuildingFootprints | Same | Global, GeoJSON/Parquet | Likely | ODbL; available on Planetary Computer |
 | | World Settlement Footprint 2019 | Settlement cluster detection | 10 m binary mask | Likely | Sentinel-1/2 derived; global |
 | | GHSL built-up / GHS-POP | Settlement and population | 100 m / 1 km | Likely | Useful cross-check |
-| | Google Open Buildings | — | — | **Not usable** | Does not cover TTH per `sources.md` (0 tiles) |
-| **Population grids** | WorldPop R2025A 100 m | Disaggregation, cross-check | 100 m GeoTIFF | Confirmed in `sources.md` | Choose one grid and document it |
-| | Kontur Population | Alternative | 400 m hex, GeoPackage | Confirmed in `sources.md` | Good for sparse rural areas |
-| **Roads and tracks** | OSM Morocco (Geofabrik) | Network, drivable road, gateways | PBF, daily | Confirmed in `sources.md` | Completeness varies; unmapped tracks are the main bias |
+| | Google Open Buildings | — | — | **Not usable** | Does not cover TTH per `../data.md` (0 tiles) |
+| **Population grids** | WorldPop R2025A 100 m | Disaggregation, cross-check | 100 m GeoTIFF | Confirmed in `../data.md` | Choose one grid and document it |
+| | Kontur Population | Alternative | 400 m hex, GeoPackage | Confirmed in `../data.md` | Good for sparse rural areas |
+| **Roads and tracks** | OSM Morocco (Geofabrik) | Network, drivable road, gateways | PBF, daily | Confirmed in `../data.md` | Completeness varies; unmapped tracks are the main bias |
 | | Overture transportation | Cross-check | Global | Likely | May fill some OSM gaps |
-| **Terrain** | Copernicus DEM GLO-30 | Slope, cost surface | 30 m COG tiles | Confirmed in `sources.md` | Prefer AWS tiles |
+| **Terrain** | Copernicus DEM GLO-30 | Slope, cost surface | 30 m COG tiles | Confirmed in `../data.md` | Prefer AWS tiles |
 | | SRTM / ALOS AW3D30 | Fallback / cross-check | 30 m | Likely | Useful for void filling |
 | **Land cover** | ESA WorldCover 10 m | Walking friction, site suitability | 10 m, 2020/2021 | Likely | Global, CC BY 4.0 |
 | | Dynamic World | Near-real-time land cover | 10 m | Likely | Optional |
@@ -532,9 +532,9 @@ The table below separates what is **confirmed** (accessed or verified in `source
 | **Facility capacity** | Ministry "Santé en chiffres", provincial stats | E2SFCA supply | Province/type | To verify | If unavailable, use type-based proxies |
 | **School enrolment** | RGPH 2024 scolarisation; MENPS stats | Validation and demand | Commune | Confirmed | A low enrolment rate in a high-barrier commune is corroborating evidence |
 | **Vulnerability** | RGPH 2024 (illiteracy, disability, housing, water, age) | Weighting | Commune, douar where available | Confirmed | Prefer RGPH over old communal HDI |
-| **Road distance check** | RGPH platform "distance moyenne des logements à la route goudronnée" | External validation | Commune | Confirmed in `sources.md` | A rare independent check on our road distances |
-| **Connectivity** | Ookla Open Data | Optional connectivity layer | Global, quarterly | Confirmed in `sources.md` | **CC BY-NC-SA: non-commercial**; check before business use |
-| | OpenCellID | Cell tower locations | Global | Confirmed in `sources.md` | Free token required |
+| **Road distance check** | RGPH platform "distance moyenne des logements à la route goudronnée" | External validation | Commune | Confirmed in `../data.md` | A rare independent check on our road distances |
+| **Connectivity** | Ookla Open Data | Optional connectivity layer | Global, quarterly | Confirmed in `../data.md` | **CC BY-NC-SA: non-commercial**; check before business use |
+| | OpenCellID | Cell tower locations | Global | Confirmed in `../data.md` | Free token required |
 | **Field validation** | Teachers, health workers, associations, drivers | Calibration and truth | 20–40 douars | To do | The most valuable data we do not yet have |
 
 ### 4.2 The douar geolocation problem
@@ -1673,7 +1673,7 @@ Use this as the working checklist for the pipeline.
 
 ## Appendix D — Sources
 
-**Confirmed in `sources.md` (accessed 2026-11-18):**
+**Confirmed in `../data.md` (accessed 2026-11-18):**
 
 - HCP RGPH 2024 indicators (commune): https://www.hcp.ma/file/242671/
 - HCP economic establishments 2023/2024: https://www.hcp.ma/file/242672/

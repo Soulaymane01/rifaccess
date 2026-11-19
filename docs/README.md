@@ -1,0 +1,51 @@
+# Documentation
+
+## Start here
+
+| Document | What it is |
+|---|---|
+| **[data.md](data.md)** | Data inventory, direct links, first findings and Week 1 tasks |
+| **[team.md](team.md)** | Four roles, RACI, weekly focus and first 48 hours |
+| **[decisions.md](decisions.md)** | Accepted decisions and open questions |
+
+## Architecture
+
+| Document | What it is |
+|---|---|
+| **[architecture/rifaccess-system-architecture.md](architecture/rifaccess-system-architecture.md)** | Detailed method and architecture: GIS, M1/R1, M2/OR/R2, validation, ethics |
+| **[architecture/history.md](architecture/history.md)** | What the original plan and whiteboard proposed, what changed, and what was archived |
+
+## Guides
+
+| Document | What it is |
+|---|---|
+| **[guides/rifaccess-simple-guide.md](guides/rifaccess-simple-guide.md)** | Plain-language guide, 7 pages |
+| **[guides/rifaccess-simple-guide.pdf](guides/rifaccess-simple-guide.pdf)** | The same guide as a PDF |
+
+## Plan
+
+| Document | What it is |
+|---|---|
+| **[plan/rifaccess-plan.md](plan/rifaccess-plan.md)** | Four-week plan: what to build, in what order, what to prove |
+
+## Visuals
+
+| File | Audience |
+|---|---|
+| **[visuals/rifaccess-village-story.png](visuals/rifaccess-village-story.png)** | Non-technical |
+| **[visuals/rifaccess-technical-map.png](visuals/rifaccess-technical-map.png)** | Technical |
+| **[visuals/rifaccess-geo-toolkit.png](visuals/rifaccess-geo-toolkit.png)** | Learning GIS |
+| **[visuals/rifaccess-plan.png](visuals/rifaccess-plan.png)** | Team |
+| **[visuals/rifaccess-visual-pack.pdf](visuals/rifaccess-visual-pack.pdf)** | All four on A3 pages |
+
+Each visual also exists as `.svg` (editable) and `.pdf` (one page).
+
+## Archive
+
+The superseded originals — the first combined plan, the whiteboard photos, the original source notes and the earlier one-page overview — are stored **outside the repository** at:
+
+```
+/home/soulaymane/dev/Hackathons/datathon-docs/
+```
+
+They are not tracked by git. See [architecture/history.md](architecture/history.md) for what each file was and why it was replaced.
