@@ -21,8 +21,9 @@ data/external/**
 !data/external/.gitkeep
 
 # Outputs and models
-output/**
+output/*
 !output/README.md
+!output/maps/
 !output/maps/tth_communes.png
 !output/maps/tth_facilities.png
 models/**

@@ -165,7 +165,10 @@ def main() -> None:
             ax=ax, color=colors[i % len(colors)], alpha=0.55, edgecolor="white", linewidth=0.8
         )
         pt = row.geometry.representative_point()
-        ax.text(pt.x, pt.y, short(row["province"]), fontsize=9, ha="center",
+        label = short(row["province"])
+        offsets = {"M'diq-Fnideq": (0.11, -0.02), "Fahs-Anjra": (-0.10, 0.03)}
+        dx, dy = offsets.get(label, (0, 0))
+        ax.text(pt.x + dx, pt.y + dy, label, fontsize=9, ha="center",
                 color="#111827", weight="bold")
     communes.boundary.plot(ax=ax, color="white", linewidth=0.35)
     prov.boundary.plot(ax=ax, color="#111827", linewidth=1.1)
@@ -187,12 +190,19 @@ def main() -> None:
     fig, ax = plt.subplots(figsize=(14, 10))
     communes.plot(ax=ax, color="#F3F4F6", edgecolor="white", linewidth=0.3)
     prov.boundary.plot(ax=ax, color="#111827", linewidth=1.0)
-    edu.plot(ax=ax, color="#2563EB", markersize=6, alpha=0.55, label=f"Education ({len(edu)})")
-    health.plot(ax=ax, color="#DC2626", markersize=10, alpha=0.65, label=f"Health ({len(health)})")
+    edu.plot(ax=ax, color="#2563EB", markersize=6, alpha=0.55)
+    health.plot(ax=ax, color="#DC2626", markersize=10, alpha=0.65)
+    from matplotlib.lines import Line2D
+    handles = [
+        Line2D([0], [0], marker="o", linestyle="", markerfacecolor="#2563EB",
+               markeredgecolor="none", markersize=6, label=f"Education ({len(edu)})"),
+        Line2D([0], [0], marker="o", linestyle="", markerfacecolor="#DC2626",
+               markeredgecolor="none", markersize=8, label=f"Health ({len(health)})"),
+    ]
+    ax.legend(handles=handles, loc="lower left", frameon=True, fontsize=10)
     ax.set_aspect("equal")
     ax.set_axis_off()
     ax.set_title("TTH — OSM/HOT health and education points", fontsize=16, weight="bold")
-    ax.legend(loc="lower left", frameon=True, fontsize=10)
     fig.text(0.01, 0.01, "Source: HOT/OSM exports (GeoParquet), filtered on adm1_name. Coverage is uneven.",
              fontsize=8, color="#6B7280")
     plt.tight_layout()
