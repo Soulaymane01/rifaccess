@@ -1,0 +1,147 @@
+# RifAccess / SihaMap — Datathon Data-Territoires 2026
+
+**Region:** Tanger-Tétouan-Al Hoceima (TTH / TTA), Morocco
+**Question:** Where should we build or send a service so that the most isolated villages get access first?
+
+**Core flow:** Data → GIS → M1/R1 → M2 + OR/R2 → planner. The mobile convoy (R3) is an optional add-on.
+
+---
+
+## Repository map
+
+```
+.
+├── config/
+│   ├── parameters.yml      # thresholds, weights, CRS, seasons
+│   └── sources.json        # every data source, URL, licence, status
+├── data/
+│   ├── raw/                # immutable downloads (git-ignored, manifest committed)
+│   ├── interim/            # cleaned and joined layers (git-ignored)
+│   ├── processed/          # analysis-ready outputs (git-ignored)
+│   └── external/           # third-party extracts (git-ignored)
+├── docs/
+│   ├── data.md             # inventory, links, first findings
+│   ├── team.md             # 4 roles, RACI, weekly focus
+│   ├── decisions.md        # accepted and open decisions
+│   └── architecture/       # long-form method notes
+├── pipelines/              # 10 stages: boundaries → geolocate → access → features → M1 → M2 → validate
+├── src/rifaccess/          # shared Python package (config, geo helpers)
+├── scripts/
+│   ├── download_data.py    # manifest-driven downloader
+│   ├── check_data.py       # verifies the core set
+│   └── prepare_hcp.py      # douar table + verification maps
+├── tests/                  # smoke tests
+├── dashboard/              # planner interface (planned)
+├── notebooks/              # exploration only
+├── output/
+│   ├── maps/               # verification maps
+│   ├── tables/             # province summary, later R1/R2 tables
+│   └── reports/            # one-page briefs
+├── models/                 # model artifacts + cards (git-ignored)
+├── Makefile
+├── pyproject.toml
+└── requirements.txt
+```
+
+---
+
+## Quick start
+
+```bash
+# 1. Data — works with the system Python
+make data          # download 26 core files (~490 MB)
+make data-check    # verify 26/26
+
+# 2. Geo environment — Python 3.11 (the system 3.14 is too new for the geo stack)
+~/.pyenv/versions/3.11.9/bin/python -m venv .venv
+.venv/bin/pip install -r requirements.txt
+
+# 3. First clean tables and maps
+.venv/bin/python scripts/prepare_hcp.py
+
+# 4. Tests
+.venv/bin/pytest -q
+```
+
+---
+
+## What is already done
+
+| Item | Status |
+|---|---|
+| Core data | **26/26 files, 488.5 MB**, manifest with SHA-256 |
+| HCP douars | **3,017** douars, 8 provinces, 129 rural communes, 591 fractions |
+| HCP distances | 6 columns: paved road, carrossable road, primary, collège, lycée, health centre/hospital |
+| Communes | **146 polygons** from OSM `admin_level=8`, saved as GeoPackage |
+| Facilities | 883 health + 1,625 education points (HOT/OSM); 888 Healthsites points |
+| Terrain | 8 Copernicus DEM tiles, 30 m |
+| Population grid | WorldPop 2024, 100 m |
+| Maps | `output/maps/tth_communes.png`, `output/maps/tth_facilities.png` |
+| Tables | `output/tables/hcp_douars_by_province.csv` |
+
+The two data facts that matter most:
+
+1. **The HCP douar file has distances but no coordinates.** The distances are a ready-made validation layer.
+2. **The OSM/HOT facility points are urban-biased.** Official lists + geocoding + confidence are required.
+
+See **`docs/data.md`** for the full inventory, direct links and findings.
+
+---
+
+## Visuals
+
+| File | What it is |
+|---|---|
+| `rifaccess-village-story.png` | Non-technical one-village story |
+| `rifaccess-technical-map.png` | Technical architecture with the tools |
+| `rifaccess-geo-toolkit.png` | Geo concepts, tools and learning order |
+| `rifaccess-plan.png` | Four-week visual plan |
+| `rifaccess-visual-pack.pdf` | All four on A3 pages |
+| `rifaccess-simple-guide.pdf` | 7-page plain-language guide |
+| `rifaccess-system-architecture.md` | Detailed method and architecture |
+
+---
+
+## Team
+
+Four roles:
+
+| Codename | Role | Owns |
+|---|---|---|
+| **Geo** | Geospatial & Data Lead | Data, CRS, douar geolocation, cost surface, access engine |
+| **ML** | ML & Optimization Lead | Feature store, M1/R1, M2, MCLP/p-median, validation |
+| **Platform** | Platform & Backend Lead | Pipeline, PostGIS, API, deployment, reproducibility |
+| **Product** | Product & Frontend Lead | Dashboard, MapLibre, UX, narrative, pitch |
+
+See **`docs/team.md`** for the RACI, the weekly focus and the first 48 hours.
+
+---
+
+## Plan
+
+The four-week plan:
+
+1. **Week 1 — Data:** CRS, commune crosswalk, douar geolocation, pilot province.
+2. **Week 2 — R1:** cost surface, walk + drive, E2SFCA, M1, first map.
+3. **Week 3 — R2:** candidate sites, M2, MCLP/p-median, dashboard.
+4. **Week 4 — Proof:** field validation, sensitivity, report, pitch.
+
+See **`rifaccess-plan.md`** and **`rifaccess-plan.png`**. The convoy is outside the critical path.
+
+---
+
+## Data
+
+- Machine-readable sources: `config/sources.json`
+- Download log: `data/raw/MANIFEST.csv`
+- Inventory and findings: `docs/data.md`
+- Download: `make data` or `python3 scripts/download_data.py --tier core`
+- Check: `make data-check`
+
+---
+
+## Status
+
+**Data foundation:** started. **Access engine:** next. **M1/M2:** not started.
+
+The immediate next step is the **commune crosswalk** and the **douar geolocation** — not the models.

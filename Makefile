@@ -1,0 +1,33 @@
+SHELL := /bin/bash
+
+.PHONY: help data data-list data-check env test lint clean
+
+help:
+	@echo "RifAccess — make targets"
+	@echo "  make data        Download the core datasets"
+	@echo "  make data-list   List every source in the manifest"
+	@echo "  make data-check  Verify that the core files exist"
+	@echo "  make env         Install Python dependencies"
+	@echo "  make test        Run the tests"
+	@echo "  make lint        Run ruff"
+
+data:
+	python3 scripts/download_data.py --tier core
+
+data-list:
+	python3 scripts/download_data.py --list
+
+data-check:
+	python3 scripts/check_data.py
+
+env:
+	python3 -m pip install -r requirements.txt
+
+test:
+	pytest -q
+
+lint:
+	ruff check .
+
+clean:
+	rm -rf __pycache__ .pytest_cache .ruff_cache

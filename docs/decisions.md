@@ -1,0 +1,30 @@
+# Decisions log
+
+One line of rationale per decision. A decision without a reason is not closed.
+
+## Accepted
+
+| ID | Decision | Rationale | Date |
+|---|---|---|---|
+| D-001 | Core flow is **Data → GIS → M1/R1 → M2 + OR/R2 → planner**. R3 convoy is an optional add-on. | The core must work without the convoy; R3 is an interim response, not a dependency. | 2026-11-19 |
+| D-002 | Use **OSM `admin_level=8`** as the primary commune layer; GADM is a fallback only. | OSM has 146 communes for TTH; GADM 4.1 uses the old 16-region split and matches only 100. | 2026-11-19 |
+| D-003 | Treat the **HCP douar distances** as a validation layer, not as ground truth. | They are self-reported averages without coordinates or route geometry; useful for bias checks, not for routing. | 2026-11-19 |
+| D-004 | Fuse **official facility lists + HOT/OSM + Healthsites**; do not use one source alone. | Official lists have names but no coordinates; OSM points are urban-biased; Healthsites has geometry but empty capacity fields. | 2026-11-19 |
+| D-005 | Store in **EPSG:4326**, compute in **EPSG:32630**. | Degrees are not metres; all distance and cost work must be metric. | 2026-11-19 |
+| D-006 | Use **Python 3.11** for the geo environment; the system Python is for downloads. | Python 3.14 lacks stable wheels for the full geo stack; 3.11 has them. | 2026-11-19 |
+| D-007 | Do **not** download heavy rasters until the access engine needs them. | WorldCover/Overture are multi-GB; the pilot cost surface can start with the DEM and a uniform land-cover factor. | 2026-11-19 |
+
+## Open
+
+| ID | Decision | Options | Recommendation | Owner | Needed by |
+|---|---|---|---|---|---|
+| O-01 | Pilot province | Chefchaouen, Al Hoceima | Chefchaouen if field contacts; otherwise Al Hoceima | Geo | Week 1 |
+| O-02 | Service thresholds | proposed 30/60/90–120 or custom | Start with the proposal; validate with directorates | Geo + ML | Week 1 |
+| O-03 | Facility capacity | Ministry data, proxies, mix | Request data; use proxies with sensitivity | ML | Week 2 |
+| O-04 | Douar geolocation | OSM names, building clusters, mix | Mix + confidence tiers + field check | Geo | Week 2 |
+| O-05 | M2 scope | suitability only, + demand forecast | Suitability + exact optimizer; no demand forecast in the core | ML | Week 2 |
+| O-06 | Convoy in the demo | yes / no | Only if R1 + R2 + dashboard are stable | Product | Week 3 |
+| O-07 | Language | FR, AR, EN | FR + AR interface; EN documentation | Product | Week 3 |
+| O-08 | Licensing | Ookla NC, OSM ODbL, HCP terms | Avoid NC for a commercial path; attribute ODbL; check HCP terms | Platform | Week 1 |
+| O-09 | Validation sample | 20, 40, 100 douars | 30–40, stratified by province and access level | Geo | Week 2 |
+| O-10 | Theme framing | existing theme vs proposed | Existing theme: territorial disparities + health/education access | Product | Now |

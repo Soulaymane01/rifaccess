@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Data — never commit raw or large files
+data/raw/**
+!data/raw/MANIFEST.csv
+!data/raw/README.md
+data/interim/**
+!data/interim/.gitkeep
+data/processed/**
+!data/processed/.gitkeep
+data/external/**
+!data/external/.gitkeep
+
+# Outputs and models
+output/**
+!output/README.md
+!output/maps/tth_communes.png
+!output/maps/tth_facilities.png
+models/**
+!models/README.md
+
+# Geospatial and large files
+*.pbf
+*.osm
+*.tif
+*.tiff
+*.gpkg
+*.parquet
+*.zip
+*.shp
+*.dbf
+*.shx
+*.prj
+*.cpg
+*.mbtiles
+*.pmtiles
+
+# Node
+node_modules/
+.next/
+dist/
+
+# OS
+.DS_Store
+Thumbs.db

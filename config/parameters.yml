@@ -1,0 +1,52 @@
+project:
+  name: RifAccess
+  region: Tanger-Tetouan-Al Hoceima
+  region_codes: [TTH, TTA]
+  crs_geographic: EPSG:4326
+  crs_metric: EPSG:32630
+  bbox: [-6.6, 34.4, -3.6, 36.0]
+
+thresholds_min:
+  road: 30
+  primary_school: 30
+  college: 60
+  health_centre: 60
+  hospital: 120
+
+seasons:
+  summer: 1.0
+  winter_moderate: 1.5
+  winter_severe: 2.2
+
+isolation:
+  beta_vulnerability: 0.5
+  flag_threshold: 60
+  weights:
+    road: 0.15
+    primary_school: 0.15
+    college: 0.15
+    health_centre: 0.30
+    hospital: 0.25
+
+dem:
+  resolution_m: 30
+  source: Copernicus GLO-30
+
+population:
+  source: HCP RGPH 2024 + WorldPop 2024
+  douar_count_expected: 3020
+
+access:
+  walk_model: tobler
+  gateways_k: 8
+  seasons: [summer, winter_moderate, winter_severe]
+
+models:
+  m1: lightgbm
+  m2: lightgbm
+  random_seed: 42
+
+optimisation:
+  objective: max_coverage
+  equity: bottom_quintile
+  budget_unit: MAD

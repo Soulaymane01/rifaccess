@@ -1,0 +1,32 @@
+# Pipelines — 10 stages
+
+Each stage is a script in this folder. The table is the contract: inputs, outputs, owner. Status is **planned** until the script exists.
+
+| # | Stage | Inputs | Outputs | Owner | Status |
+|---|---|---|---|---|---|
+| 01 | `01_ingest.py` | `config/sources.json` | `data/raw/`, `MANIFEST.csv` | Platform | done (shell script) |
+| 02 | `02_boundaries.py` | OSM PBF, HCP commune table | 146 communes, crosswalk | Geo | partially done |
+| 03 | `03_geolocate.py` | HCP douars, OSM places, building clusters | douar points + confidence | Geo | planned |
+| 04 | `04_cost_surface.py` | DEM, land cover, rivers, roads | cost rasters (summer/winter) | Geo | planned |
+| 05 | `05_access.py` | cost rasters, road graph, facilities | access table, surfaces, E2SFCA | Geo | planned |
+| 06 | `06_features.py` | access table, HCP, terrain | per-douar feature store | ML | planned |
+| 07 | `07_m1.py` | feature store | M1 model, R1 table | ML | planned |
+| 08 | `08_sites.py` | R1, terrain, constraints | candidate sites | ML | planned |
+| 09 | `09_optimize.py` | candidate sites, travel matrix, budget | R2 plans, Pareto | ML | planned |
+| 10 | `10_validate.py` | R1/R2, field sample, HCP distances | metrics, sensitivity | ML | planned |
+
+## Design rules
+
+- A stage reads only from `data/` and writes only to `data/interim/`, `data/processed/` or `output/`.
+- Every stage is idempotent: rerunning it produces the same outputs.
+- Every stage writes a small JSON metadata file with parameters, versions and row counts.
+- Notebooks are for exploration; **the pipeline is the source of truth**.
+- The access engine is not "preprocessing": it is a first-class stage.
+
+## The first three scripts to write
+
+1. `02_boundaries.py` — crosswalk the 146 communes to HCP names/codes.
+2. `03_geolocate.py` — place the 3,017 douars with confidence tiers.
+3. `04_cost_surface.py` — build the pilot cost surface.
+
+Do not start M1 before the access table is trustworthy. M1 is an estimator, not a substitute for geography.

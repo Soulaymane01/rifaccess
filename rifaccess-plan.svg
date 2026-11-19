@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1250" viewBox="0 0 2000 1250">
+<defs><filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="7" stdDeviation="11" flood-color="#1F2937" flood-opacity="0.08"/></filter><pattern id="dots" width="34" height="34" patternUnits="userSpaceOnUse"><circle cx="1.4" cy="1.4" r="1.2" fill="#EAE4D7"/></pattern></defs>
+<rect x="0" y="0" width="2000" height="1250" rx="0" fill="#F7F4EC" opacity="1"/>
+<rect x="0" y="0" width="2000" height="1250" rx="0" fill="url(#dots)" opacity="1"/>
+<rect x="0" y="0" width="2000" height="8" rx="0" fill="#1F2937" opacity="1"/>
+<text x="90" y="62" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="800" fill="#6B7280" text-anchor="start" letter-spacing="2.2" opacity="1">RIFACCESS  /  THE PLAN</text>
+<text x="90" y="118" font-family="Inter, Segoe UI, sans-serif" font-size="44" font-weight="800" fill="#1F2937" text-anchor="start" letter-spacing="-0.7" opacity="1">Four weeks to a working decision tool</text>
+<text x="90" y="154" font-family="Inter, Segoe UI, sans-serif" font-size="18" font-weight="400" fill="#6B7280" text-anchor="start" letter-spacing="0" opacity="1">What to build, in what order, and what to prove. The convoy stays outside the critical path.</text>
+<rect x="1560" y="48" width="350" height="92" rx="16" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" filter="url(#shadow)" opacity="1"/>
+<text x="1584" y="76" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#6B7280" text-anchor="start" letter-spacing="1.6" opacity="1">CORE DELIVERABLE</text>
+<text x="1584" y="104" font-family="Inter, Segoe UI, sans-serif" font-size="17" font-weight="800" fill="#1F2937" text-anchor="start" letter-spacing="0" opacity="1">R1 + R2 + dashboard</text>
+<text x="1584" y="126" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#6B7280" text-anchor="start" letter-spacing="0" opacity="1">R3 is optional</text>
+<text x="620.0" y="204" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="800" fill="#6B7280" text-anchor="middle" letter-spacing="1.4" opacity="1">WEEK 1</text>
+<text x="900.0" y="204" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="800" fill="#6B7280" text-anchor="middle" letter-spacing="1.4" opacity="1">WEEK 2</text>
+<text x="1180.0" y="204" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="800" fill="#6B7280" text-anchor="middle" letter-spacing="1.4" opacity="1">WEEK 3</text>
+<text x="1460.0" y="204" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="800" fill="#6B7280" text-anchor="middle" letter-spacing="1.4" opacity="1">WEEK 4</text>
+<text x="1740.0" y="204" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="800" fill="#6B7280" text-anchor="middle" letter-spacing="1.4" opacity="1">AFTER</text>
+<line x1="480" y1="220" x2="480" y2="860" stroke="#E5E7EB" stroke-width="1" opacity="1"/>
+<line x1="760" y1="220" x2="760" y2="860" stroke="#E5E7EB" stroke-width="1" opacity="1"/>
+<line x1="1040" y1="220" x2="1040" y2="860" stroke="#E5E7EB" stroke-width="1" opacity="1"/>
+<line x1="1320" y1="220" x2="1320" y2="860" stroke="#E5E7EB" stroke-width="1" opacity="1"/>
+<line x1="1600" y1="220" x2="1600" y2="860" stroke="#E5E7EB" stroke-width="1" opacity="1"/>
+<line x1="1880" y1="220" x2="1880" y2="860" stroke="#E5E7EB" stroke-width="1" opacity="1"/>
+<line x1="480" y1="236" x2="1880" y2="236" stroke="#D1D5DB" stroke-width="1.4" opacity="1"/>
+<path d="M760,228 L766,236 L760,244 L754,236 Z" fill="#1F2937"/>
+<text x="760" y="262" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="700" fill="#6B7280" text-anchor="middle" letter-spacing="0" opacity="1">Pilot data</text>
+<path d="M1040,228 L1046,236 L1040,244 L1034,236 Z" fill="#1F2937"/>
+<text x="1040" y="262" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="700" fill="#6B7280" text-anchor="middle" letter-spacing="0" opacity="1">R1 complete</text>
+<path d="M1320,228 L1326,236 L1320,244 L1314,236 Z" fill="#1F2937"/>
+<text x="1320" y="262" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="700" fill="#6B7280" text-anchor="middle" letter-spacing="0" opacity="1">R2 complete</text>
+<path d="M1600,228 L1606,236 L1600,244 L1594,236 Z" fill="#1F2937"/>
+<text x="1600" y="262" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="700" fill="#6B7280" text-anchor="middle" letter-spacing="0" opacity="1">Final pitch</text>
+<path d="M1880,228 L1886,236 L1880,244 L1874,236 Z" fill="#1F2937"/>
+<text x="1880" y="262" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="700" fill="#6B7280" text-anchor="middle" letter-spacing="0" opacity="1">R3 optional</text>
+<text x="90" y="330" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="800" fill="#6B7280" text-anchor="start" letter-spacing="1.4" opacity="1">DATA &amp; GIS</text>
+<line x1="90" y1="310" x2="450" y2="310" stroke="#E5E7EB" stroke-width="1" opacity="1"/>
+<rect x="484" y="316" width="272" height="44" rx="9" fill="#475569" opacity="1"/>
+<text x="498" y="336" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="0" opacity="1">Data + CRS</text>
+<text x="498" y="351" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="500" fill="#E5E7EB" text-anchor="start" letter-spacing="0" opacity="1">geolocate 3,020 villages</text>
+<rect x="764" y="316" width="272" height="44" rx="9" fill="#475569" opacity="1"/>
+<text x="778" y="336" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="0" opacity="1">Cost surface</text>
+<text x="778" y="351" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="500" fill="#E5E7EB" text-anchor="start" letter-spacing="0" opacity="1">pilot province</text>
+<text x="90" y="408" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="800" fill="#6B7280" text-anchor="start" letter-spacing="1.4" opacity="1">ACCESS ENGINE</text>
+<line x1="90" y1="388" x2="450" y2="388" stroke="#E5E7EB" stroke-width="1" opacity="1"/>
+<rect x="764" y="394" width="272" height="44" rx="9" fill="#2563EB" opacity="1"/>
+<text x="778" y="414" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="0" opacity="1">Walk + drive</text>
+<text x="778" y="429" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="500" fill="#E5E7EB" text-anchor="start" letter-spacing="0" opacity="1">E2SFCA capacity</text>
+<text x="90" y="486" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="800" fill="#6B7280" text-anchor="start" letter-spacing="1.4" opacity="1">R1 / ML</text>
+<line x1="90" y1="466" x2="450" y2="466" stroke="#E5E7EB" stroke-width="1" opacity="1"/>
+<rect x="764" y="472" width="272" height="44" rx="9" fill="#D97706" opacity="1"/>
+<text x="778" y="492" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="0" opacity="1">Features + M1</text>
+<text x="778" y="507" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="500" fill="#E5E7EB" text-anchor="start" letter-spacing="0" opacity="1">access · need</text>
+<rect x="1044" y="472" width="272" height="44" rx="9" fill="#D97706" opacity="1"/>
+<text x="1058" y="492" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="0" opacity="1">R1</text>
+<text x="1058" y="507" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="500" fill="#E5E7EB" text-anchor="start" letter-spacing="0" opacity="1">village diagnosis</text>
+<text x="90" y="564" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="800" fill="#6B7280" text-anchor="start" letter-spacing="1.4" opacity="1">R2 / OR</text>
+<line x1="90" y1="544" x2="450" y2="544" stroke="#E5E7EB" stroke-width="1" opacity="1"/>
+<rect x="1044" y="550" width="123.6" height="44" rx="9" fill="#059669" opacity="1"/>
+<text x="1058" y="570" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="0" opacity="1">M2</text>
+<text x="1058" y="585" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="500" fill="#E5E7EB" text-anchor="start" letter-spacing="0" opacity="1">suitability</text>
+<rect x="1192.4" y="550" width="123.6" height="44" rx="9" fill="#059669" opacity="1"/>
+<text x="1206.4" y="570" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="0" opacity="1">MCLP</text>
+<text x="1206.4" y="585" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="500" fill="#E5E7EB" text-anchor="start" letter-spacing="0" opacity="1">coverage · equity</text>
+<text x="90" y="642" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="800" fill="#6B7280" text-anchor="start" letter-spacing="1.4" opacity="1">PRODUCT</text>
+<line x1="90" y1="622" x2="450" y2="622" stroke="#E5E7EB" stroke-width="1" opacity="1"/>
+<rect x="1044" y="628" width="272" height="44" rx="9" fill="#7C3AED" opacity="1"/>
+<text x="1058" y="648" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="0" opacity="1">Dashboard</text>
+<text x="1058" y="663" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="500" fill="#E5E7EB" text-anchor="start" letter-spacing="0" opacity="1">map · card · slider</text>
+<rect x="1324" y="628" width="272" height="44" rx="9" fill="#7C3AED" opacity="1"/>
+<text x="1338" y="648" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="0" opacity="1">Scenario + brief</text>
+<text x="1338" y="663" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="500" fill="#E5E7EB" text-anchor="start" letter-spacing="0" opacity="1">one page</text>
+<text x="90" y="720" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="800" fill="#6B7280" text-anchor="start" letter-spacing="1.4" opacity="1">VALIDATION</text>
+<line x1="90" y1="700" x2="450" y2="700" stroke="#E5E7EB" stroke-width="1" opacity="1"/>
+<rect x="1324" y="706" width="272" height="44" rx="9" fill="#64748B" opacity="1"/>
+<text x="1338" y="726" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="start" letter-spacing="0" opacity="1">Field + sensitivity</text>
+<text x="1338" y="741" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="500" fill="#E5E7EB" text-anchor="start" letter-spacing="0" opacity="1">20–40 interviews</text>
+<text x="90" y="798" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="800" fill="#6B7280" text-anchor="start" letter-spacing="1.4" opacity="1">LEARNING</text>
+<line x1="90" y1="778" x2="450" y2="778" stroke="#E5E7EB" stroke-width="1" opacity="1"/>
+<rect x="484" y="784" width="272" height="44" rx="9" fill="#FEF3C7" opacity="1"/>
+<text x="498" y="804" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#92400E" text-anchor="start" letter-spacing="0" opacity="1">QGIS + CRS</text>
+<text x="498" y="819" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="500" fill="#B45309" text-anchor="start" letter-spacing="0" opacity="1">start here</text>
+<rect x="764" y="784" width="272" height="44" rx="9" fill="#FEF3C7" opacity="1"/>
+<text x="778" y="804" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#92400E" text-anchor="start" letter-spacing="0" opacity="1">GDAL + GRASS</text>
+<text x="778" y="819" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="500" fill="#B45309" text-anchor="start" letter-spacing="0" opacity="1">one tool at a time</text>
+<rect x="1044" y="784" width="188.0" height="44" rx="9" fill="#FEF3C7" opacity="1"/>
+<text x="1058" y="804" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#92400E" text-anchor="start" letter-spacing="0" opacity="1">OR-Tools</text>
+<text x="1058" y="819" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="500" fill="#B45309" text-anchor="start" letter-spacing="0" opacity="1">optimizer</text>
+<rect x="1324" y="784" width="272" height="44" rx="9" fill="#FEF3C7" opacity="1"/>
+<text x="1338" y="804" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#92400E" text-anchor="start" letter-spacing="0" opacity="1">Story + rehearsal</text>
+<text x="1338" y="819" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="500" fill="#B45309" text-anchor="start" letter-spacing="0" opacity="1">pitch</text>
+<text x="90" y="876" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="800" fill="#6B7280" text-anchor="start" letter-spacing="1.4" opacity="1">R3 / ADD-ON</text>
+<line x1="90" y1="856" x2="450" y2="856" stroke="#E5E7EB" stroke-width="1" opacity="1"/>
+<rect x="1604" y="862" width="272" height="44" rx="9" fill="#F1F5F9" opacity="1"/>
+<rect x="1604" y="862" width="272" height="44" rx="9" fill="none" stroke="#94A3B8" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="1618" y="882" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#94A3B8" text-anchor="start" letter-spacing="0" opacity="1">Convoy routing</text>
+<text x="1618" y="897" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="500" fill="#94A3B8" text-anchor="start" letter-spacing="0" opacity="1">if the core is stable</text>
+<rect x="90" y="930" width="1820" height="132" rx="16" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1" filter="url(#shadow)" opacity="1"/>
+<text x="116" y="962" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#6B7280" text-anchor="start" letter-spacing="1.8" opacity="1">CRITICAL PATH</text>
+<rect x="116" y="978" width="100" height="34" rx="17.0" fill="#1F2937" opacity="1"/><text x="166.0" y="998.85" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.5" opacity="1">Data</text>
+<text x="222" y="1002" font-family="Inter, Segoe UI, sans-serif" font-size="15" font-weight="700" fill="#F59E0B" text-anchor="start" letter-spacing="0" opacity="1">→</text>
+<rect x="244" y="978" width="100" height="34" rx="17.0" fill="#1F2937" opacity="1"/><text x="294.0" y="998.85" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.5" opacity="1">GIS</text>
+<text x="350" y="1002" font-family="Inter, Segoe UI, sans-serif" font-size="15" font-weight="700" fill="#F59E0B" text-anchor="start" letter-spacing="0" opacity="1">→</text>
+<rect x="372" y="978" width="100" height="34" rx="17.0" fill="#1F2937" opacity="1"/><text x="422.0" y="998.85" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.5" opacity="1">R1</text>
+<text x="478" y="1002" font-family="Inter, Segoe UI, sans-serif" font-size="15" font-weight="700" fill="#F59E0B" text-anchor="start" letter-spacing="0" opacity="1">→</text>
+<rect x="500" y="978" width="100" height="34" rx="17.0" fill="#1F2937" opacity="1"/><text x="550.0" y="998.85" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.5" opacity="1">R2</text>
+<text x="606" y="1002" font-family="Inter, Segoe UI, sans-serif" font-size="15" font-weight="700" fill="#F59E0B" text-anchor="start" letter-spacing="0" opacity="1">→</text>
+<rect x="628" y="978" width="130" height="34" rx="17.0" fill="#1F2937" opacity="1"/><text x="693.0" y="998.85" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.5" opacity="1">Dashboard</text>
+<text x="116" y="1036" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#6B7280" text-anchor="start" letter-spacing="0" opacity="1">If a phase slips, cut scope from the right: R3 → Pareto → hospital tier → one winter scenario.</text>
+<text x="1888" y="1002" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="800" fill="#1F2937" text-anchor="end" letter-spacing="0" opacity="1">A clean R1 + R2 beats an unfinished R3.</text>
+<line x1="90" y1="1118" x2="1910" y2="1118" stroke="#D6D0C3" stroke-width="1" opacity="1"/>
+<text x="90" y="1150" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#6B7280" text-anchor="start" letter-spacing="0" opacity="1">What to prove: Week 1 the data is trustworthy · Week 2 the times are plausible · Week 3 the plans are feasible · Week 4 a planner would use it.</text>
+</svg>
