@@ -5,10 +5,10 @@ Each stage is a script in this folder. The table is the contract: inputs, output
 | # | Stage | Inputs | Outputs | Owner | Status |
 |---|---|---|---|---|---|
 | 01 | `01_ingest.py` | `config/sources.json` | `data/raw/`, `MANIFEST.csv` | Platform | done (shell script) |
-| 02 | `02_boundaries.py` | OSM PBF, HCP commune table | 146 communes, crosswalk | Geo | partially done |
-| 03 | `03_geolocate.py` | HCP douars, OSM places, building clusters | douar points + confidence | Geo | planned |
-| 04 | `04_cost_surface.py` | DEM, land cover, rivers, roads | cost rasters (summer/winter) | Geo | planned |
-| 05 | `05_access.py` | cost rasters, road graph, facilities | access table, surfaces, E2SFCA | Geo | planned |
+| 02 | `02_boundaries.py` | OSM PBF, HCP commune table | 146 communes, crosswalk | Geo | done |
+| 03 | `03_geolocate.py` | HCP douars, OSM places, building clusters | douar points + confidence | Geo | done |
+| 04 | `04_cost_surface.py` | DEM, land cover, rivers, roads | cost rasters (summer/winter) | Geo | done (Chefchaouen pilot) |
+| 05 | `05_access.py` | cost rasters, road graph, facilities | access table, surfaces, E2SFCA | Geo + Platform | next |
 | 06 | `06_features.py` | access table, HCP, terrain | per-douar feature store | ML | planned |
 | 07 | `07_m1.py` | feature store | M1 model, R1 table | ML | planned |
 | 08 | `08_sites.py` | R1, terrain, constraints | candidate sites | ML | planned |

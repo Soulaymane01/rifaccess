@@ -5,6 +5,7 @@
 | Document | What it is |
 |---|---|
 | **[data.md](data.md)** | Data inventory, direct links, first findings and Week 1 tasks |
+| **[geo-handoff.md](geo-handoff.md)** | **Geo Lead handoff:** completed outputs (Stages 02–04), schemas, role guidelines & data sharing |
 | **[team.md](team.md)** | Four roles, RACI, weekly focus and first 48 hours |
 | **[decisions.md](decisions.md)** | Accepted decisions and open questions |
 
