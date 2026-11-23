@@ -13,12 +13,12 @@ One line of rationale per decision. A decision without a reason is not closed.
 | D-005 | Store in **EPSG:4326**, compute in **EPSG:32630**. | Degrees are not metres; all distance and cost work must be metric. | 2026-11-19 |
 | D-006 | Use **Python 3.11** for the geo environment; the system Python is for downloads. | Python 3.14 lacks stable wheels for the full geo stack; 3.11 has them. | 2026-11-19 |
 | D-007 | Do **not** download heavy rasters until the access engine needs them. | WorldCover/Overture are multi-GB; the pilot cost surface can start with the DEM and a uniform land-cover factor. | 2026-11-19 |
+| D-008 | Pilot province is **Chefchaouen** (792 douars, 28 communes). | Highest mountain relief and worst baseline health distance (9.1 km median, 20.5 km P90); gives the strongest Isolation Gap story. | 2026-11-22 |
 
 ## Open
 
 | ID | Decision | Options | Recommendation | Owner | Needed by |
 |---|---|---|---|---|---|
-| O-01 | Pilot province | Chefchaouen, Al Hoceima | Chefchaouen if field contacts; otherwise Al Hoceima | Geo | Week 1 |
 | O-02 | Service thresholds | proposed 30/60/90–120 or custom | Start with the proposal; validate with directorates | Geo + ML | Week 1 |
 | O-03 | Facility capacity | Ministry data, proxies, mix | Request data; use proxies with sensitivity | ML | Week 2 |
 | O-04 | Douar geolocation | OSM names, building clusters, mix | Mix + confidence tiers + field check | Geo | Week 2 |

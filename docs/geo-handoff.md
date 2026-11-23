@@ -1,0 +1,129 @@
+# Geo Lead Handoff — Data, Geolocation, Cost Surface & Team Guidelines
+
+**Author:** Geo Lead  
+**Pilot Province:** **Chefchaouen** (accepted in [decisions.md](decisions.md), `D-008`)  
+**Status:** Stages 02, 03, 04, and **05 (Access Engine)** are **complete and verified** for the Chefchaouen pilot. Stage 06 (`06_features.py`, ML Lead) is next.
+
+---
+
+## 1. Executive Summary of What Is Done
+
+| Stage | Script | Scope | Key Result |
+|---|---|---|---|
+| **01 — Ingest** | `scripts/download_data.py` | Core data + 233 MB OSM PBF + 8 Copernicus DEM tiles + MSPS/MENPS lists | All raw files downloaded & tracked in `data/raw/MANIFEST.csv` |
+| **02 — Boundaries** | `pipelines/02_boundaries.py` | All **146 communes** (8 provinces, TTH) | 100% matched (146 unique OSM polygons, 129 rural + 17 urban) |
+| **03 — Geolocation** | `pipelines/03_geolocate.py` | All **3,017 HCP douars** | All 3,017 placed with `high` / `medium` / `low` confidence tiers |
+| **04 — Cost Surface** | `pipelines/04_cost_surface.py` | **Chefchaouen** pilot (30 m, `EPSG:32630`) | DEM, slope, and 3 seasonal Tobler walking rasters + 792 douars terrain-sampled |
+| **05 — Access Engine** | `pipelines/05_access.py` | **Chefchaouen** pilot (792 douars, 1,522 TTH facilities) | Two-leg multimodal walk + road Dijkstra across 5 tiers × 3 seasons, E2SFCA, Isolation Gap & 90 m rasters |
+
+---
+
+## 2. Key Technical Findings & CRS Standards
+
+1. **Coordinate Reference Systems (`D-005`):**
+   - **Storage / Web Maps / GeoJSON:** `EPSG:4326` (WGS 84 lat/lon).
+   - **Metric Computation (buffers, slope, raster cost, distance):** `EPSG:32630` (UTM Zone 30N, metres).
+2. **HCP Code Formula (100% Exact Join):**
+   - Every 12/13-digit `douar_code` in HCP RGPH 2024 embeds its official 8-digit `commune_code`:
+     ```python
+     commune_code = "1" + str(douar_code).zfill(13)[:7]
+     ```
+   - This links all **3,017 douars** directly to the **129 rural communes** with zero name-join ambiguity.
+   - Always read `commune_code` and `douar_code` as **strings** (`dtype=str`), never integers, to preserve key integrity.
+3. **OSM Transliteration Overrides (6 Communes):**
+   - `15710301` (*Ain Lahsan*) → OSM `2563431` (*Aïn Lahcen*)
+   - `13310701` (*Boujedyane*) → OSM `2563446` (*Boujediane*)
+   - `10511311` (*Chakrane*) → OSM `2440971` (*Chakran*)
+   - `10510707` (*Bni Bchir*) → OSM `2507406` (*Beni Bechir*)
+   - `11510313` (*Iounane*) → OSM `2563397` (*Younane*)
+   - `11510605` (*Bni Ahmed Cherqia*) → OSM `2563411` (*Bni Ahmed Charqia*)
+4. **Windows PostGIS `PROJ_LIB` Note:**
+   - If PostgreSQL/PostGIS is installed locally, its system `PROJ_LIB` environment variable can conflict with `rasterio`. `pipelines/04_cost_surface.py` automatically clears `PROJ_LIB`/`PROJ_DATA` at runtime before importing `rasterio`.
+
+---
+
+## 3. Output Artifacts & Schemas (For Downstream Roles)
+
+> **Note:** `data/raw/` and `data/interim/` are `.gitignore`d (standard practice for large files). Verification maps in `output/maps/` and pipeline scripts in `pipelines/` are tracked in Git.
+
+### A. Communes Layer (146 Communes)
+* **Files:** `data/interim/osm/tth_communes.gpkg`, `data/interim/osm/tth_communes.geojson`, `data/interim/tth_communes.csv`
+* **Columns:** `commune_code` (str PK), `commune_name_fr`, `commune_name_ar`, `province`, `population_2024`, `rural_population_2024`, `commune_type` (`rural` | `urban`), `osm_id`, `osm_name`, `match_score`, `geometry` (`EPSG:4326`).
+* **Visual:** `output/maps/tth_communes.png`
+
+### B. Geolocated Douars (3,017 Douars)
+* **Files:** `data/interim/douars_geolocated.parquet`, `data/interim/douars_geolocated.geojson`
+* **Summary Table:** `output/tables/douar_geolocation_summary.csv`
+* **Columns:** `douar_code` (str PK), `douar_ar`, `commune_code` (FK), `commune_fr`, `commune_ar`, `province_fr`, `fraction_ar`, `population`, `households`, `dist_paved_road_km`, `dist_health_centre_km`, `confidence` (`high` | `medium` | `low`), `confidence_score` (0.40–1.00), `geolocation_method`, `matched_osm_id`, `matched_osm_name`, `lat`, `lon`, `geometry` (`EPSG:4326`).
+* **Chefchaouen Pilot Breakdown (792 douars across 28 communes):**
+  * **High confidence (OSM exact/substring match):** `454` (57.3%)
+  * **Medium confidence (OSM fuzzy/fraction match):** `126` (15.9%)
+  * **Low confidence (bounded commune fallback):** `212` (26.8%)
+* **Visual:** `output/maps/pilot_chefchaouen_douars.png`
+
+### C. Chefchaouen Cost Surface & Terrain Rasters (`EPSG:32630`, 30 m)
+* **Directory:** `data/interim/rasters/`
+* **Files:**
+  * `chefchaouen_dem_30m.tif` — Elevation in metres (range: `-1.7 m` to `2,151.7 m`, mean `668.9 m`).
+  * `chefchaouen_slope.tif` — Slope in rise/run ($\Delta h / \Delta x$).
+  * `chefchaouen_cost_summer.tif` — Walking cost in **seconds/metre** (Tobler's function $\times 1.0$).
+  * `chefchaouen_cost_winter_moderate.tif` — Walking cost in **s/m** (Tobler $\times 1.5$, plus `+30%` above `1,200 m`).
+  * `chefchaouen_cost_winter_severe.tif` — Walking cost in **s/m** (Tobler $\times 2.2$, `+60%` above `1,500 m`, `3x` above `2,000 m`).
+  * `chefchaouen_cost_metadata.json` — Shape (`2802 x 3607`), stats, parameters.
+* **Sampled Terrain Table:** `data/interim/douars_chefchaouen_terrain.csv` (792 rows with `elevation_m`, `slope_rise_run`, `slope_pct`, `cost_summer_spm`, `cost_winter_mod_spm`, `cost_winter_sev_spm`, `walk_speed_summer_kmh`).
+  * *Pilot finding:* Chefchaouen douars sit at a median elevation of **647.3 m** with a median slope of **28.4%** (P90 slope: **52.1%**).
+* **Visual:** `output/maps/pilot_chefchaouen_cost_surface.png`
+
+### D. Stage 05 — Access Engine, E2SFCA & Commune Ranking (`Chefchaouen` Pilot)
+* **Fused Facility Inventory (`data/interim/facilities_tth.parquet`, `.geojson`):** `1,522` facilities across TTH (`716` primary schools, `440` collèges, `271` health centres, `95` hospitals), fusing HOT/OSM + Healthsites with official MSPS 2025 (`hospitals_2025.xlsx`, `essp_2025.xlsx`) and MENPS 2026 (`colleges_2026.xlsx`) lists (`D-004`).
+* **Road Gateway Graph (`data/interim/chefchaouen_gateways.parquet`):** `172,570` connected gateways and `187,916` edges spaced at ≤ 150 m arc-length across the buffered Chefchaouen road network.
+* **Per-Douar Two-Leg Access & E2SFCA (`data/interim/douars_access_chefchaouen.parquet`, `.csv`):** All `792` Chefchaouen douars with:
+  * `time_{tier}_{season}_min` for all 5 service tiers (`road`, `primary_school`, `college`, `health_centre`, `hospital`) × 3 seasons (`summer`, `winter_moderate`, `winter_severe`), plus `leg1_walk_health_*`, `leg2_drive_health_*`, and `winter_penalty_health_min`.
+  * `e2sfca_health_summer`, `e2sfca_health_winter_moderate`, `e2sfca_primary_school_summer` (capacity-weighted access per 10,000 residents).
+  * `rai_classic_flag`, `rai_time_summer_flag`, `rai_time_winter_moderate_flag`, `isolation_score_{season}` (0–100), `isolated_flag_{season}`, and `reason_codes_winter`.
+* **Commune Priority Ranking (`data/interim/communes_access_chefchaouen.csv`, `output/tables/chefchaouen_commune_ranking.csv`):** Population-weighted aggregation across the 27 rural communes of Chefchaouen.
+* **Continuous 90 m Health Rasters & Metadata:** `data/interim/rasters/chefchaouen_access_health_summer.tif`, `chefchaouen_access_health_winter_moderate.tif`, and `chefchaouen_access_metadata.json`.
+* **Visual:** `output/maps/pilot_chefchaouen_access.png`
+* **Headline Chefchaouen Pilot Metrics (Quality Gates: NaN `PASS`, Bounds `PASS`, Season Monotonicity `PASS`):**
+  * **Classic RAI (≤ 2 km to paved road):** `90.6%`
+  * **Time-Based RAI (≤ 30 min walk to paved road):** `72.7%` (Summer) → `60.7%` (Winter Moderate)
+  * **Isolation Gap:** **17.8 percentage points** (Summer) and **29.9 percentage points** (Winter Moderate) — peaking at **62.2 pp** in *Amtar*, **57.4 pp** in *Mansoura*, and **56.9 pp** in *Ouaouzgane*.
+  * **Health Centre Access (> 60 min):** `17,713` residents in Summer → `52,980` residents in Winter Moderate (**+35,267 residents** pushed beyond 1 hour by winter conditions).
+  * **Top 5 Priority Communes (Winter Isolation Score):** `#1 Tassift (28.7)`, `#2 Amtar (22.5)`, `#3 Bni Selmane (20.5)`, `#4 Tamorot (18.5)`, `#5 Tizgane (18.4)`.
+
+---
+
+## 4. Guidelines for Each Team Role (What To Do Next)
+
+### 1. Platform Lead (PostGIS, API & Full-Region Scale)
+* **Load Stage 05 into PostGIS:** Ingest `tth_communes.gpkg`, `facilities_tth.parquet`, `douars_geolocated.parquet`, `douars_access_chefchaouen.parquet`, and `communes_access_chefchaouen.csv` into PostGIS and expose `/api/v1/douars` and `/api/v1/communes` endpoints in FastAPI.
+* **Reproducibility & CI:** Run `download_data.py --tier core` and Stages `02_boundaries.py` → `05_access.py --province Chefchaouen` in CI/Docker to verify end-to-end parity.
+* **Next Pairing with Geo (optional scale-up):** Run `04_cost_surface.py` and `05_access.py` across the remaining 7 provinces once `M1`/`R1` works cleanly on the Chefchaouen pilot.
+
+### 2. ML & Optimization Lead
+* **Build Stage 06 (`06_features.py`) & M1 (`07_m1.py`) directly on `douars_access_chefchaouen.parquet`:**
+  * You now have the complete weak-supervision access targets (`time_*_min`, `e2sfca_*`, `isolation_score_*`) alongside `douars_chefchaouen_terrain.csv` and `hcp_douars.csv`.
+  * Compute neighborhood spatial context features (`population within 5/10/15 km`, neighbor isolation) in `EPSG:32630`.
+* **Leakage & Sensitivity Rules:** Exclude GIS access time columns when training M1 to predict access time (or train as a residual model), use commune-level spatial block CV, and keep `confidence` (`high`/`medium`/`low`) visible for `High only vs All` sensitivity checks.
+* **Siting & Optimization (`08_sites.py`, `09_optimize.py`):** Use `facilities_tth.parquet` as existing supply and `chefchaouen_gateways.parquet` + `time_health_centre_*` as baseline coverage when running MCLP / p-median.
+
+### 3. Product & Frontend Lead
+* **Map & Dashboard Prototyping:** Load `tth_communes.geojson`, `facilities_tth.geojson`, `douars_access_chefchaouen.csv`, and `chefchaouen_commune_ranking.csv` directly into **MapLibre GL** and charts.
+* **Visual Confidence Rule (Ethics / Section 12):** Style `high` confidence douars as solid points and `low` confidence douars as **hollow/muted points** so the jury sees honest spatial uncertainty.
+* **Pitch & Slides (Ready Headline Story):** Embed `output/maps/pilot_chefchaouen_access.png` and lead with the Chefchaouen finding:
+  * *"Classic distance says 90.6% of Chefchaouen is accessible, while time-based winter access drops to 60.7% (a 29.9 pp Isolation Gap). In Amtar, classic RAI claims 100% access while winter time-based RAI is 37.8%—and 35,267 people lose 60-minute access to a health centre when winter hits."*
+
+---
+
+## 5. How Teammates Should Get the Data (Run Scripts vs. Share Files)
+
+* **Standard Rule (Reproducibility):** Teammates should **not** commit `data/raw/` or `data/interim/` to Git. Everyone runs:
+  ```bash
+  python scripts/download_data.py --tier core
+  python scripts/prepare_hcp.py   # or skip maps and run pipeline directly:
+  python pipelines/02_boundaries.py
+  python pipelines/03_geolocate.py
+  python pipelines/04_cost_surface.py --province Chefchaouen
+  python pipelines/05_access.py --province Chefchaouen
+  ```
+* **Fast-Track for Hackathon Speed:** If you are sharing `data/` directly (e.g., via Google Drive) so teammates skip downloading and running Stages 02–05, make sure the archive includes `data/interim/` (`douars_access_chefchaouen.parquet`, `communes_access_chefchaouen.csv`, `facilities_tth.geojson`, `tth_communes.geojson`, `douars_geolocated.parquet`). Only **Platform** and **Geo** need `data/raw/` (`morocco-latest.osm.pbf` + `dem/`) to re-run or scale the GIS pipeline across the remaining 7 provinces.
