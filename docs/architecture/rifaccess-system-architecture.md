@@ -7,6 +7,8 @@ Status: architecture proposal for discussion. This is not an implementation plan
 
 > This document describes the system we should build, the role of each model, and the decisions that must be settled before writing code. It is deliberately opinionated. Figures that are working assumptions are marked **[ASSUMPTION]**. Sources that still need verification are marked **[VERIFY]**.
 
+> **Update 2026-11-24:** field visits and interviews are not possible in this hackathon. The field-calibration parts of this document are replaced by desk validation; see `../plan/coding-plan.md` and `../desk-validation.md`.
+
 **How to read this document.** Sections 0–2 are the argument; 3–8 are the architecture; 9–13 are the product and the hackathon plan; 14 is the decision list. If you have five minutes, read 0, 1.2 and 7.1.
 
 ## Contents

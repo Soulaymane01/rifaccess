@@ -17,6 +17,8 @@ One line of rationale per decision. A decision without a reason is not closed.
 | D-009 | Team roles: **Soulaymane** (ML + team lead), **Mohamed** (Geo), **Taha** (Platform), **Rim** (Product). | Four owners, one critical path; Geo and Platform pair on the access engine. | 2026-11-23 |
 | D-010 | Merge PR #1 as the **Chefchaouen pilot baseline**; performance and HCP correlation are follow-ups. | Stages 02–05 reproduce and the headline metrics match; the road-graph build is too slow for full TTH. | 2026-11-23 |
 | D-011 | M1 is a **surrogate** for the GIS; use GroupKFold by commune and calibrated intervals. | Random CV leaks neighbouring douars; raw quantile intervals under-cover (43% vs 80%). | 2026-11-23 |
+| D-012 | The **geoinfo bundle is verified**; the local `data/interim` remains the M1 working copy, while the bundle is the shared reference. | 33/33 structural checks; headline metrics match; minor facility/OSM re-run differences. | 2026-11-24 |
+| D-013 | **Field visits and interviews are not possible**; all validation is desk-based. | Constraint. Use HCP distances, confidence tiers, sensitivity, backtesting and satellite spot checks; label results "desk-validated". | 2026-11-24 |
 
 ## Open
 

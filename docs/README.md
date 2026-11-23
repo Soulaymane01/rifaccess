@@ -5,6 +5,7 @@
 | Document | What it is |
 |---|---|
 | **[data.md](data.md)** | Data inventory, direct links, first findings and Week 1 tasks |
+| **[data-verification.md](data-verification.md)** | Geoinfo bundle verification: 33/33 checks, differences, canonical-data decision |
 | **[geo-handoff.md](geo-handoff.md)** | **Geo Lead handoff:** completed outputs (Stages 02–04), schemas, role guidelines & data sharing |
 | **[team.md](team.md)** | Four roles, RACI, weekly focus and first 48 hours |
 | **[decisions.md](decisions.md)** | Accepted decisions and open questions |
@@ -28,7 +29,8 @@
 
 | Document | What it is |
 |---|---|
-| **[plan/rifaccess-plan.md](plan/rifaccess-plan.md)** | Four-week plan: what to build, in what order, what to prove |
+| **[plan/rifaccess-plan.md](plan/rifaccess-plan.md)** | Original four-week plan |
+| **[plan/coding-plan.md](plan/coding-plan.md)** | Current coding-only plan after the geoinfo handoff (no field work) |
 
 ## Visuals
 

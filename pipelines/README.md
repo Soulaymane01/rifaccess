@@ -11,9 +11,10 @@ Each stage is a script in this folder. The table is the contract: inputs, output
 | 05 | `05_access.py` | cost rasters, road graph, facilities | access table, surfaces, E2SFCA | Geo + Platform | done (Chefchaouen pilot) |
 | 06 | `06_features.py` | access table, HCP, terrain | per-douar feature store | ML | done (Chefchaouen pilot) |
 | 07 | `07_m1.py` | feature store | M1 model, R1 table | ML | done (baseline, Chefchaouen) |
-| 08 | `08_sites.py` | R1, terrain, constraints | candidate sites | ML | planned |
-| 09 | `09_optimize.py` | candidate sites, travel matrix, budget | R2 plans, Pareto | ML | planned |
-| 10 | `10_validate.py` | R1/R2, field sample, HCP distances | metrics, sensitivity | ML | planned |
+| 08 | `08_desk_validation.py` | R1/M1, HCP distances, confidence tiers | desk-validation tables and maps | ML | next |
+| 09 | `09_sites.py` | R1, terrain, constraints | candidate sites | ML | planned |
+| 10 | `10_optimize.py` | candidate sites, travel matrix, budget | R2 plans, Pareto | ML | planned |
+| 11 | `11_validate.py` | R1/R2, desk checks | final metrics, sensitivity | ML | planned |
 
 ## Design rules
 

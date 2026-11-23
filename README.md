@@ -81,6 +81,7 @@ make data-check    # verify 26/26
 | Population grid | WorldPop 2024, 100 m |
 | Maps | `output/maps/tth_communes.png`, `output/maps/tth_facilities.png` |
 | Tables | `output/tables/hcp_douars_by_province.csv` |
+| Geoinfo bundle | Verified 33/33; 146 communes, 3,017 douars, 792 access rows, metrics match |
 | M1 baseline | Winter health time surrogate: spatial CV MAE **15.4 min**, R² **0.46**, calibrated 80% interval |
 
 The two data facts that matter most:
@@ -130,7 +131,7 @@ The four-week plan:
 1. **Week 1 — Data:** CRS, commune crosswalk, douar geolocation, pilot province.
 2. **Week 2 — R1:** cost surface, walk + drive, E2SFCA, M1, first map.
 3. **Week 3 — R2:** candidate sites, M2, MCLP/p-median, dashboard.
-4. **Week 4 — Proof:** field validation, sensitivity, report, pitch.
+4. **Week 4 — Proof:** desk validation, sensitivity, report, pitch.
 
 See **`docs/plan/rifaccess-plan.md`** and **`docs/visuals/rifaccess-plan.png`**. The convoy is outside the critical path.
 

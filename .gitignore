@@ -33,6 +33,7 @@ output/tables/*
 !output/tables/m1_predictions.csv
 !output/tables/feature_dictionary.csv
 !output/tables/features_summary.csv
+!output/tables/data_bundle_verification.csv
 models/*
 !models/README.md
 !models/m1_village_access/
