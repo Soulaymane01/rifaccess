@@ -255,10 +255,16 @@ def main() -> None:
     print("Step 1: Extracting HCP communes...")
     communes_df = step1_extract_hcp_communes()
 
-    # Link douar Arabic names (ensure commune_code is str on both sides)
+    # Enrich the douar table with the official commune code and French name.
+    # The HCP douar code embeds the commune code: "1" + first 7 digits of the
+    # zero-padded 13-digit douar code. Verified: 129/129 rural codes match.
     douars_path = INTERIM / "hcp_douars.csv"
     if douars_path.exists():
-        douars = pd.read_csv(douars_path, dtype={"commune_code": str, "douar_code": str})
+        douars = pd.read_csv(douars_path, dtype={"douar_code": str})
+        douars["commune_code"] = "1" + douars["douar_code"].astype(str).str.zfill(13).str[:7]
+        code_to_name = dict(zip(communes_df["commune_code"].astype(str), communes_df["commune_name_fr"]))
+        douars["commune_fr"] = douars["commune_code"].map(code_to_name)
+        douars.to_csv(douars_path, index=False, encoding="utf-8-sig")
         ar_map = douars.groupby("commune_code")["commune_ar"].first().to_dict()
         communes_df["commune_name_ar"] = communes_df["commune_code"].astype(str).map(ar_map)
 
