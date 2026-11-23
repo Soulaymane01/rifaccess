@@ -26,8 +26,20 @@ output/*
 !output/maps/
 !output/maps/tth_communes.png
 !output/maps/tth_facilities.png
-models/**
+!output/tables/
+output/tables/*
+!output/tables/m1_cv_metrics.csv
+!output/tables/m1_feature_importance.csv
+!output/tables/m1_predictions.csv
+!output/tables/feature_dictionary.csv
+!output/tables/features_summary.csv
+models/*
 !models/README.md
+!models/m1_village_access/
+models/m1_village_access/*
+!models/m1_village_access/CARD.md
+!models/m1_village_access/features.json
+!models/m1_village_access/metrics.json
 
 # Geospatial and large files
 *.pbf

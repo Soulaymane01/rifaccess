@@ -2,7 +2,7 @@
 
 **Author:** Geo Lead  
 **Pilot Province:** **Chefchaouen** (accepted in [decisions.md](decisions.md), `D-008`)  
-**Status:** Stages 02, 03, 04, and **05 (Access Engine)** are **complete and verified** for the Chefchaouen pilot. Stage 06 (`06_features.py`, ML Lead) is next.
+**Status:** Stages 02, 03, 04, and **05 (Access Engine)** are **complete and verified** for the Chefchaouen pilot. Stage 06 (`06_features.py`) and Stage 07 (`07_m1.py`) baseline are complete; see `../m1-baseline.md`.
 
 ---
 
@@ -20,6 +20,7 @@ PR #1 was merged as the **Chefchaouen pilot baseline** after an end-to-end repro
 2. **Validation:** Spearman correlation with HCP distances is **0.24** (paved road) and **0.327** (health). Interpret this before claiming validation.
 3. **Geocoding:** Ouezzane is **96% low-confidence** (489/509). Outside the pilot, but the limitation must stay visible.
 4. **Tests:** add schema smoke tests for stages 02–05.
+5. **M1 baseline:** spatial CV MAE 15.4 min, R² 0.46, calibrated 80% interval; see `../m1-baseline.md`.
 
 ---
 

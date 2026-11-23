@@ -8,6 +8,7 @@
 | **[geo-handoff.md](geo-handoff.md)** | **Geo Lead handoff:** completed outputs (Stages 02–04), schemas, role guidelines & data sharing |
 | **[team.md](team.md)** | Four roles, RACI, weekly focus and first 48 hours |
 | **[decisions.md](decisions.md)** | Accepted decisions and open questions |
+| **[m1-baseline.md](m1-baseline.md)** | M1 baseline: features, spatial CV, intervals, SHAP and limits |
 
 ## Architecture
 

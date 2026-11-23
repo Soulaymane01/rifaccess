@@ -9,8 +9,8 @@ Each stage is a script in this folder. The table is the contract: inputs, output
 | 03 | `03_geolocate.py` | HCP douars, OSM places, building clusters | douar points + confidence | Geo | done |
 | 04 | `04_cost_surface.py` | DEM, land cover, rivers, roads | cost rasters (summer/winter) | Geo | done (Chefchaouen pilot) |
 | 05 | `05_access.py` | cost rasters, road graph, facilities | access table, surfaces, E2SFCA | Geo + Platform | done (Chefchaouen pilot) |
-| 06 | `06_features.py` | access table, HCP, terrain | per-douar feature store | ML | next |
-| 07 | `07_m1.py` | feature store | M1 model, R1 table | ML | planned |
+| 06 | `06_features.py` | access table, HCP, terrain | per-douar feature store | ML | done (Chefchaouen pilot) |
+| 07 | `07_m1.py` | feature store | M1 model, R1 table | ML | done (baseline, Chefchaouen) |
 | 08 | `08_sites.py` | R1, terrain, constraints | candidate sites | ML | planned |
 | 09 | `09_optimize.py` | candidate sites, travel matrix, budget | R2 plans, Pareto | ML | planned |
 | 10 | `10_validate.py` | R1/R2, field sample, HCP distances | metrics, sensitivity | ML | planned |

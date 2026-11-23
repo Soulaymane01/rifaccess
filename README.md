@@ -81,6 +81,7 @@ make data-check    # verify 26/26
 | Population grid | WorldPop 2024, 100 m |
 | Maps | `output/maps/tth_communes.png`, `output/maps/tth_facilities.png` |
 | Tables | `output/tables/hcp_douars_by_province.csv` |
+| M1 baseline | Winter health time surrogate: spatial CV MAE **15.4 min**, R² **0.46**, calibrated 80% interval |
 
 The two data facts that matter most:
 
@@ -147,6 +148,6 @@ See **`docs/plan/rifaccess-plan.md`** and **`docs/visuals/rifaccess-plan.png`**.
 
 ## Status
 
-**Data foundation:** started. **Access engine:** next. **M1/M2:** not started.
+**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline done. **M2:** next.
 
 The immediate next step is the **commune crosswalk** and the **douar geolocation** — not the models.

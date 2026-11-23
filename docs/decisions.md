@@ -16,6 +16,7 @@ One line of rationale per decision. A decision without a reason is not closed.
 | D-008 | Pilot province is **Chefchaouen** (792 douars, 28 communes). | Highest mountain relief and worst baseline health distance (9.1 km median, 20.5 km P90); gives the strongest Isolation Gap story. | 2026-11-22 |
 | D-009 | Team roles: **Soulaymane** (ML + team lead), **Mohamed** (Geo), **Taha** (Platform), **Rim** (Product). | Four owners, one critical path; Geo and Platform pair on the access engine. | 2026-11-23 |
 | D-010 | Merge PR #1 as the **Chefchaouen pilot baseline**; performance and HCP correlation are follow-ups. | Stages 02–05 reproduce and the headline metrics match; the road-graph build is too slow for full TTH. | 2026-11-23 |
+| D-011 | M1 is a **surrogate** for the GIS; use GroupKFold by commune and calibrated intervals. | Random CV leaks neighbouring douars; raw quantile intervals under-cover (43% vs 80%). | 2026-11-23 |
 
 ## Open
 

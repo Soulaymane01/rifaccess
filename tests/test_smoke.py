@@ -19,3 +19,10 @@ def test_manifest_exists():
 def test_commune_layer_exists():
     layer = INTERIM_DIR / "osm" / "tth_communes.gpkg"
     assert layer.exists(), "Run: .venv/bin/python scripts/prepare_hcp.py"
+
+
+def test_m1_artifacts_exist():
+    from rifaccess.config import MODELS_DIR, OUTPUT_DIR
+
+    assert (MODELS_DIR / "m1_village_access" / "CARD.md").exists()
+    assert (OUTPUT_DIR / "tables" / "m1_cv_metrics.csv").exists()
