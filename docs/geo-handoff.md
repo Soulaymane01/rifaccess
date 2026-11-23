@@ -21,6 +21,7 @@ PR #1 was merged as the **Chefchaouen pilot baseline** after an end-to-end repro
 3. **Geocoding:** Ouezzane is **96% low-confidence** (489/509). Outside the pilot, but the limitation must stay visible.
 4. **Tests:** add schema smoke tests for stages 02–05.
 5. **M1 baseline:** spatial CV MAE 15.4 min, R² 0.46, calibrated 80% interval; see `../m1-baseline.md`.
+6. **Desk validation:** high-confidence Isolation Gap 22.7 pp vs 29.9 pp for all douars; low-confidence geolocation has negative HCP correlation and the top-20 ranking is unstable. See `../desk-validation.md`.
 
 ---
 

@@ -34,6 +34,14 @@ output/tables/*
 !output/tables/feature_dictionary.csv
 !output/tables/features_summary.csv
 !output/tables/data_bundle_verification.csv
+!output/tables/desk_validation_summary.json
+!output/tables/desk_outliers.csv
+!output/tables/desk_equity.csv
+!output/tables/desk_threshold_sensitivity.csv
+!output/tables/desk_rank_stability.csv
+!output/tables/desk_hcp_correlation.csv
+!output/tables/desk_rai_by_confidence.csv
+!output/tables/desk_m1_by_confidence.csv
 models/*
 !models/README.md
 !models/m1_village_access/

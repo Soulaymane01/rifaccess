@@ -83,6 +83,7 @@ make data-check    # verify 26/26
 | Tables | `output/tables/hcp_douars_by_province.csv` |
 | Geoinfo bundle | Verified 33/33; 146 communes, 3,017 douars, 792 access rows, metrics match |
 | M1 baseline | Winter health time surrogate: spatial CV MAE **15.4 min**, R² **0.46**, calibrated 80% interval |
+| Desk validation | Confidence-aware R1: high-confidence gap **22.7 pp** vs all **29.9 pp**; top-20 unstable; low tier not decision-grade |
 
 The two data facts that matter most:
 
@@ -149,6 +150,6 @@ See **`docs/plan/rifaccess-plan.md`** and **`docs/visuals/rifaccess-plan.png`**.
 
 ## Status
 
-**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline done. **M2:** next.
+**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2:** next.
 
 The immediate next step is the **commune crosswalk** and the **douar geolocation** — not the models.

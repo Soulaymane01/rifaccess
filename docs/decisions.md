@@ -19,6 +19,8 @@ One line of rationale per decision. A decision without a reason is not closed.
 | D-011 | M1 is a **surrogate** for the GIS; use GroupKFold by commune and calibrated intervals. | Random CV leaks neighbouring douars; raw quantile intervals under-cover (43% vs 80%). | 2026-11-23 |
 | D-012 | The **geoinfo bundle is verified**; the local `data/interim` remains the M1 working copy, while the bundle is the shared reference. | 33/33 structural checks; headline metrics match; minor facility/OSM re-run differences. | 2026-11-24 |
 | D-013 | **Field visits and interviews are not possible**; all validation is desk-based. | Constraint. Use HCP distances, confidence tiers, sensitivity, backtesting and satellite spot checks; label results "desk-validated". | 2026-11-24 |
+| D-014 | Report R1 with **high-confidence-only** and **all-douar** variants; use high-confidence for primary claims. | Low-confidence tier has negative HCP correlation and drives the gap (41.7 pp vs 22.7 pp); top-20 overlap is only 7/20. | 2026-11-24 |
+| D-015 | M2 primary siting uses **high-confidence demand points**; low-confidence points are a sensitivity. | Same reason: the low tier is not decision-grade for location. | 2026-11-24 |
 
 ## Open
 

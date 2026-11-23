@@ -84,6 +84,7 @@ The model is primarily a **road-access model**. The strict variant (without OSM 
 - **Spatial vs random CV:** the gap (MAE 15.4 vs 11.5) is the spatial leakage we expected. Report the spatial CV.
 - **Long tail:** the model under-predicts the most isolated douars (target > 200 min). Those are exactly the ones that matter most; do not use M1 alone to rank them. Keep the GIS value and the confidence tier.
 - **Source of truth:** the target is the GIS estimate, not a field observation. This is a surrogate model; desk validation is still required, and field visits are not possible.
+- **Confidence-aware:** the low tier has a negative correlation with HCP distances and drives the Isolation Gap (41.7 pp vs 22.7 pp for high-confidence). The top-20 ranking is unstable (7/20 overlap). See `desk-validation.md`.
 
 ---
 

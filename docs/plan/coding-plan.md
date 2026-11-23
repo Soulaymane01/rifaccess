@@ -66,7 +66,7 @@
 
 ### B. Desk validation + M1 hardening — 1–2 days
 
-**B1. Desk validation**
+**B1. Desk validation — status 2026-11-24: done.** See `../desk-validation.md`.
 - M1 error by confidence tier: MAE/RMSE/R²/Spearman.
 - RAI and Isolation Gap by confidence tier.
 - HCP distance correlation overall and by tier.
