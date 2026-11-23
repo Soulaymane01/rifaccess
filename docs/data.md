@@ -245,6 +245,10 @@ The downloader only needs `requests` and works with the system Python. The prepa
 | `output/tables/hcp_douars_by_province.csv` | Douars, population, median road and health distances by province |
 | `output/maps/tth_communes.png` | Verification map of the 146 communes |
 | `output/maps/tth_facilities.png` | Health and education points — shows the urban bias |
+| `data/interim/douars_geolocated.parquet` | 3,017 geolocated douars with confidence tiers (Geo pipeline) |
+| `data/interim/douars_access_chefchaouen.parquet` | 792 Chefchaouen douars with two-leg access, E2SFCA and isolation scores (Geo pipeline) |
+| `data/interim/facilities_tth.parquet` | Fused TTH facility inventory (Geo pipeline) |
+| `data/interim/rasters/` | Chefchaouen DEM, slope, cost and access surfaces |
 
 ---
 

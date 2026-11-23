@@ -14,6 +14,8 @@ One line of rationale per decision. A decision without a reason is not closed.
 | D-006 | Use **Python 3.11** for the geo environment; the system Python is for downloads. | Python 3.14 lacks stable wheels for the full geo stack; 3.11 has them. | 2026-11-19 |
 | D-007 | Do **not** download heavy rasters until the access engine needs them. | WorldCover/Overture are multi-GB; the pilot cost surface can start with the DEM and a uniform land-cover factor. | 2026-11-19 |
 | D-008 | Pilot province is **Chefchaouen** (792 douars, 28 communes). | Highest mountain relief and worst baseline health distance (9.1 km median, 20.5 km P90); gives the strongest Isolation Gap story. | 2026-11-22 |
+| D-009 | Team roles: **Soulaymane** (ML + team lead), **Mohamed** (Geo), **Taha** (Platform), **Rim** (Product). | Four owners, one critical path; Geo and Platform pair on the access engine. | 2026-11-23 |
+| D-010 | Merge PR #1 as the **Chefchaouen pilot baseline**; performance and HCP correlation are follow-ups. | Stages 02–05 reproduce and the headline metrics match; the road-graph build is too slow for full TTH. | 2026-11-23 |
 
 ## Open
 

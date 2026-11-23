@@ -6,10 +6,12 @@ Four owners, one shared system. The access engine is the heaviest task, so two p
 
 | Name | Codename | Role | Owns | Backup |
 |---|---|---|---|---|
-| _to fill_ | **Geo** | Geospatial & Data Lead | Data ingestion, CRS, douar geolocation, cost surface, access engine | Platform |
-| _to fill_ | **ML** | ML & Optimization Lead | Feature store, M1/R1, M2, MCLP/p-median, validation and sensitivity | Geo |
-| _to fill_ | **Platform** | Platform & Backend Lead | Repo, pipeline, PostGIS, API, deployment, reproducibility, data quality gates | Geo |
-| _to fill_ | **Product** | Product & Frontend Lead | Dashboard, MapLibre, UX, narrative, pitch, visual design | ML |
+| **Mohamed** | **Geo** | Geospatial & Data Lead | Data ingestion, CRS, douar geolocation, cost surface, access engine | Platform |
+| **Soulaymane** | **ML** | ML & Optimization Lead + **Team Lead** | Feature store, M1/R1, M2, MCLP/p-median, validation and sensitivity | Geo |
+| **Taha** | **Platform** | Platform & Backend Lead | Repo, pipeline, PostGIS, API, deployment, reproducibility, data quality gates | Geo |
+| **Rim** | **Product** | Product & Frontend Lead | Dashboard, MapLibre, UX, narrative, pitch, visual design | ML |
+
+**Team lead:** Soulaymane (ML). The lead owns scope, the feature freeze and the final merge decision.
 
 **Why this split:** the whiteboard had five roles (frontend, backend, design, ML ×2). With four people, design is folded into Product, and the second ML role becomes the ML/OR owner. Geo and Platform are deliberately paired on the access engine, because that is where most of the schedule risk sits.
 

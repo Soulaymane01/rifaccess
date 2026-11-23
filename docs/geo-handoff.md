@@ -6,6 +6,23 @@
 
 ---
 
+## Review status (2026-11-23)
+
+PR #1 was merged as the **Chefchaouen pilot baseline** after an end-to-end reproduction.
+
+**Matches:** 146 communes, 3,017 douars, 792 Chefchaouen douars; classic RAI 90.6%; time-based RAI 72.7% summer / 60.7% winter; Isolation Gap 17.8 / 29.9 pp; +35,267 people beyond 60 min in winter.
+
+**Fix applied before merge:** `02_boundaries.py` now enriches `hcp_douars.csv` with `commune_code` and `commune_fr` using the verified `"1" + zfill(13)[:7]` formula; `requirements.txt` now includes `rapidfuzz`, `scipy` and `pyarrow`.
+
+**Follow-ups before full TTH:**
+
+1. **Performance:** the road-graph build took **10,418 s (2.9 h)** for Chefchaouen. Optimize the `iterrows`/junction counting and reduce the gateway count before scaling to 3,017 douars.
+2. **Validation:** Spearman correlation with HCP distances is **0.24** (paved road) and **0.327** (health). Interpret this before claiming validation.
+3. **Geocoding:** Ouezzane is **96% low-confidence** (489/509). Outside the pilot, but the limitation must stay visible.
+4. **Tests:** add schema smoke tests for stages 02–05.
+
+---
+
 ## 1. Executive Summary of What Is Done
 
 | Stage | Script | Scope | Key Result |

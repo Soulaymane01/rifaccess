@@ -111,12 +111,12 @@ The superseded originals are archived outside the repository at `/home/soulayman
 
 Four roles:
 
-| Codename | Role | Owns |
+| Name | Role | Owns |
 |---|---|---|
-| **Geo** | Geospatial & Data Lead | Data, CRS, douar geolocation, cost surface, access engine |
-| **ML** | ML & Optimization Lead | Feature store, M1/R1, M2, MCLP/p-median, validation |
-| **Platform** | Platform & Backend Lead | Pipeline, PostGIS, API, deployment, reproducibility |
-| **Product** | Product & Frontend Lead | Dashboard, MapLibre, UX, narrative, pitch |
+| **Soulaymane** | **ML + Team Lead** | Feature store, M1/R1, M2, MCLP/p-median, validation |
+| **Mohamed** | **Geo** | Data, CRS, douar geolocation, cost surface, access engine |
+| **Taha** | **Platform** | Pipeline, PostGIS, API, deployment, reproducibility |
+| **Rim** | **Product** | Dashboard, MapLibre, UX, narrative, pitch |
 
 See **`docs/team.md`** for the RACI, the weekly focus and the first 48 hours.
 
