@@ -50,6 +50,12 @@ output/tables/*
 !output/tables/desk_m1_by_confidence.csv
 !output/tables/r2_sensitivity.csv
 !output/tables/r2_sensitivity_summary.csv
+!output/tables/school_plans.csv
+!output/tables/school_sites.csv
+!output/tables/school_sites_scored.csv
+!output/tables/school_m2_cv.csv
+!output/tables/school_m2_importance.csv
+!output/maps/school_siting.png
 
 # Stable dashboard/API handoff
 !output/handoff/
@@ -66,6 +72,11 @@ models/m2_site_suitability/*
 !models/m2_site_suitability/CARD.md
 !models/m2_site_suitability/features.json
 !models/m2_site_suitability/metrics.json
+!models/school_site_suitability/
+models/school_site_suitability/*
+!models/school_site_suitability/CARD.md
+!models/school_site_suitability/features.json
+!models/school_site_suitability/metrics.json
 
 # Geospatial and large files
 *.pbf

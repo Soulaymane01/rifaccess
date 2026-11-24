@@ -65,7 +65,7 @@ def test_handoff_contract():
 
     handoff = OUTPUT_DIR / "handoff"
     manifest = json.loads((handoff / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["schema_version"] == "1.0.0"
+    assert manifest["schema_version"] == "1.1.0"
     assert manifest["province"] == "Chefchaouen"
 
     villages = pd.read_csv(handoff / "r1_villages.csv", dtype={"douar_code": str})
@@ -82,3 +82,26 @@ def test_handoff_contract():
     sites = pd.read_csv(handoff / "r2_sites.csv")
     assert len(plans) == 27
     assert set(sites["plan_id"]).issubset(set(plans["plan_id"]))
+
+    school_plans = pd.read_csv(handoff / "school_plans.csv")
+    school_sites = pd.read_csv(handoff / "school_sites.csv")
+    assert len(school_plans) == 27
+    assert set(school_sites["plan_id"]).issubset(set(school_plans["plan_id"]))
+    assert "school" in manifest["headline"]
+
+
+def test_school_siting_artifacts_exist():
+    import pandas as pd
+
+    from rifaccess.config import MODELS_DIR, OUTPUT_DIR
+
+    assert (MODELS_DIR / "school_site_suitability" / "CARD.md").exists()
+    assert (OUTPUT_DIR / "maps" / "school_siting.png").exists()
+
+    plans = pd.read_csv(OUTPUT_DIR / "tables" / "school_plans.csv")
+    sites = pd.read_csv(OUTPUT_DIR / "tables" / "school_sites.csv")
+    cv = pd.read_csv(OUTPUT_DIR / "tables" / "school_m2_cv.csv")
+    assert len(plans) == 27
+    assert (plans["sites_selected"] >= 1).all()
+    assert cv.loc[0, "auc"] > 0.9
+    assert not sites.groupby("plan_id")["commune_code"].apply(lambda s: s.duplicated().any()).any()

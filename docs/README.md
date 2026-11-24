@@ -13,6 +13,7 @@
 | **[m1-baseline.md](m1-baseline.md)** | M1 baseline: features, spatial CV, intervals, SHAP and limits |
 | **[m2-siting.md](m2-siting.md)** | M2 candidate sites, suitability model and optimizer |
 | **[r2-scenarios.md](r2-scenarios.md)** | R2 investment scenarios: 4/8/12M × 60/90/120, efficiency vs equity |
+| **[school-siting.md](school-siting.md)** | Primary-school extension: 30-min gap, school M2 and R2 trade-offs |
 | **[sensitivity.md](sensitivity.md)** | R1/R2 sensitivity: what is robust, what is scenario-dependent |
 | **[final-report.md](final-report.md)** | Final report draft: findings, trade-off, limits, pitch outline |
 | **[one-page-brief.md](one-page-brief.md)** | One-page brief for the regional directorate |
