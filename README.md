@@ -66,6 +66,27 @@ make data-check    # verify 26/26
 .venv/bin/pytest -q
 ```
 
+### Quick start — Docker, PostGIS & FastAPI
+
+```bash
+# 1. Start PostGIS (port 5433) and FastAPI (port 8000)
+docker compose up -d
+
+# 2. (Optional) Re-run regional M1 inference across all 3,017 TTH douars
+make m1-regional
+
+# 3. Load master TTH layers, regional M1 predictions, and ML handoff into PostGIS
+make db-load        # or: make db-reload
+make db-check       # verify table row counts
+
+# 4. Run full test suite (API + PostGIS + optimizer + smoke tests)
+.venv/bin/pytest -v
+```
+
+- **Interactive API docs (Swagger UI):** `http://localhost:8000/docs`
+- **Health check:** `http://localhost:8000/api/v1/health`
+- **Platform handoff guide:** see [`docs/platform-handoff.md`](docs/platform-handoff.md)
+
 ---
 
 ## What is already done

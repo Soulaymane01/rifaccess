@@ -1,0 +1,85 @@
+"""Pydantic models for Douar features and GeoJSON collections."""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional
+from pydantic import BaseModel, Field
+
+
+class GeometryPoint(BaseModel):
+    """GeoJSON Point geometry."""
+    type: str = "Point"
+    coordinates: List[float] = Field(..., description="[longitude, latitude]")
+
+
+class DouarR1Metrics(BaseModel):
+    """M1 Access Model & R1 Diagnostic metrics."""
+    y_true_winter_health_min: Optional[float] = Field(
+        None, description="Ground truth GIS winter travel time to health centre (min)"
+    )
+    m1_pred_cv: Optional[float] = Field(
+        None, description="M1 cross-validated point prediction (min)"
+    )
+    m1_q10_cv: Optional[float] = Field(
+        None, description="M1 10th percentile lower bound (80% interval)"
+    )
+    m1_q90_cv: Optional[float] = Field(
+        None, description="M1 90th percentile upper bound (80% interval)"
+    )
+    m1_residual: Optional[float] = Field(
+        None, description="Prediction residual: y_true - m1_pred"
+    )
+    m1_interval_width: Optional[float] = Field(
+        None, description="Calibrated uncertainty interval width: q90 - q10"
+    )
+
+
+class DouarProperties(BaseModel):
+    """Douar attributes and diagnostic flags."""
+    douar_code: str = Field(..., description="13-digit zero-padded national douar code")
+    douar_ar: Optional[str] = None
+    commune_code: str = Field(..., description="7-digit commune code (prefixed with 1)")
+    commune_fr: Optional[str] = None
+    commune_ar: Optional[str] = None
+    province_fr: Optional[str] = None
+    fraction_ar: Optional[str] = None
+    population: Optional[float] = Field(None, description="HCP RGPH 2024 population")
+    households: Optional[float] = Field(None, description="HCP RGPH 2024 households")
+    dist_paved_road_km: Optional[float] = Field(None, description="Distance to paved road (km)")
+    dist_health_centre_km: Optional[float] = Field(None, description="Euclidean distance to health centre (km)")
+    confidence: str = Field(..., description="Geolocation confidence tier: 'high' | 'medium' | 'low'")
+    confidence_score: float = Field(..., description="Numerical confidence score between 0.40 and 1.00")
+    geolocation_method: Optional[str] = None
+    matched_osm_id: Optional[str] = None
+    matched_osm_name: Optional[str] = None
+    lat: Optional[float] = None
+    lon: Optional[float] = None
+    vulnerability_pct: Optional[float] = Field(None, description="HCP vulnerability percentile")
+    time_health_winter_min: Optional[float] = Field(None, description="Winter travel time to health centre (min)")
+    time_health_summer_min: Optional[float] = Field(None, description="Summer travel time to health centre (min)")
+    time_primary_school_winter_min: Optional[float] = None
+    time_college_winter_min: Optional[float] = None
+    time_hospital_winter_min: Optional[float] = None
+    time_road_winter_min: Optional[float] = None
+    isolation_score_winter: Optional[float] = Field(None, description="R1 composite isolation score")
+    isolated_flag_winter: Optional[int] = Field(None, description="1 if beyond 60-min threshold in winter")
+    rai_classic: Optional[int] = None
+    rai_time_winter: Optional[int] = None
+    reasons_winter: Optional[str] = Field(None, description="Diagnostic reasons for isolation")
+    isolation_rank: Optional[int] = None
+    r1: Optional[DouarR1Metrics] = None
+
+
+class DouarFeature(BaseModel):
+    """Standard GeoJSON Feature for a single douar."""
+    type: str = "Feature"
+    id: str
+    geometry: GeometryPoint
+    properties: DouarProperties
+
+
+class DouarFeatureCollection(BaseModel):
+    """Standard GeoJSON FeatureCollection for douars."""
+    type: str = "FeatureCollection"
+    total_count: int
+    features: List[DouarFeature]
