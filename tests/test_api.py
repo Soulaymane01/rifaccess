@@ -3,9 +3,34 @@
 from __future__ import annotations
 
 import pytest
-from fastapi.testclient import TestClient
 
-from api.main import app
+# These are integration tests: keep the default local test run green when the
+# API dependencies or PostGIS are not installed.
+pytest.importorskip("fastapi")
+pytest.importorskip("sqlalchemy")
+pytest.importorskip("psycopg")
+
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import create_engine, text  # noqa: E402
+
+from api.main import app  # noqa: E402
+from rifaccess.config import db_url  # noqa: E402
+
+
+def _postgis_available() -> bool:
+    try:
+        engine = create_engine(db_url(), connect_args={"connect_timeout": 2})
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return True
+    except Exception:
+        return False
+
+
+pytestmark = pytest.mark.skipif(
+    not _postgis_available(),
+    reason="PostGIS is not available; run `docker compose up -d` and `make db-load`.",
+)
 
 client = TestClient(app)
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
@@ -19,10 +21,20 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# Enable CORS for frontend applications (Next.js dashboard)
+# Enable CORS for the local dashboard. Override in deployment with a
+# comma-separated RIFACCESS_CORS_ORIGINS allow-list.
+_default_origins = (
+    "http://localhost:3000,http://127.0.0.1:3000,"
+    "http://localhost:5173,http://127.0.0.1:5173"
+)
+_cors_origins = [
+    origin.strip()
+    for origin in os.getenv("RIFACCESS_CORS_ORIGINS", _default_origins).split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

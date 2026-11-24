@@ -39,10 +39,10 @@ db-down:
 	docker compose down
 
 db-load:
-	python scripts/01_load_postgis.py
+	.venv/bin/python scripts/01_load_postgis.py
 
 db-check:
-	python scripts/01_load_postgis.py --check
+	.venv/bin/python scripts/01_load_postgis.py --check
 
 db-reload:
 	.venv/bin/python scripts/01_load_postgis.py
@@ -57,6 +57,6 @@ api-up:
 	docker compose up -d
 
 api-dev:
-	uvicorn api.main:app --reload --port 8000
+	.venv/bin/uvicorn api.main:app --reload --port 8000
 
 

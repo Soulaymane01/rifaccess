@@ -27,12 +27,16 @@ The Platform layer turns the Geo and ML pipeline outputs into a **reproducible, 
 # 1. Start PostGIS (port 5433) and FastAPI (port 8000)
 docker compose up -d
 
-# 2. Load data into PostGIS
-python scripts/01_load_postgis.py
+# 2. Load data into PostGIS (uses the Python 3.11 .venv)
+make db-load
 
 # 3. Verify table counts
-python scripts/01_load_postgis.py --check
+make db-check
 ```
+
+> `POST /api/v1/scenarios/solve` reads the Stage 05 matrix and candidate sites
+> from `data/` and `output/`. The API container mounts both read-only; without
+> them it returns a clear 503 rather than substituting straight-line times.
 
 Once running:
 - **Swagger UI (interactive testing):** `http://localhost:8000/docs`
@@ -103,6 +107,7 @@ All endpoints are served under `/api/v1` (with `/villages` also exposed at root 
 To support predictions across the **entire Tanger-Tétouan-Al Hoceima region** (not only Chefchaouen):
 1. Trains LightGBM (`regression_l1` + `quantile` `0.1`/`0.9`) on the 792 Chefchaouen Stage 05 labels using only non-leaking features available region-wide (demographics, spatial population context within 5/10/15 km via `cKDTree`, commune area/centroid distance, HCP paved-road distance, geolocation confidence).
 2. Evaluates with **5-fold Spatial `GroupKFold` by commune** (`D-011`) and computes a conformal 80% interval pad on out-of-fold residuals (`MAE = 23.15 min`, `80% coverage = 80.1%`).
+   - **Caveat:** the regional model is an extrapolation. Spatial CV on the 792 pilot douars gives **R² 0.038** and **Spearman 0.337**; the MAE and interval coverage are acceptable for screening, but the ranking outside Chefchaouen is weak. Use regional `m1_pred_cv` as a **low-confidence surrogate only**, never as a substitute for Stage 05 routing.
 3. Preserves honest out-of-fold CV predictions for Chefchaouen training rows and runs inference for all remaining TTH douars (`3,017` rows across 8 provinces), writing `output/tables/m1_predictions_tth.csv`.
 
 ---

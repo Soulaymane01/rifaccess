@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import pytest
-from sqlalchemy import create_engine, text
 
-from rifaccess.config import db_url
+pytest.importorskip("sqlalchemy")
+
+from sqlalchemy import create_engine, text  # noqa: E402
+
+from rifaccess.config import db_url  # noqa: E402
 
 
 @pytest.fixture(scope="module")

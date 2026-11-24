@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: rifaccess
       POSTGRES_USER: rifaccess
-      POSTGRES_PASSWORD: rifaccess
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rifaccess}
     ports:
       - "5433:5432"
     volumes:
@@ -29,12 +29,16 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - RIFACCESS_DB=postgresql+psycopg://rifaccess:rifaccess@postgis:5432/rifaccess
+      - RIFACCESS_DB=postgresql+psycopg://rifaccess:${POSTGRES_PASSWORD:-rifaccess}@postgis:5432/rifaccess
       - PYTHONUNBUFFERED=1
+      - RIFACCESS_CORS_ORIGINS=${RIFACCESS_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173}
     volumes:
       - ./api:/app/api
       - ./src:/app/src
       - ./config:/app/config
+      # Read-only local data for POST /scenarios/solve (D-017 matrix).
+      - ./data:/app/data:ro
+      - ./output:/app/output:ro
 
 volumes:
   pgdata:
