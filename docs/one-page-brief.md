@@ -82,6 +82,9 @@ children beyond 30 min.
 - The **direction** of the trade-off holds under ±15 min thresholds, ±20%
   budget and cost, and alternative demand weights.
 - The vulnerability weight (0.25–0.75) does not change the selected portfolio.
+- Using only high-confidence demand raises the 60-min baseline to 89.98% but
+  removes **135,901 people (39%)** and hides the most isolated villages. The
+  equity-first site pair is unchanged; we keep all-demand as primary.
 
 **What is not robust:** the exact site coordinates. They move with the
 threshold and with the lumpy 4 M MAD cost. Present them as **options under a
@@ -118,4 +121,4 @@ certainty.*
 ---
 
 **Evidence:** `docs/final-report.md`, `docs/r2-scenarios.md`,
-`docs/sensitivity.md`, `output/handoff/` (schema v1.0.0).
+`docs/sensitivity.md`, `output/handoff/` (schema v1.2.0).

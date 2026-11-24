@@ -1,6 +1,7 @@
 # R2 — Investment scenarios (Chefchaouen)
 
-**Status:** done — matrix received 2026-11-24, R2 scenarios run.
+**Status:** done — matrix received 2026-11-24; primary demand clarified 2026-11-25.
+**Primary demand:** all 792 douars (`demand_confidence = all`). High-confidence-only is a sensitivity; see `sensitivity.md`.
 **Data:** 523 candidate sites, 792 douars, 495 new sites (28 excluded within 1 km of an existing health centre), one site per commune.
 **Cost assumption:** **4 M MAD per health centre [ASSUMPTION]**. No staffing, capacity, land or flood/protected-area constraints yet.
 **Validation:** desk only. The matrix is validated against the Stage 05 network, not against field observations.
@@ -26,7 +27,7 @@ The matrix is **decision-grade for the pilot**: it uses the Stage 05 anisotropic
 
 ## 2. Optimizer setup
 
-- **Demand:** population × (1 + 0.5 × vulnerability percentile), in the **uncovered** population only.
+- **Demand:** all **792 douars** (population × (1 + 0.5 × vulnerability percentile), uncovered only). Primary plans carry `demand_confidence = all`; high-confidence-only is a sensitivity, not the primary case.
 - **Equity group:** top 20% vulnerability; coverage measured within that group.
 - **Plans:**
   - **Efficient:** maximise incremental coverage.
@@ -66,6 +67,15 @@ At 90 and 120 minutes, Chefchaouen is close to saturated: the best plans add les
 | Equity-first 12M | 84.84% | 85.68% | +0.83 pp | 2,913 | 4,119 | 83.23% | 85.84% | 1,696 |
 
 ---
+
+### High-confidence-only sensitivity
+
+Using only the 454 high-confidence douars raises the 60-min baseline to
+**89.98%**, but removes **135,901 people (39%)** and hides the most isolated
+villages. At 8M/60, efficient reaches +2.96 pp / 6,331 people; balanced is
+identical; equity-first reaches +0.79 pp / 1,677 people (799 vulnerable). The
+**equity-first site pair is unchanged** (Tizgane, Bni Smih); the efficient and
+balanced sites move. All-demand remains primary; see `sensitivity.md`.
 
 ## 5. The 8M MAD trade-off
 

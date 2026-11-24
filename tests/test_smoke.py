@@ -43,17 +43,28 @@ def test_m2_artifacts_exist():
 
 
 def test_r2_artifacts_exist():
+    import pandas as pd
+
     from rifaccess.config import OUTPUT_DIR
 
-    assert (OUTPUT_DIR / "tables" / "r2_plans.csv").exists()
+    plans = OUTPUT_DIR / "tables" / "r2_plans.csv"
+    assert plans.exists()
     assert (OUTPUT_DIR / "maps" / "r2_plans.png").exists()
+    df = pd.read_csv(plans)
+    assert len(df) == 27
+    assert (df["demand_confidence"] == "all").all()
 
 
 def test_sensitivity_artifacts_exist():
+    import pandas as pd
+
     from rifaccess.config import OUTPUT_DIR
 
-    assert (OUTPUT_DIR / "tables" / "r2_sensitivity.csv").exists()
+    path = OUTPUT_DIR / "tables" / "r2_sensitivity.csv"
+    assert path.exists()
     assert (OUTPUT_DIR / "tables" / "r2_sensitivity_summary.csv").exists()
+    df = pd.read_csv(path)
+    assert "confidence_high" in set(df["scenario"])
 
 
 def test_handoff_contract():
@@ -65,7 +76,7 @@ def test_handoff_contract():
 
     handoff = OUTPUT_DIR / "handoff"
     manifest = json.loads((handoff / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["schema_version"] == "1.1.0"
+    assert manifest["schema_version"] == "1.2.0"
     assert manifest["province"] == "Chefchaouen"
 
     villages = pd.read_csv(handoff / "r1_villages.csv", dtype={"douar_code": str})
@@ -103,5 +114,6 @@ def test_school_siting_artifacts_exist():
     cv = pd.read_csv(OUTPUT_DIR / "tables" / "school_m2_cv.csv")
     assert len(plans) == 27
     assert (plans["sites_selected"] >= 1).all()
+    assert (plans["demand_confidence"] == "all").all()
     assert cv.loc[0, "auc"] > 0.9
     assert not sites.groupby("plan_id")["commune_code"].apply(lambda s: s.duplicated().any()).any()

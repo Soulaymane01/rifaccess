@@ -58,6 +58,7 @@ def list_scenarios(
         SELECT 
             p.plan_id,
             p.objective,
+            p.demand_confidence,
             p.display_name,
             p.budget_mad,
             p.threshold_min,
@@ -90,6 +91,7 @@ def list_scenarios(
         R2PlanSummary(
             plan_id=r.plan_id,
             objective=r.objective,
+            demand_confidence=getattr(r, "demand_confidence", None),
             display_name=r.display_name,
             budget_mad=r.budget_mad,
             threshold_min=r.threshold_min,
@@ -131,6 +133,7 @@ def get_scenario(
         SELECT 
             p.plan_id,
             p.objective,
+            p.demand_confidence,
             p.display_name,
             p.budget_mad,
             p.threshold_min,
@@ -205,6 +208,7 @@ def get_scenario(
     return R2PlanDetail(
         plan_id=plan_row.plan_id,
         objective=plan_row.objective,
+        demand_confidence=getattr(plan_row, "demand_confidence", None),
         display_name=plan_row.display_name,
         budget_mad=plan_row.budget_mad,
         threshold_min=plan_row.threshold_min,
@@ -402,6 +406,7 @@ def run_mclp_solve(
     return R2PlanDetail(
         plan_id=plan_id,
         objective=req.objective,
+        demand_confidence="high" if req.high_confidence_only else "all",
         display_name=f"{display_map[req.objective]} (Custom)",
         budget_mad=req.budget_mad,
         threshold_min=req.threshold_min,

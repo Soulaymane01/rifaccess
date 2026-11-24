@@ -105,10 +105,10 @@ make db-check       # verify table row counts
 | M1 baseline | Winter health time surrogate: spatial CV MAE **15.4 min**, R² **0.46**, calibrated 80% interval |
 | Desk validation | Confidence-aware R1: high-confidence gap **22.7 pp** vs all **29.9 pp**; top-20 unstable; low tier not decision-grade |
 | M2 candidate sites + suitability | 523 feasible sites; 65 health centres; spatial AUC **0.954** / AP **0.814** |
-| R2 scenarios | 27 plans; 8M/60 balanced: **+1.77 pp**, 6,192 people, vulnerable **+985**; 60 min is the binding threshold |
+| R2 scenarios | 27 plans; 8M/60 balanced: **+1.77 pp**, 6,192 people, vulnerable **+985**; 60 min is the binding threshold; primary demand is all 792 douars |
 | Sensitivity | Direction robust to ±15 min, ±20% budget/cost and demand weights; exact sites are scenario-dependent |
 | School siting | Only **42.5%** of under-15 children within 30 min; 4M/30 efficient **+7.35 pp / 7,761 children** vs equity-first **+2,758 vulnerable** |
-| Handoff package | Stable CSV/JSON contract for the dashboard/API in `output/handoff/` (schema v1.1.0, health + school) |
+| Handoff package | Stable CSV/JSON contract for the dashboard/API in `output/handoff/` (schema v1.2.0, health + school) |
 | Platform API | PostGIS + FastAPI, 13 endpoints, 27 health plans, regional M1; Docker stack documented in `docs/platform-handoff.md` |
 | Final report draft | `docs/final-report.md`: findings, trade-off, limits and 10-minute pitch outline |
 

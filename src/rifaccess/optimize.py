@@ -106,17 +106,36 @@ def solve_mclp(
         )
 
     total_obj = sum(weights[i] * y[i] for i in range(n))
+
+    def run_solver(limit_s: float):
+        solver = cp_model.CpSolver()
+        solver.parameters.max_time_in_seconds = limit_s
+        solver.parameters.num_search_workers = 8
+        return solver, solver.Solve(model)
+
     if equity_first and equity:
+        # Lexicographic objective implemented as two solves. A single
+        # `equity_obj * (total_weight + 1) + total_obj` expression can exceed
+        # int64 on a regional demand set (a known CP-SAT overflow risk).
         equity_obj = sum(weights[i] * y[i] for i in equity)
-        # Equity dominates; total coverage is a tie-breaker.
-        model.Maximize(equity_obj * (total_weight + 1) + total_obj)
+        stage_limit = max(1.0, time_limit_s / 2.0)
+
+        model.Maximize(equity_obj)
+        first_solver, first_status = run_solver(stage_limit)
+        if first_status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            return MCLPResult(status=first_solver.StatusName(first_status))
+
+        best_equity = int(round(first_solver.ObjectiveValue()))
+        model.Add(equity_obj >= best_equity)
+        model.Maximize(total_obj)
+        solver, status = run_solver(stage_limit)
+        if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            # Keep the feasible equity-first solution if the tie-break stage
+            # runs out of time without producing a new one.
+            solver, status = first_solver, first_status
     else:
         model.Maximize(total_obj)
-
-    solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = time_limit_s
-    solver.parameters.num_search_workers = 8
-    status = solver.Solve(model)
+        solver, status = run_solver(time_limit_s)
 
     result = MCLPResult(status=solver.StatusName(status))
     if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):

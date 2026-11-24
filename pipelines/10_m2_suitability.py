@@ -97,7 +97,7 @@ def main() -> None:
     prov_m = prov.to_crs(METRIC)
 
     # Existing health centres in Chefchaouen (bundle handoff)
-    fac = gpd.read_parquet("/home/soulaymane/Downloads/data/interim/facilities_tth.parquet")
+    fac = gpd.read_parquet(INTERIM_DIR / "facilities_tth.parquet")
     hc = fac[
         (fac["type"] == "health_centre")
         & fac["province"].astype(str).str.contains("Chefchaouen", case=False, na=False)
