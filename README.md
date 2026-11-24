@@ -34,7 +34,6 @@
 │   ├── check_data.py       # verifies the core set
 │   └── prepare_hcp.py      # douar table + verification maps
 ├── tests/                  # smoke tests
-├── dashboard/              # planner interface (planned)
 ├── notebooks/              # exploration only
 ├── output/
 │   ├── maps/               # verification maps
