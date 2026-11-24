@@ -109,6 +109,23 @@ PR #1 was merged as the **Chefchaouen pilot baseline** after an end-to-end repro
   * **Health Centre Access (> 60 min):** `17,713` residents in Summer → `52,980` residents in Winter Moderate (**+35,267 residents** pushed beyond 1 hour by winter conditions).
   * **Top 5 Priority Communes (Winter Isolation Score):** `#1 Tassift (28.7)`, `#2 Amtar (22.5)`, `#3 Bni Selmane (20.5)`, `#4 Tamorot (18.5)`, `#5 Tizgane (18.4)`.
 
+### E. Stage 05b — Site × Douar Matrix & Road Edges (for M2/R2)
+* **Script:** `pipelines/05b_site_matrix.py` (uses the exact Stage 05 two-leg Tobler walk + road Dijkstra engine).
+* **Option A — Site × Douar Matrix (`data/interim/chefchaouen_site_douar_times.parquet`):**
+  * `414,216` rows (`523` candidate sites `M2-0001`..`M2-0523` × `792` Chefchaouen douars), **0 nulls**, `time_winter_min >= time_summer_min` everywhere.
+  * **Columns:** `site_id` (str), `douar_code` (str), `time_winter_min` (float64, health-centre tier under `winter_moderate`), `time_summer_min` (float64).
+  * **Metadata:** `data/interim/chefchaouen_site_douar_times_metadata.json` (`label`: `"decision-grade (Stage 05 network)"`).
+* **Option B — Directed Road-Graph Edges (`data/interim/chefchaouen_road_edges.parquet`):**
+  * `375,832` directed edges (`u`, `v` in `0..172,569`, bridge connectors included).
+  * **Columns:** `u` (int32), `v` (int32), `length_m`, `speed_kmh`, `is_paved` (bool), `elevation_m`, `time_summer_min`, `time_winter_moderate_min`, `time_winter_severe_min`.
+* **Validation Gate (against `douars_access_chefchaouen.parquet` across 164 health centres × 792 douars):**
+  * Summer abs diff: median `0.00239 min`, max `0.00498 min`.
+  * Winter Moderate abs diff: median `0.00242 min`, max `0.00499 min`.
+* **Rerunning & Speed:**
+  * Run `python pipelines/05b_site_matrix.py --sites <file>` (accepts `.parquet` or `.csv` with `site_id`, `lon`, `lat`).
+  * Pass `--skip-graph-rebuild` to reconstruct the sparse graphs from `chefchaouen_road_edges.parquet` instead of re-reading `morocco-latest.osm.pbf`.
+  * **Pitfall:** When rebuilding sparse graphs directly from `chefchaouen_road_edges.parquet`, you must use `scipy.sparse.csr_matrix((w, (u, v)), shape=(n_nodes, n_nodes))` (which sums duplicate edges identically to Stage 05) to reproduce exact travel times.
+
 ---
 
 ## 4. Guidelines for Each Team Role (What To Do Next)
