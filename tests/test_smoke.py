@@ -40,3 +40,10 @@ def test_m2_artifacts_exist():
 
     assert (MODELS_DIR / "m2_site_suitability" / "CARD.md").exists()
     assert (OUTPUT_DIR / "tables" / "m2_suitability_cv.csv").exists()
+
+
+def test_r2_artifacts_exist():
+    from rifaccess.config import OUTPUT_DIR
+
+    assert (OUTPUT_DIR / "tables" / "r2_plans.csv").exists()
+    assert (OUTPUT_DIR / "maps" / "r2_plans.png").exists()

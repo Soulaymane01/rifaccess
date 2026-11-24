@@ -1,6 +1,6 @@
 # M2 — site suitability and placement (Chefchaouen)
 
-**Status:** candidate sites and suitability model **done**; optimizer **blocked on the site×douar travel-time matrix** (see `plan/m2-dependency.md`).
+**Status:** candidate sites and suitability **done**; matrix received and R2 scenarios **done** (see `r2-scenarios.md`).
 
 ---
 
@@ -74,21 +74,19 @@ The optimizer is implemented in `pipelines/11_optimize.py` and
   equity-first maximises it subject to a total-coverage floor.
 - **Three plans**: efficient, balanced, equity-first.
 
-**Blocked on:** `data/interim/chefchaouen_site_douar_times.parquet` with
-`site_id, douar_code, time_winter_min`. The exact request is in
-`plan/m2-dependency.md`.
-
-The solver is unit-tested with a synthetic matrix; the actual R2 numbers will be
-produced only after the real matrix arrives.
+**Matrix received 2026-11-24:** 523 × 792 = 414,216 rows, no missing; validation
+gate **0.0024 min** median difference vs Stage 05. The R2 scenarios are in
+`r2-scenarios.md`.
 
 ---
 
-## 4. What R2 will output
+## 4. What R2 outputs
 
-- `output/tables/r2_plans.csv` — coverage before/after, people reached,
+- `output/tables/r2_plans.csv` — 27 scenarios: coverage before/after, people reached,
   cost per person, most-vulnerable coverage, selected sites.
 - `output/tables/r2_sites.csv` — selected site details.
-- `output/maps/r2_plans.png` — selected sites and covered/uncovered douars.
+- `output/maps/r2_plans.png` — balanced 8M / 60 min: selected sites and
+  covered/uncovered douars.
 
 ---
 

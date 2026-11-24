@@ -42,6 +42,11 @@ def weighted_pct(mask: np.ndarray, pop: np.ndarray) -> float:
     return float(100.0 * pop[mask].sum() / pop.sum())
 
 
+def group_pct(mask: np.ndarray, group: np.ndarray, pop: np.ndarray) -> float:
+    denom = pop[group].sum()
+    return float(100.0 * pop[mask & group].sum() / denom) if denom > 0 else float("nan")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--matrix", default=str(DEFAULT_MATRIX))
@@ -62,11 +67,10 @@ def main() -> None:
     cost_per_site = float(params.get("costs_mad", {}).get("health_centre", 4_000_000))
 
     sites = pd.read_parquet(INTERIM_DIR / "candidate_sites_chefchaouen_scored.parquet")
-    sites = sites[sites["suitability"] >= args.suitability_min].copy()
+    # The M2 score is a presence prior, not a gate: it is near zero for most
+    # unbuilt sites. Use the feasible new sites and let coverage decide.
     sites = sites[sites["near_existing_health"] == 0].copy()
-    if len(sites) < 10:
-        print(f"WARNING: only {len(sites)} new sites above the suitability threshold; using all sites.")
-        sites = pd.read_parquet(INTERIM_DIR / "candidate_sites_chefchaouen_scored.parquet")
+    print(f"new candidate sites: {len(sites)} (M2 score kept as a descriptive reason, not a filter)")
 
     demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
     demand["douar_code"] = demand["douar_code"].astype(str)
@@ -101,17 +105,29 @@ def main() -> None:
             sub = mat[mat["time_winter_min"] <= threshold]
             cov_map = sub.groupby("douar_code")["j"].apply(list).to_dict()
             coverage_sets = [cov_map.get(d, []) for d in demand["douar_code"]]
+            uncovered = existing > threshold
+            weights_thr = weights * uncovered
+            equity_idx_thr = np.where(equity_mask & uncovered)[0].tolist()
+            eq_total = sum(weights_thr[i] for i in equity_idx_thr)
+            eq_probe = solve_mclp(
+                weights_thr.tolist(), coverage_sets, [cost_per_site] * len(sites),
+                budget, equity_indices=equity_idx_thr, equity_first=True,
+                site_groups=sites["commune_code"].astype(str).tolist(), max_per_group=1,
+                time_limit_s=args.time_limit,
+            )
+            eq_frac = (0.5 * eq_probe.equity_weight / eq_total) if eq_total > 0 else 0.0
             for plan_name, kwargs in (
                 ("efficient", {}),
-                ("balanced", {"equity_min_fraction": 0.75}),
-                ("equity_first", {"equity_first": True, "total_floor_fraction": 0.5}),
+                ("balanced", {"equity_min_fraction": eq_frac}),
+                ("equity_first", {"equity_first": True}),
             ):
                 res = solve_mclp(
-                    weights.tolist(),
+                    weights_thr.tolist(),
                     coverage_sets,
                     [cost_per_site] * len(sites),
                     budget,
-                    equity_indices=equity_idx,
+                    equity_indices=equity_idx_thr,
+                    site_groups=sites["commune_code"].astype(str).tolist(), max_per_group=1,
                     time_limit_s=args.time_limit,
                     **kwargs,
                 )
@@ -137,9 +153,12 @@ def main() -> None:
                     "coverage_after_pct": weighted_pct(after_cov, pop),
                     "coverage_gain_pp": weighted_pct(after_cov, pop) - weighted_pct(before_cov, pop),
                     "people_reached": reached,
-                    "cost_per_person_mad": (budget / reached) if reached > 0 else None,
-                    "most_vulnerable_before_pct": weighted_pct(before_cov & equity_mask, pop),
-                    "most_vulnerable_after_pct": weighted_pct(after_cov & equity_mask, pop),
+                    "cost_per_person_mad": ((len(res.selected) * cost_per_site) / reached) if reached > 0 else None,
+                    "uncovered_pop_before": int(pop[uncovered].sum()),
+                    "uncovered_pop_after": int(pop[~after_cov].sum()),
+                    "most_vulnerable_before_pct": group_pct(before_cov, equity_mask, pop),
+                    "most_vulnerable_after_pct": group_pct(after_cov, equity_mask, pop),
+                    "most_vulnerable_newly_covered": int(pop[equity_mask & (~before_cov) & after_cov].sum()),
                     "mean_time_before_min": float(np.average(existing, weights=pop)),
                     "mean_time_after_min": float(np.average(after, weights=pop)),
                     "selected_site_ids": ";".join(selected_sites["site_id"].tolist()),
@@ -156,8 +175,10 @@ def main() -> None:
                         "suitability": s["suitability"],
                         "cost_mad": cost_per_site,
                     })
-                if plan_id == "balanced_8M_90min":
-                    map_plan = (plan_id, selected_sites, after_cov, threshold)
+                if len(res.selected) > 0:
+                    preferred = plan_name == "balanced" and budget == 8_000_000 and threshold == 60
+                    if map_plan is None or preferred:
+                        map_plan = (plan_id, selected_sites, after_cov, threshold)
 
     plans = pd.DataFrame(plan_rows)
     sites_df = pd.DataFrame(site_rows)
@@ -173,9 +194,15 @@ def main() -> None:
         dem = gpd.GeoDataFrame(demand, geometry=gpd.points_from_xy(demand["lon"], demand["lat"]), crs="EPSG:4326")
         dem.plot(ax=ax, color=np.where(after_cov, "#059669", "#DC2626"), markersize=8, alpha=0.6)
         sel = gpd.GeoDataFrame(selected_sites, geometry=gpd.points_from_xy(selected_sites["lon"], selected_sites["lat"]), crs="EPSG:4326")
-        sel.plot(ax=ax, color="#111827", marker="*", markersize=260, label="Selected sites")
+        sel.plot(ax=ax, color="#111827", marker="*", markersize=260)
+        from matplotlib.lines import Line2D
+        handles = [
+            Line2D([0], [0], marker="o", linestyle="", color="#059669", markersize=7, label=f"Covered within {threshold} min"),
+            Line2D([0], [0], marker="o", linestyle="", color="#DC2626", markersize=7, label=f"Still beyond {threshold} min"),
+            Line2D([0], [0], marker="*", linestyle="", color="#111827", markersize=14, label="Selected sites"),
+        ]
         ax.set_title(f"R2 — {plan_id} (winter ≤ {threshold} min)", fontsize=14, weight="bold")
-        ax.set_axis_off(); ax.legend(loc="lower left")
+        ax.set_axis_off(); ax.legend(handles=handles, loc="lower left")
         plt.tight_layout()
         fig.savefig(OUTPUT_DIR / "maps" / "r2_plans.png", dpi=180, bbox_inches="tight")
         plt.close(fig)

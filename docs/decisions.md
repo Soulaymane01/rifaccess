@@ -22,7 +22,9 @@ One line of rationale per decision. A decision without a reason is not closed.
 | D-014 | Report R1 with **high-confidence-only** and **all-douar** variants; use high-confidence for primary claims. | Low-confidence tier has negative HCP correlation and drives the gap (41.7 pp vs 22.7 pp); top-20 overlap is only 7/20. | 2026-11-24 |
 | D-015 | M2 primary siting uses **high-confidence demand points**; low-confidence points are a sensitivity. | Same reason: the low tier is not decision-grade for location. | 2026-11-24 |
 | D-016 | M2 candidate sites: **1 km grid**, slope ≤15%, road ≤2 km, population within 5 km ≥1,000; suitability is a **presence prior**, not optimality. | 523 feasible sites, 65 health centres; spatial AUC 0.954 / AP 0.814. | 2026-11-24 |
-| D-017 | R2 optimizer is **blocked on the Stage 05 site×douar matrix**; no Euclidean substitute for the final result. | The two-leg network times are the input; see `plan/m2-dependency.md`. | 2026-11-24 |
+| D-017 | R2 uses the **Stage 05 site×douar matrix**; no Euclidean substitute for the final result. | Matrix received 2026-11-24: 414,216 rows, no missing, validation gate 0.0024 min; see `r2-scenarios.md`. | 2026-11-24 |
+| D-018 | R2 scenarios use **4 M MAD per health centre**, one site per commune, 4/8/12 M budgets and 60/90/120 min thresholds. | Costs are assumptions; one site per commune avoids duplicate facilities; 60 min is the binding threshold. | 2026-11-24 |
+| D-019 | The M2 presence score is **descriptive, not a gate** for new sites. | It is near zero for most unbuilt sites; feasibility filters and the coverage optimizer drive the selection. | 2026-11-24 |
 
 ## Open
 

@@ -28,6 +28,8 @@ def solve_mclp(
     costs: list[float],
     budget: float,
     max_sites: int | None = None,
+    site_groups: list[str] | None = None,
+    max_per_group: int | None = None,
     equity_indices: list[int] | None = None,
     equity_min_fraction: float | None = None,
     equity_first: bool = False,
@@ -85,6 +87,12 @@ def solve_mclp(
     model.Add(sum(cost_int[j] * x[j] for j in range(m)) <= budget_int)
     if max_sites is not None:
         model.Add(sum(x) <= max_sites)
+    if site_groups is not None and max_per_group is not None:
+        if len(site_groups) != m:
+            raise ValueError("site_groups must have one entry per candidate site")
+        for group in sorted(set(site_groups)):
+            idx = [j for j, g in enumerate(site_groups) if g == group]
+            model.Add(sum(x[j] for j in idx) <= max_per_group)
 
     if equity and equity_min_fraction is not None:
         model.Add(

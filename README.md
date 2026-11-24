@@ -85,6 +85,7 @@ make data-check    # verify 26/26
 | M1 baseline | Winter health time surrogate: spatial CV MAE **15.4 min**, R² **0.46**, calibrated 80% interval |
 | Desk validation | Confidence-aware R1: high-confidence gap **22.7 pp** vs all **29.9 pp**; top-20 unstable; low tier not decision-grade |
 | M2 candidate sites + suitability | 523 feasible sites; 65 health centres; spatial AUC **0.954** / AP **0.814** |
+| R2 scenarios | 27 plans; 8M/60 balanced: **+1.77 pp**, 6,192 people, vulnerable **+985**; 60 min is the binding threshold |
 
 The two data facts that matter most:
 
@@ -151,6 +152,6 @@ See **`docs/plan/rifaccess-plan.md`** and **`docs/visuals/rifaccess-plan.png`**.
 
 ## Status
 
-**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2:** candidates + suitability done. **R2:** blocked on the site×douar matrix.
+**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2 + R2:** done for Chefchaouen. **Next:** dashboard/API handoff and school siting.
 
 The immediate next step is the **commune crosswalk** and the **douar geolocation** — not the models.

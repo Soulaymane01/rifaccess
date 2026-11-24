@@ -14,7 +14,7 @@ Each stage is a script in this folder. The table is the contract: inputs, output
 | 08 | `08_desk_validation.py` | R1/M1, HCP distances, confidence tiers | desk-validation tables and maps | ML | done (Chefchaouen pilot) |
 | 09 | `09_sites.py` | R1, terrain, roads, population | 523 candidate sites | ML | done (Chefchaouen pilot) |
 | 10 | `10_m2_suitability.py` | candidate sites, facilities | M2 suitability scores | ML | done (Chefchaouen pilot) |
-| 11 | `11_optimize.py` | candidate sites, site×douar matrix, budget | R2 plans, Pareto | ML | blocked on matrix |
+| 11 | `11_optimize.py` | candidate sites, site×douar matrix, budget | R2 plans, Pareto | ML | done (Chefchaouen pilot) |
 | 12 | `12_validate.py` | R1/R2, desk checks | final metrics, sensitivity | ML | planned |
 
 ## Design rules

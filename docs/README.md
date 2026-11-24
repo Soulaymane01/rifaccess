@@ -11,7 +11,8 @@
 | **[team.md](team.md)** | Four roles, RACI, weekly focus and first 48 hours |
 | **[decisions.md](decisions.md)** | Accepted decisions and open questions |
 | **[m1-baseline.md](m1-baseline.md)** | M1 baseline: features, spatial CV, intervals, SHAP and limits |
-| **[m2-siting.md](m2-siting.md)** | M2 candidate sites, suitability model and optimizer contract |
+| **[m2-siting.md](m2-siting.md)** | M2 candidate sites, suitability model and optimizer |
+| **[r2-scenarios.md](r2-scenarios.md)** | R2 investment scenarios: 4/8/12M × 60/90/120, efficiency vs equity |
 
 ## Architecture
 

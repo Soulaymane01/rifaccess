@@ -34,3 +34,16 @@ def test_mclp_equity_constraint():
     )
     assert res.selected == [2]
     assert res.equity_weight == 10
+
+
+def test_mclp_one_site_per_commune():
+    weights = [10, 10, 10]
+    coverage = [[0], [1], [2]]
+    res = solve_mclp(
+        weights, coverage, costs=[1, 1, 1], budget=3, max_sites=3,
+        site_groups=["A", "A", "B"], max_per_group=1,
+    )
+    groups = ["A", "A", "B"]
+    selected_groups = [groups[j] for j in res.selected]
+    assert len(selected_groups) == 2
+    assert len(set(selected_groups)) == 2

@@ -1,8 +1,9 @@
 # M2 dependency — site × douar travel-time matrix
 
-**Status:** blocked on one input.
-**Owner to provide:** Mohamed (Geo) or Taha (Platform).
-**Needed by:** 2026-11-26.
+**Status:** **RESOLVED 2026-11-24.** Matrix received from Geo: 414,216 rows
+(523 × 792), no missing values; validation gate **0.0024 min** median difference
+vs Stage 05. R2 results: `../r2-scenarios.md`. The request below is kept as
+history.
 
 ---
 
