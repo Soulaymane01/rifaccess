@@ -17,10 +17,11 @@ from api.schemas.douar import (
     GeometryPoint,
 )
 
-router = APIRouter(prefix="/douars", tags=["Douars"])
+router = APIRouter(tags=["Douars & Villages"])
 
 
-@router.get("", response_model=DouarFeatureCollection)
+@router.get("/douars", response_model=DouarFeatureCollection)
+@router.get("/villages", response_model=DouarFeatureCollection)
 def list_douars(
     province: Optional[str] = Query(None, description="Filter by province (e.g. 'Chefchaouen')"),
     commune_code: Optional[str] = Query(None, description="Filter by commune code (e.g. '11510303')"),
@@ -30,7 +31,7 @@ def list_douars(
     offset: int = Query(0, ge=0, description="Offset for pagination"),
     db: Session = Depends(get_db),
 ) -> DouarFeatureCollection:
-    """List and filter geolocated douars with diagnostic metrics and GeoJSON geometries."""
+    """List and filter geolocated douars/villages with diagnostic metrics and GeoJSON geometries."""
     # Build query filters
     where_clauses = ["1=1"]
     params: dict = {"limit": limit, "offset": offset}
@@ -45,9 +46,9 @@ def list_douars(
         where_clauses.append("LOWER(d.confidence) = LOWER(:confidence)")
         params["confidence"] = confidence
     if has_r1 is True:
-        where_clauses.append("m.m1_pred_cv IS NOT NULL")
+        where_clauses.append("(m.m1_pred_cv IS NOT NULL OR v.m1_pred_winter_min IS NOT NULL OR t.m1_pred_cv IS NOT NULL)")
     elif has_r1 is False:
-        where_clauses.append("m.m1_pred_cv IS NULL")
+        where_clauses.append("(m.m1_pred_cv IS NULL AND v.m1_pred_winter_min IS NULL AND t.m1_pred_cv IS NULL)")
 
     where_sql = " AND ".join(where_clauses)
 
@@ -55,6 +56,8 @@ def list_douars(
         SELECT COUNT(*)
         FROM douars_geolocated d
         LEFT JOIN r1_m1 m ON d.douar_code = m.douar_code
+        LEFT JOIN r1_villages v ON d.douar_code = v.douar_code
+        LEFT JOIN r1_m1_tth t ON d.douar_code = t.douar_code
         WHERE {where_sql}
     """)
     total_count = db.execute(count_query, params).scalar() or 0
@@ -80,14 +83,29 @@ def list_douars(
             d.lat,
             d.lon,
             ST_AsGeoJSON(d.geometry) AS geom_json,
-            m.y_true_winter_health_min,
-            m.m1_pred_cv,
-            m.m1_q10_cv,
-            m.m1_q90_cv,
-            m.m1_residual,
-            m.m1_interval_width
+            COALESCE(v.m1_pred_winter_min, t.m1_pred_cv, m.m1_pred_cv) AS m1_pred_cv,
+            COALESCE(v.m1_p10_winter_min, t.m1_q10_cv, m.m1_q10_cv) AS m1_q10_cv,
+            COALESCE(v.m1_q90_winter_min, t.m1_q90_cv, m.m1_q90_cv) AS m1_q90_cv,
+            COALESCE(v.m1_residual_min, t.m1_residual, m.m1_residual) AS m1_residual,
+            COALESCE(v.m1_interval_width_min, t.m1_interval_width, m.m1_interval_width) AS m1_interval_width,
+            COALESCE(v.time_health_winter_min, t.y_true_winter_health_min, m.y_true_winter_health_min) AS y_true_winter_health_min,
+            v.vulnerability_pct,
+            v.time_health_winter_min,
+            v.time_health_summer_min,
+            v.time_primary_school_winter_min,
+            v.time_college_winter_min,
+            v.time_hospital_winter_min,
+            v.time_road_winter_min,
+            v.isolation_score_winter,
+            v.isolated_flag_winter,
+            v.rai_classic,
+            v.rai_time_winter,
+            v.reasons_winter,
+            v.isolation_rank
         FROM douars_geolocated d
         LEFT JOIN r1_m1 m ON d.douar_code = m.douar_code
+        LEFT JOIN r1_villages v ON d.douar_code = v.douar_code
+        LEFT JOIN r1_m1_tth t ON d.douar_code = t.douar_code
         WHERE {where_sql}
         ORDER BY d.douar_code
         LIMIT :limit OFFSET :offset
@@ -129,6 +147,19 @@ def list_douars(
             matched_osm_name=r.matched_osm_name,
             lat=r.lat,
             lon=r.lon,
+            vulnerability_pct=r.vulnerability_pct,
+            time_health_winter_min=r.time_health_winter_min,
+            time_health_summer_min=r.time_health_summer_min,
+            time_primary_school_winter_min=r.time_primary_school_winter_min,
+            time_college_winter_min=r.time_college_winter_min,
+            time_hospital_winter_min=r.time_hospital_winter_min,
+            time_road_winter_min=r.time_road_winter_min,
+            isolation_score_winter=r.isolation_score_winter,
+            isolated_flag_winter=r.isolated_flag_winter,
+            rai_classic=r.rai_classic,
+            rai_time_winter=r.rai_time_winter,
+            reasons_winter=r.reasons_winter,
+            isolation_rank=r.isolation_rank,
             r1=r1_metrics,
         )
 
@@ -146,12 +177,13 @@ def list_douars(
     )
 
 
-@router.get("/{douar_code}", response_model=DouarFeature)
+@router.get("/douars/{douar_code}", response_model=DouarFeature)
+@router.get("/villages/{douar_code}", response_model=DouarFeature)
 def get_douar(
     douar_code: str,
     db: Session = Depends(get_db),
 ) -> DouarFeature:
-    """Retrieve diagnostic details, geometry, and R1 metrics for a single douar."""
+    """Retrieve diagnostic details, geometry, and R1 metrics for a single douar/village."""
     raw_code = douar_code.strip()
     padded_code = raw_code.zfill(13) if raw_code.isdigit() else raw_code
 
@@ -176,14 +208,29 @@ def get_douar(
             d.lat,
             d.lon,
             ST_AsGeoJSON(d.geometry) AS geom_json,
-            m.y_true_winter_health_min,
-            m.m1_pred_cv,
-            m.m1_q10_cv,
-            m.m1_q90_cv,
-            m.m1_residual,
-            m.m1_interval_width
+            COALESCE(v.m1_pred_winter_min, t.m1_pred_cv, m.m1_pred_cv) AS m1_pred_cv,
+            COALESCE(v.m1_p10_winter_min, t.m1_q10_cv, m.m1_q10_cv) AS m1_q10_cv,
+            COALESCE(v.m1_q90_winter_min, t.m1_q90_cv, m.m1_q90_cv) AS m1_q90_cv,
+            COALESCE(v.m1_residual_min, t.m1_residual, m.m1_residual) AS m1_residual,
+            COALESCE(v.m1_interval_width_min, t.m1_interval_width, m.m1_interval_width) AS m1_interval_width,
+            COALESCE(v.time_health_winter_min, t.y_true_winter_health_min, m.y_true_winter_health_min) AS y_true_winter_health_min,
+            v.vulnerability_pct,
+            v.time_health_winter_min,
+            v.time_health_summer_min,
+            v.time_primary_school_winter_min,
+            v.time_college_winter_min,
+            v.time_hospital_winter_min,
+            v.time_road_winter_min,
+            v.isolation_score_winter,
+            v.isolated_flag_winter,
+            v.rai_classic,
+            v.rai_time_winter,
+            v.reasons_winter,
+            v.isolation_rank
         FROM douars_geolocated d
         LEFT JOIN r1_m1 m ON d.douar_code = m.douar_code
+        LEFT JOIN r1_villages v ON d.douar_code = v.douar_code
+        LEFT JOIN r1_m1_tth t ON d.douar_code = t.douar_code
         WHERE d.douar_code = :code OR d.douar_code = :padded_code
         LIMIT 1
     """)
@@ -227,6 +274,19 @@ def get_douar(
         matched_osm_name=row.matched_osm_name,
         lat=row.lat,
         lon=row.lon,
+        vulnerability_pct=row.vulnerability_pct,
+        time_health_winter_min=row.time_health_winter_min,
+        time_health_summer_min=row.time_health_summer_min,
+        time_primary_school_winter_min=row.time_primary_school_winter_min,
+        time_college_winter_min=row.time_college_winter_min,
+        time_hospital_winter_min=row.time_hospital_winter_min,
+        time_road_winter_min=row.time_road_winter_min,
+        isolation_score_winter=row.isolation_score_winter,
+        isolated_flag_winter=row.isolated_flag_winter,
+        rai_classic=row.rai_classic,
+        rai_time_winter=row.rai_time_winter,
+        reasons_winter=row.reasons_winter,
+        isolation_rank=row.isolation_rank,
         r1=r1_metrics,
     )
 

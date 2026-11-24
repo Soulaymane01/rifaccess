@@ -27,7 +27,7 @@ def health_check(db: Session = Depends(get_db)) -> HealthResponse:
         postgis_version = db.execute(text("SELECT PostGIS_Version()")).scalar()
 
         # Query core tables row count
-        for table in ["tth_communes", "facilities_tth", "douars_geolocated", "r1_m1"]:
+        for table in ["tth_communes", "facilities_tth", "douars_geolocated", "r1_m1", "r1_m1_tth", "r1_villages", "r2_plans"]:
             try:
                 cnt = db.execute(text(f"SELECT COUNT(*) FROM {table}")).scalar()
                 tables[table] = cnt

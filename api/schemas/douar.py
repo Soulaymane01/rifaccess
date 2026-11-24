@@ -54,6 +54,19 @@ class DouarProperties(BaseModel):
     matched_osm_name: Optional[str] = None
     lat: Optional[float] = None
     lon: Optional[float] = None
+    vulnerability_pct: Optional[float] = Field(None, description="HCP vulnerability percentile")
+    time_health_winter_min: Optional[float] = Field(None, description="Winter travel time to health centre (min)")
+    time_health_summer_min: Optional[float] = Field(None, description="Summer travel time to health centre (min)")
+    time_primary_school_winter_min: Optional[float] = None
+    time_college_winter_min: Optional[float] = None
+    time_hospital_winter_min: Optional[float] = None
+    time_road_winter_min: Optional[float] = None
+    isolation_score_winter: Optional[float] = Field(None, description="R1 composite isolation score")
+    isolated_flag_winter: Optional[int] = Field(None, description="1 if beyond 60-min threshold in winter")
+    rai_classic: Optional[int] = None
+    rai_time_winter: Optional[int] = None
+    reasons_winter: Optional[str] = Field(None, description="Diagnostic reasons for isolation")
+    isolation_rank: Optional[int] = None
     r1: Optional[DouarR1Metrics] = None
 
 

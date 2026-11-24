@@ -59,6 +59,12 @@ def list_communes(
             c.osm_id,
             c.match_score,
             COALESCE(cnt.cnt, 0) AS douars_count,
+            rc.pct_covered_60_winter,
+            rc.pct_covered_60_summer,
+            rc.population_beyond_60_winter,
+            rc.mean_time_health_winter_min,
+            rc.mean_isolation_score_winter,
+            rc.r1_priority_rank,
             CASE WHEN :include_geom THEN ST_AsGeoJSON(c.geometry) ELSE NULL END AS geom_json
         FROM tth_communes c
         LEFT JOIN (
@@ -66,6 +72,7 @@ def list_communes(
             FROM douars_geolocated 
             GROUP BY commune_code
         ) cnt ON c.commune_code = cnt.commune_code
+        LEFT JOIN r1_communes rc ON c.commune_code = rc.commune_code
         WHERE {where_sql}
         ORDER BY c.commune_name_fr
         LIMIT :limit OFFSET :offset
@@ -87,6 +94,12 @@ def list_communes(
             osm_id=r.osm_id,
             match_score=r.match_score,
             douars_count=r.douars_count,
+            pct_covered_60_winter=r.pct_covered_60_winter,
+            pct_covered_60_summer=r.pct_covered_60_summer,
+            population_beyond_60_winter=r.population_beyond_60_winter,
+            mean_time_health_winter_min=r.mean_time_health_winter_min,
+            mean_isolation_score_winter=r.mean_isolation_score_winter,
+            r1_priority_rank=r.r1_priority_rank,
         )
         features.append(
             CommuneFeature(
@@ -120,6 +133,12 @@ def get_commune(
             c.osm_id,
             c.match_score,
             COALESCE(cnt.cnt, 0) AS douars_count,
+            rc.pct_covered_60_winter,
+            rc.pct_covered_60_summer,
+            rc.population_beyond_60_winter,
+            rc.mean_time_health_winter_min,
+            rc.mean_isolation_score_winter,
+            rc.r1_priority_rank,
             ST_AsGeoJSON(c.geometry) AS geom_json
         FROM tth_communes c
         LEFT JOIN (
@@ -127,6 +146,7 @@ def get_commune(
             FROM douars_geolocated 
             GROUP BY commune_code
         ) cnt ON c.commune_code = cnt.commune_code
+        LEFT JOIN r1_communes rc ON c.commune_code = rc.commune_code
         WHERE c.commune_code = :code
         LIMIT 1
     """)
@@ -150,6 +170,12 @@ def get_commune(
         osm_id=row.osm_id,
         match_score=row.match_score,
         douars_count=row.douars_count,
+        pct_covered_60_winter=row.pct_covered_60_winter,
+        pct_covered_60_summer=row.pct_covered_60_summer,
+        population_beyond_60_winter=row.population_beyond_60_winter,
+        mean_time_health_winter_min=row.mean_time_health_winter_min,
+        mean_isolation_score_winter=row.mean_isolation_score_winter,
+        r1_priority_rank=row.r1_priority_rank,
     )
 
     return CommuneFeature(
