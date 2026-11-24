@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Stage 13 — stable handoff package for the dashboard/API (Chefchaouen).
+
+Produces a small, versioned set of flat files with stable column names so the
+platform/frontend can build the R1 map, village cards and R2 scenario views
+without reading the research pipeline internals.
+
+Outputs (all UTF-8 CSV, no BOM):
+    output/handoff/r1_villages.csv     one row per douar (792)
+    output/handoff/r1_communes.csv     one row per commune (27)
+    output/handoff/r2_plans.csv        27 scenarios
+    output/handoff/r2_sites.csv        selected sites per scenario
+    output/handoff/manifest.json       schema, counts, headline, caveats
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from rifaccess.config import INTERIM_DIR, OUTPUT_DIR  # noqa: E402
+
+HANDOFF = OUTPUT_DIR / "handoff"
+SCHEMA_VERSION = "1.0.0"
+
+
+def clean_columns(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    df.columns = [str(c).strip() for c in df.columns]
+    return df
+
+
+def main() -> None:
+    HANDOFF.mkdir(parents=True, exist_ok=True)
+
+    villages = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
+    preds = pd.read_csv(OUTPUT_DIR / "tables" / "m1_predictions.csv")
+    for frame in (villages, preds):
+        frame["douar_code"] = frame["douar_code"].astype(str).str.zfill(13)
+
+    pop = villages["population"].fillna(0).to_numpy(dtype=float)
+    vuln = villages["vulnerability_pct"].fillna(villages["vulnerability_pct"].median()).to_numpy(dtype=float)
+
+    v = pd.DataFrame({
+        "douar_code": villages["douar_code"],
+        "douar_name_ar": villages["douar_ar"],
+        "commune_code": villages["commune_code"].astype(str),
+        "commune_name_fr": villages["commune_fr"],
+        "province": villages["province_fr"],
+        "lat": villages["lat"],
+        "lon": villages["lon"],
+        "geolocation_confidence": villages["confidence"],
+        "population": villages["population"],
+        "households": villages["households"],
+        "vulnerability_pct": villages["vulnerability_pct"],
+        "share_under_15": villages["share_under_15"],
+        "share_60_plus": villages["share_60_plus"],
+        "time_health_winter_min": villages["time_health_centre_winter_moderate_min"],
+        "time_health_summer_min": villages["time_health_centre_summer_min"],
+        "time_primary_school_winter_min": villages["time_primary_school_winter_moderate_min"],
+        "time_college_winter_min": villages["time_college_winter_moderate_min"],
+        "time_hospital_winter_min": villages["time_hospital_winter_moderate_min"],
+        "time_road_winter_min": villages["time_road_winter_moderate_min"],
+        "isolation_score_winter": villages["isolation_score_winter_moderate"],
+        "isolated_flag_winter": villages["isolated_flag_winter_moderate"].astype(int),
+        "rai_classic": villages["rai_classic_flag"].astype(int),
+        "rai_time_winter": villages["rai_time_winter_moderate_flag"].astype(int),
+        "reasons_winter": villages["reason_codes_winter"],
+    })
+    v = v.merge(
+        preds[["douar_code", "m1_pred_cv", "m1_q10_cv", "m1_q90_cv", "m1_interval_width", "m1_residual"]],
+        on="douar_code", how="left", validate="one_to_one",
+    )
+    v = v.rename(columns={
+        "m1_pred_cv": "m1_pred_winter_min",
+        "m1_q10_cv": "m1_p10_winter_min",
+        "m1_q90_cv": "m1_q90_winter_min",
+        "m1_interval_width": "m1_interval_width_min",
+        "m1_residual": "m1_residual_min",
+    })
+    v["isolation_rank"] = v["isolation_score_winter"].rank(method="min", ascending=False).astype(int)
+    v = clean_columns(v).sort_values("douar_code").reset_index(drop=True)
+
+    # Commune view: what the dashboard summary cards need.
+    def commune_view(g: pd.DataFrame) -> pd.Series:
+        p = g["population"].fillna(0).to_numpy(dtype=float)
+        winter = g["time_health_winter_min"].to_numpy(dtype=float)
+        summer = g["time_health_summer_min"].to_numpy(dtype=float)
+        return pd.Series({
+            "douars": len(g),
+            "population": float(p.sum()),
+            "pct_douars_high_confidence": float(100.0 * (g["geolocation_confidence"] == "high").mean()),
+            "pct_covered_60_winter": float(100.0 * p[winter <= 60].sum() / p.sum()) if p.sum() else np.nan,
+            "pct_covered_60_summer": float(100.0 * p[summer <= 60].sum() / p.sum()) if p.sum() else np.nan,
+            "population_beyond_60_winter": int(p[winter > 60].sum()),
+            "mean_time_health_winter_min": float(np.average(winter, weights=p)) if p.sum() else np.nan,
+            "mean_vulnerability_pct": float(np.average(g["vulnerability_pct"], weights=p)) if p.sum() else np.nan,
+            "mean_isolation_score_winter": float(g["isolation_score_winter"].mean()),
+        })
+
+    c = (
+        v.groupby(["commune_code", "commune_name_fr"], as_index=False)
+        .apply(commune_view, include_groups=False)
+        .reset_index(drop=True)
+    )
+    c["douars"] = c["douars"].astype(int)
+    c["population"] = c["population"].round().astype(int)
+    c["population_beyond_60_winter"] = c["population_beyond_60_winter"].astype(int)
+
+    ranking = pd.read_csv(OUTPUT_DIR / "tables" / "chefchaouen_commune_ranking.csv")
+    ranking["commune_code"] = ranking["commune_code"].astype(str)
+    c = c.merge(
+        ranking[["commune_code", "priority_rank"]].rename(columns={"priority_rank": "r1_priority_rank"}),
+        on="commune_code", how="left",
+    )
+    c = clean_columns(c).sort_values("r1_priority_rank").reset_index(drop=True)
+
+    plans = pd.read_csv(OUTPUT_DIR / "tables" / "r2_plans.csv")
+    sites = pd.read_csv(OUTPUT_DIR / "tables" / "r2_sites.csv")
+    plans["display_name"] = plans["objective"].map({
+        "efficient": "Efficient", "balanced": "Balanced", "equity_first": "Equity-first",
+    })
+    plans["province"] = "Chefchaouen"
+    sites["province"] = "Chefchaouen"
+
+    v.to_csv(HANDOFF / "r1_villages.csv", index=False, encoding="utf-8")
+    c.to_csv(HANDOFF / "r1_communes.csv", index=False, encoding="utf-8")
+    plans.to_csv(HANDOFF / "r2_plans.csv", index=False, encoding="utf-8")
+    sites.to_csv(HANDOFF / "r2_sites.csv", index=False, encoding="utf-8")
+
+    desk = json.loads((OUTPUT_DIR / "tables" / "desk_validation_summary.json").read_text())
+    rai = {row["confidence"]: row for row in desk["rai_by_confidence"]}
+    m1 = {row["confidence"]: row for row in desk["m1_by_confidence"]}
+    base = plans[(plans["budget_mad"] == 8_000_000) & (plans["threshold_min"] == 60)]
+
+    manifest = {
+        "schema_version": SCHEMA_VERSION,
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "province": "Chefchaouen",
+        "crs": "EPSG:4326 for lat/lon; times in minutes; costs in MAD",
+        "files": {
+            "r1_villages.csv": {"rows": len(v), "columns": list(v.columns)},
+            "r1_communes.csv": {"rows": len(c), "columns": list(c.columns)},
+            "r2_plans.csv": {"rows": len(plans), "columns": list(plans.columns)},
+            "r2_sites.csv": {"rows": len(sites), "columns": list(sites.columns)},
+        },
+        "headline": {
+            "r1_gap_winter_all_pp": round(rai["all"]["gap_winter_pp"], 1),
+            "r1_gap_winter_high_confidence_pp": round(rai["high"]["gap_winter_pp"], 1),
+            "m1_mae_all_min": round(m1["all"]["mae"], 1),
+            "m1_mae_high_min": round(m1["high"]["mae"], 1),
+            "m1_r2_all": round(m1["all"]["r2"], 2),
+            "m1_interval_80_coverage": round(m1["all"]["coverage_80"], 3),
+            "r2_binding_threshold_min": 60,
+            "r2_plans_total": int(len(plans)),
+            "r2_base_8m_60min": {
+                row["objective"]: {
+                    "sites": int(row["sites_selected"]),
+                    "coverage_gain_pp": round(float(row["coverage_gain_pp"]), 2),
+                    "people_reached": int(row["people_reached"]),
+                    "vulnerable_newly_covered": int(row["most_vulnerable_newly_covered"]),
+                    "selected_site_ids": row["selected_site_ids"],
+                }
+                for _, row in base.iterrows()
+            },
+        },
+        "assumptions": [
+            "4,000,000 MAD per health centre (capital cost only) [ASSUMPTION]",
+            "60 min winter health-centre time is the policy threshold",
+            "one new site per commune",
+            "a facility covers all demand within the threshold (no capacity limit)",
+            "costs and thresholds are scenario inputs, not measurements",
+        ],
+        "caveats": [
+            "desk validation only; no field visits or interviews",
+            "M1 is a GIS surrogate, not ground truth; low-confidence geolocation is not decision-grade",
+            "no land tenure, flood, protected-area, staffing or equipment constraints",
+            "selected sites are options under a stated scenario, not a fixed recommendation",
+            "the site×douar matrix is validated against Stage 05, not against field observations",
+        ],
+        "source_pipelines": {
+            "access": "pipelines/05_access.py",
+            "m1": "pipelines/07_m1.py",
+            "desk_validation": "pipelines/08_desk_validation.py",
+            "sites": "pipelines/09_sites.py",
+            "suitability": "pipelines/10_m2_suitability.py",
+            "optimizer": "pipelines/11_optimize.py",
+            "sensitivity": "pipelines/12_sensitivity.py",
+        },
+    }
+    (HANDOFF / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    print(f"villages: {len(v)} rows, {len(v.columns)} columns")
+    print(f"communes: {len(c)} rows, {len(c.columns)} columns")
+    print(f"plans: {len(plans)} rows; sites: {len(sites)} rows")
+    print(f"missing M1 predictions: {int(v['m1_pred_winter_min'].isna().sum())}")
+    print(f"wrote {HANDOFF}")
+
+
+if __name__ == "__main__":
+    main()

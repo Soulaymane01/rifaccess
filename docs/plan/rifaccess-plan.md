@@ -1,5 +1,7 @@
 # RifAccess — Four-Week Plan
 
+> **Update 2026-11-24:** field visits and interviews are not possible. Field validation is replaced by desk validation. See `coding-plan.md` and `../desk-validation.md`. The schedule and the rest of the method stand.
+
 **Goal:** a working **R1 + R2 + dashboard** that a planner can use, with a credible validation story.
 **Non-goal:** the convoy (R3) is an optional add-on. It comes after the core is stable. A perfect national model and a production system are also out of scope.
 
@@ -15,7 +17,7 @@ Data → GIS access engine → M1 / R1 → M2 + OR / R2 → dashboard → valida
 
 Close these before downloading anything:
 
-- **Pilot province.** Chefchaouen if the team has field contacts; otherwise Al Hoceima.
+- **Pilot province.** Chefchaouen (decided).
 - **Thresholds.** 30 min to a primary school, 60 min to a health centre, 90–120 min by road to a hospital, 30 min to an all-season road. Validate with the health and education directorates.
 - **Capacity data.** Request staff/beds/classrooms from the Ministry; use type-based proxies in the meantime, with a sensitivity test.
 - **Village geolocation.** OSM names + satellite building clusters + field checks. Every point gets a confidence level.

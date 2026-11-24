@@ -24,7 +24,7 @@ env:
 	python3 -m pip install -r requirements.txt
 
 test:
-	pytest -q
+	.venv/bin/pytest -q
 
 lint:
 	ruff check .

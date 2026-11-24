@@ -83,7 +83,8 @@ The model is primarily a **road-access model**. The strict variant (without OSM 
 - **Strict model:** still better than the median baseline, but weak (R² 0.14). Terrain and population alone do not explain access.
 - **Spatial vs random CV:** the gap (MAE 15.4 vs 11.5) is the spatial leakage we expected. Report the spatial CV.
 - **Long tail:** the model under-predicts the most isolated douars (target > 200 min). Those are exactly the ones that matter most; do not use M1 alone to rank them. Keep the GIS value and the confidence tier.
-- **Source of truth:** the target is the GIS estimate, not a field observation. This is a surrogate model; field validation is still required.
+- **Source of truth:** the target is the GIS estimate, not a field observation. This is a surrogate model; desk validation is still required, and field visits are not possible.
+- **Confidence-aware:** the low tier has a negative correlation with HCP distances and drives the Isolation Gap (41.7 pp vs 22.7 pp for high-confidence). The top-20 ranking is unstable (7/20 overlap). See `desk-validation.md`.
 
 ---
 
@@ -113,7 +114,7 @@ Reproduce:
 
 ## 7. Next steps
 
-1. **Field validation**: 10–20 Chefchaouen douars to compare GIS and M1 times with lived experience.
+1. **Desk validation**: HCP distances, confidence tiers, outlier review and sensitivity. Field visits are not possible; see `desk-validation.md`.
 2. **Improve the interval**: proper conformal prediction with a held-out calibration set, not only out-of-fold residuals.
 3. **Add land cover**: the pilot cost surface uses a uniform land-cover factor; ESA WorldCover can improve the terrain signal.
 4. **Scale**: run the geo pipeline on all TTH after the road-graph performance fix (currently 2.9 h for Chefchaouen).

@@ -33,6 +33,26 @@ output/tables/*
 !output/tables/m1_predictions.csv
 !output/tables/feature_dictionary.csv
 !output/tables/features_summary.csv
+!output/tables/data_bundle_verification.csv
+!output/tables/desk_validation_summary.json
+!output/tables/r2_sites.csv
+!output/tables/r2_plans.csv
+!output/tables/m2_suitability_sites.csv
+!output/tables/m2_suitability_importance.csv
+!output/tables/m2_suitability_cv.csv
+!output/tables/desk_outliers.csv
+!output/tables/desk_equity.csv
+!output/tables/desk_threshold_sensitivity.csv
+!output/tables/desk_rank_stability.csv
+!output/tables/desk_hcp_correlation.csv
+!output/tables/desk_rai_by_confidence.csv
+!output/tables/desk_m1_by_confidence.csv
+!output/tables/r2_sensitivity.csv
+!output/tables/r2_sensitivity_summary.csv
+
+# Stable dashboard/API handoff
+!output/handoff/
+!output/handoff/**
 models/*
 !models/README.md
 !models/m1_village_access/
@@ -40,6 +60,11 @@ models/m1_village_access/*
 !models/m1_village_access/CARD.md
 !models/m1_village_access/features.json
 !models/m1_village_access/metrics.json
+!models/m2_site_suitability/
+models/m2_site_suitability/*
+!models/m2_site_suitability/CARD.md
+!models/m2_site_suitability/features.json
+!models/m2_site_suitability/metrics.json
 
 # Geospatial and large files
 *.pbf
