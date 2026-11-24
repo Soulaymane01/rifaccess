@@ -31,6 +31,9 @@ class R2PlanSummary(BaseModel):
     """Overview metrics for an R2 investment scenario."""
     plan_id: str
     objective: str = Field(..., description="'efficient' | 'balanced' | 'equity_first'")
+    demand_confidence: Optional[str] = Field(
+        None, description="Demand universe used for primary siting: 'all' or 'high'"
+    )
     display_name: Optional[str] = None
     budget_mad: float
     threshold_min: int

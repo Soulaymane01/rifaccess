@@ -85,6 +85,9 @@ historical feasibility, not optimality. The coverage optimizer makes the choice.
 - Objectives: efficient, balanced, equity-first.
 - Equity group: top-vulnerability quintile; children-weighted.
 - One school per commune.
+- **Demand confidence:** all 792 douars (`demand_confidence = all`), consistent
+  with R2. `--confidence high` is available for a sensitivity; it is not the
+  primary case because it removes the most isolated population.
 - **Balanced** = midpoint of the equity coverage achieved by the efficient and
   equity-first portfolios. A fixed 50% floor is non-binding for schools: the
   efficient portfolio already covers most of the achievable vulnerable

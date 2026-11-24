@@ -38,6 +38,7 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, median_abso
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
 
 TARGET = "time_health_centre_winter_moderate_min"
@@ -77,7 +78,7 @@ def main() -> None:
     feat = pd.read_parquet(INTERIM_DIR / "features_chefchaouen.parquet")
     r1 = pd.read_parquet(INTERIM_DIR / "r1_m1_chefchaouen.parquet")
     for df in (feat, r1):
-        df["douar_code"] = df["douar_code"].astype(str)
+        df["douar_code"] = normalize_douar_code(df["douar_code"])
     df = feat.merge(
         r1[["douar_code", "m1_pred_cv", "m1_q10_cv", "m1_q90_cv", "m1_residual"]],
         on="douar_code",

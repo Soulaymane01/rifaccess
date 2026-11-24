@@ -1,6 +1,6 @@
 {
-  "schema_version": "1.1.0",
-  "generated_at": "2026-11-24T15:32:14+00:00",
+  "schema_version": "1.2.0",
+  "generated_at": "2026-11-24T23:47:34+00:00",
   "province": "Chefchaouen",
   "crs": "EPSG:4326 for lat/lon; times in minutes; costs in MAD",
   "files": {
@@ -61,6 +61,7 @@
       "columns": [
         "plan_id",
         "objective",
+        "demand_confidence",
         "budget_mad",
         "threshold_min",
         "sites_selected",
@@ -103,6 +104,7 @@
       "columns": [
         "plan_id",
         "objective",
+        "demand_confidence",
         "budget_mad",
         "threshold_min",
         "sites_selected",
@@ -151,6 +153,7 @@
     "m1_r2_all": 0.46,
     "m1_interval_80_coverage": 0.798,
     "r2_binding_threshold_min": 60,
+    "r2_demand_confidence": "all",
     "r2_plans_total": 27,
     "r2_base_8m_60min": {
       "efficient": {
@@ -180,6 +183,7 @@
       "children_beyond_30min": 60684,
       "m2_spatial_auc": 0.953,
       "binding_threshold_min": 30,
+      "demand_confidence": "all",
       "base_4m_30min": {
         "efficient": {
           "sites": 2,
@@ -210,6 +214,7 @@
     "60 min winter health-centre time is the policy threshold",
     "one new site per commune",
     "a facility covers all demand within the threshold (no capacity limit)",
+    "R2 primary siting uses all demand points; high-confidence-only is a sensitivity",
     "costs and thresholds are scenario inputs, not measurements",
     "2,000,000 MAD per primary school (capital cost only) [ASSUMPTION]",
     "30 min winter primary-school time is the policy threshold",

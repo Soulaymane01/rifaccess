@@ -26,10 +26,11 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR  # noqa: E402
 
 HANDOFF = OUTPUT_DIR / "handoff"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 
 
 def clean_columns(df: pd.DataFrame) -> pd.DataFrame:
@@ -44,7 +45,7 @@ def main() -> None:
     villages = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
     preds = pd.read_csv(OUTPUT_DIR / "tables" / "m1_predictions.csv")
     for frame in (villages, preds):
-        frame["douar_code"] = frame["douar_code"].astype(str).str.zfill(13)
+        frame["douar_code"] = normalize_douar_code(frame["douar_code"])
 
     pop = villages["population"].fillna(0).to_numpy(dtype=float)
     vuln = villages["vulnerability_pct"].fillna(villages["vulnerability_pct"].median()).to_numpy(dtype=float)
@@ -171,6 +172,7 @@ def main() -> None:
         "m1_r2_all": round(m1["all"]["r2"], 2),
         "m1_interval_80_coverage": round(m1["all"]["coverage_80"], 3),
         "r2_binding_threshold_min": 60,
+        "r2_demand_confidence": str(plans["demand_confidence"].iloc[0]) if "demand_confidence" in plans else "all",
         "r2_plans_total": int(len(plans)),
         "r2_base_8m_60min": {
             row["objective"]: {
@@ -193,6 +195,7 @@ def main() -> None:
             "children_beyond_30min": int(sbase["uncovered_children_before"].iloc[0]),
             "m2_spatial_auc": round(float(scv["auc"].iloc[0]), 3),
             "binding_threshold_min": 30,
+            "demand_confidence": str(school_plans["demand_confidence"].iloc[0]) if "demand_confidence" in school_plans else "all",
             "base_4m_30min": {
                 row["objective"]: {
                     "sites": int(row["sites_selected"]),
@@ -217,6 +220,7 @@ def main() -> None:
             "60 min winter health-centre time is the policy threshold",
             "one new site per commune",
             "a facility covers all demand within the threshold (no capacity limit)",
+            "R2 primary siting uses all demand points; high-confidence-only is a sensitivity",
             "costs and thresholds are scenario inputs, not measurements",
             "2,000,000 MAD per primary school (capital cost only) [ASSUMPTION]",
             "30 min winter primary-school time is the policy threshold",

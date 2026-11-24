@@ -45,6 +45,12 @@ Sensitivity analysis shows the **direction** of these results is robust to
 therefore present sites as **options under a stated scenario**, not as a fixed
 recommendation.
 
+R2 primary siting uses **all 792 douars**. A high-confidence-only sensitivity
+raises the 60-min baseline to 89.98% but removes **135,901 people (39%)**,
+including the most isolated villages; it understates the need. The equity-first
+site pair is unchanged (Tizgane, Bni Smih), so the equity result is robust; the
+efficiency result is not.
+
 The same method extends to **primary schools**, using the same tier-agnostic
 travel-time matrix. The school gap is larger: only **42.5%** of under-15
 children are within **30 min** in winter, and **60,684** are beyond. At
@@ -220,6 +226,7 @@ transport — not buildings alone.
 | Vulnerability weight 0.25–0.75 | **Identical** portfolios |
 | Equal douar weights | Efficient sites move; **equity sites unchanged** |
 | Summer vs winter | Smaller gain; same direction |
+| High-confidence-only demand | Removes 135,901 people (39%); efficient +2.96 pp / 6,331; **equity sites unchanged** |
 
 Full detail: `sensitivity.md`.
 
@@ -359,7 +366,8 @@ and the selected sites are options under a scenario.
 
 - **No field validation.** No visits, interviews or ground checks.
 - **Low-confidence geolocation** is a centroid fallback and is not
-  decision-grade.
+  decision-grade for location. R2 primary siting still uses all demand points
+  (D-015); high-confidence-only is a sensitivity and understates the need.
 - **No capacity constraint.** A facility covers all demand within the threshold;
   staffing and beds are not modelled.
 - **No land, flood or protected-area constraints.**

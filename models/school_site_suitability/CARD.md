@@ -20,7 +20,9 @@ commune (5 folds): **AUC 0.953 / AP 0.919**.
 of children are covered; **60,685** are beyond.
 
 **Scenarios.** 2/4/6 M MAD × 15/30/45 min × efficient/balanced/equity-first;
-**2 M MAD per school [ASSUMPTION]**; one school per commune. **Balanced** is
+**2 M MAD per school [ASSUMPTION]**; one school per commune; demand confidence
+**all 792 douars** (`demand_confidence = all`); `--confidence high` is a
+sensitivity. **Balanced** is
 the midpoint of the equity coverage achieved by the efficient and equity-first
 portfolios (a fixed 50% floor is non-binding for schools).
 

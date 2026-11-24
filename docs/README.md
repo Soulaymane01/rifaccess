@@ -17,7 +17,7 @@
 | **[sensitivity.md](sensitivity.md)** | R1/R2 sensitivity: what is robust, what is scenario-dependent |
 | **[final-report.md](final-report.md)** | Final report draft: findings, trade-off, limits, pitch outline |
 | **[one-page-brief.md](one-page-brief.md)** | One-page brief for the regional directorate |
-| **[../output/handoff/README.md](../output/handoff/README.md)** | Dashboard/API handoff contract (schema v1.0.0) |
+| **[../output/handoff/README.md](../output/handoff/README.md)** | Dashboard/API handoff contract (schema v1.2.0) |
 
 ## Architecture
 

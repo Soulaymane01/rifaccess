@@ -157,7 +157,7 @@ def main() -> None:
     dist_douar = dist_douar / 1000.0
 
     # Existing health centres (bundle handoff = official inventory)
-    facilities = gpd.read_parquet("/home/soulaymane/Downloads/data/interim/facilities_tth.parquet")
+    facilities = gpd.read_parquet(INTERIM_DIR / "facilities_tth.parquet")
     hc = facilities[
         (facilities["type"] == "health_centre")
         & facilities["province"].astype(str).str.contains(province, case=False, na=False)

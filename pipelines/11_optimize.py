@@ -32,6 +32,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
 from rifaccess.optimize import solve_mclp  # noqa: E402
 
@@ -50,7 +51,10 @@ def group_pct(mask: np.ndarray, group: np.ndarray, pop: np.ndarray) -> float:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--matrix", default=str(DEFAULT_MATRIX))
-    ap.add_argument("--suitability-min", type=float, default=0.5)
+    ap.add_argument(
+        "--confidence", choices=("high", "all"), default="all",
+        help="Primary siting demand: all douars (D-015) or high-confidence only (sensitivity).",
+    )
     ap.add_argument("--time-limit", type=float, default=60.0)
     args = ap.parse_args()
     matrix_path = Path(args.matrix)
@@ -73,9 +77,13 @@ def main() -> None:
     print(f"new candidate sites: {len(sites)} (M2 score kept as a descriptive reason, not a filter)")
 
     demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
-    demand["douar_code"] = demand["douar_code"].astype(str)
+    demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     demand["commune_code"] = demand["commune_code"].astype(str)
+    n_all = len(demand)
+    if args.confidence == "high":
+        demand = demand[demand["confidence"].astype(str).str.lower() == "high"].copy()
     demand = demand.sort_values("douar_code").reset_index(drop=True)
+    print(f"demand: {len(demand)} douars ({args.confidence} confidence; {n_all - len(demand)} excluded)")
     pop = demand["population"].fillna(0).to_numpy(dtype=float)
     vuln = demand["vulnerability_pct"].fillna(demand["vulnerability_pct"].median()).to_numpy(dtype=float)
     weights = pop * (1.0 + 0.5 * vuln)
@@ -90,7 +98,7 @@ def main() -> None:
     missing = required - set(mat.columns)
     if missing:
         raise KeyError(f"Matrix is missing columns: {sorted(missing)}")
-    mat["douar_code"] = mat["douar_code"].astype(str)
+    mat["douar_code"] = normalize_douar_code(mat["douar_code"])
     mat["site_id"] = mat["site_id"].astype(str)
     mat = mat[mat["site_id"].isin(sites["site_id"]) & mat["douar_code"].isin(demand["douar_code"])].copy()
     mat["j"] = mat["site_id"].map({s: i for i, s in enumerate(sites["site_id"])})
@@ -145,6 +153,7 @@ def main() -> None:
                 plan_rows.append({
                     "plan_id": plan_id,
                     "objective": plan_name,
+                    "demand_confidence": args.confidence,
                     "budget_mad": budget,
                     "threshold_min": threshold,
                     "sites_selected": len(res.selected),
@@ -201,7 +210,7 @@ def main() -> None:
             Line2D([0], [0], marker="o", linestyle="", color="#DC2626", markersize=7, label=f"Still beyond {threshold} min"),
             Line2D([0], [0], marker="*", linestyle="", color="#111827", markersize=14, label="Selected sites"),
         ]
-        ax.set_title(f"R2 — {plan_id} (winter ≤ {threshold} min)", fontsize=14, weight="bold")
+        ax.set_title(f"R2 — {plan_id} ({args.confidence} demand, winter ≤ {threshold} min)", fontsize=14, weight="bold")
         ax.set_axis_off(); ax.legend(handles=handles, loc="lower left")
         plt.tight_layout()
         fig.savefig(OUTPUT_DIR / "maps" / "r2_plans.png", dpi=180, bbox_inches="tight")
