@@ -35,6 +35,11 @@ output/tables/*
 !output/tables/features_summary.csv
 !output/tables/data_bundle_verification.csv
 !output/tables/desk_validation_summary.json
+!output/tables/r2_sites.csv
+!output/tables/r2_plans.csv
+!output/tables/m2_suitability_sites.csv
+!output/tables/m2_suitability_importance.csv
+!output/tables/m2_suitability_cv.csv
 !output/tables/desk_outliers.csv
 !output/tables/desk_equity.csv
 !output/tables/desk_threshold_sensitivity.csv
@@ -49,6 +54,11 @@ models/m1_village_access/*
 !models/m1_village_access/CARD.md
 !models/m1_village_access/features.json
 !models/m1_village_access/metrics.json
+!models/m2_site_suitability/
+models/m2_site_suitability/*
+!models/m2_site_suitability/CARD.md
+!models/m2_site_suitability/features.json
+!models/m2_site_suitability/metrics.json
 
 # Geospatial and large files
 *.pbf

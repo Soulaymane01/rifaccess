@@ -85,20 +85,20 @@
 
 ### C. M2 — site suitability and optimizer — 2–3 days
 
-**C1. Travel-time matrix (dependency)**
+**C1. Travel-time matrix — blocked 2026-11-24.** See `m2-dependency.md` for the exact request to Geo/Platform.
 - Reuse the Stage 05 gateway graph. Save the graph once (`scipy.sparse.save_npz`) or save a gateway-to-gateway matrix.
 - Candidate sites: 500 m grid inside Chefchaouen, slope < 15%, near a road, minimum catchment population (e.g., 1,500 within 30 min).
 - Build `site × douar` times using the saved graph; cache the matrix.
 - If the graph cannot be saved in time, fall back to a commune-level matrix and label it a prototype.
 
-**C2. Site suitability model**
+**C2. Site suitability — done 2026-11-24.** 523 candidate sites; spatial AUC 0.954 / AP 0.814; see `../m2-siting.md`.
 - Positives: existing health centres (and collèges if time).
 - Pseudo-absences: random points stratified by terrain and access.
 - Features: slope, elevation, distance to road, building density, population in catchment, distance to existing same-type facility (self excluded), flood/protected proxies.
 - Spatial CV; output suitability score + reasons.
 - Caveat: existing placement is historical, not optimal; M2 is a feasibility prior.
 
-**C3. Constrained optimizer**
+**C3. Constrained optimizer — implemented, blocked on the matrix.** `11_optimize.py` + `src/rifaccess/optimize.py`; unit-tested with a synthetic matrix.
 - MCLP first (maximise covered population within 60/90 min), then p-median.
 - Constraints: budget, maximum travel time, bottom-quintile equity, existing facilities fixed.
 - Three plans: efficient, balanced, equity-first.

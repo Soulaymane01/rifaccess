@@ -50,3 +50,10 @@ optimisation:
   objective: max_coverage
   equity: bottom_quintile
   budget_unit: MAD
+
+# Indicative capital costs for the R2 scenarios. All [ASSUMPTION].
+costs_mad:
+  health_centre: 4000000
+  primary_school: 2000000
+  college: 6000000
+  road_km: 1500000

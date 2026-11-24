@@ -33,3 +33,10 @@ def test_desk_validation_artifacts_exist():
 
     assert (OUTPUT_DIR / "tables" / "desk_validation_summary.json").exists()
     assert (OUTPUT_DIR / "maps" / "desk_validation.png").exists()
+
+
+def test_m2_artifacts_exist():
+    from rifaccess.config import MODELS_DIR, OUTPUT_DIR
+
+    assert (MODELS_DIR / "m2_site_suitability" / "CARD.md").exists()
+    assert (OUTPUT_DIR / "tables" / "m2_suitability_cv.csv").exists()

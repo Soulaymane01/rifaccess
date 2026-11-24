@@ -1,0 +1,101 @@
+# M2 — site suitability and placement (Chefchaouen)
+
+**Status:** candidate sites and suitability model **done**; optimizer **blocked on the site×douar travel-time matrix** (see `plan/m2-dependency.md`).
+
+---
+
+## 1. Candidate sites
+
+| Step | Result |
+|---|---|
+| 1 km grid inside Chefchaouen | **3,881** cells |
+| Slope ≤ 15% | filter |
+| Distance to a drivable road ≤ 2 km | filter |
+| Population within 5 km ≥ 1,000 | filter |
+| **Feasible candidate sites** | **523** |
+
+The candidate table includes elevation, slope, distance to road, distance to
+paved road, population within 5/10/15 km, distance to the nearest douar,
+distance to the nearest existing health centre, commune, and a
+`near_existing_health` flag.
+
+Flood and protected-area layers are **not yet included**. Land tenure is not
+modelled. These are stated limitations, not hidden assumptions.
+
+Files:
+
+- `data/interim/candidate_sites_chefchaouen.parquet`
+- `output/maps/m2_candidate_sites.png`
+
+---
+
+## 2. M2 suitability model
+
+A presence model on existing health centres:
+
+| Item | Value |
+|---|---|
+| Positives | **65** existing health centres in Chefchaouen |
+| Pseudo-absences | **320** feasible sites > 2 km from any health centre |
+| Features | terrain, road distance, population context, distance to douar/commune centroid |
+| Excluded | distance to nearest existing health centre (leakage) |
+| Spatial CV | StratifiedGroupKFold by commune, 5 folds |
+| **Spatial AUC / AP** | **0.954 / 0.814** |
+| Random CV (contrast) | 0.983 / 0.937 |
+
+Top features: distance to paved road, distance to commune centroid, distance to
+road, slope, distance to the nearest douar, population within 10 km.
+
+**Caveat:** existing health centres were not placed by an optimizer. The model
+learns **historical feasibility**, not optimality. It is a prior for the
+optimizer, not the final answer. The top-suitability sites cluster near existing
+facilities; the optimizer's coverage objective is what moves the choice toward
+unserved douars.
+
+Files:
+
+- `models/m2_site_suitability/CARD.md`
+- `models/m2_site_suitability/metrics.json`
+- `output/tables/m2_suitability_cv.csv`
+- `output/tables/m2_suitability_sites.csv`
+- `output/maps/m2_suitability.png`
+
+---
+
+## 3. Optimizer (R2)
+
+The optimizer is implemented in `pipelines/11_optimize.py` and
+`src/rifaccess/optimize.py`:
+
+- **MCLP**: maximise weighted population covered within a time threshold.
+- **Budget**: 4 / 8 / 12 M MAD (cost per health centre = 4 M MAD **[ASSUMPTION]**).
+- **Thresholds**: 60 / 90 / 120 min winter health-centre time.
+- **Equity**: the most vulnerable quintile; balanced plan requires 75% coverage,
+  equity-first maximises it subject to a total-coverage floor.
+- **Three plans**: efficient, balanced, equity-first.
+
+**Blocked on:** `data/interim/chefchaouen_site_douar_times.parquet` with
+`site_id, douar_code, time_winter_min`. The exact request is in
+`plan/m2-dependency.md`.
+
+The solver is unit-tested with a synthetic matrix; the actual R2 numbers will be
+produced only after the real matrix arrives.
+
+---
+
+## 4. What R2 will output
+
+- `output/tables/r2_plans.csv` — coverage before/after, people reached,
+  cost per person, most-vulnerable coverage, selected sites.
+- `output/tables/r2_sites.csv` — selected site details.
+- `output/maps/r2_plans.png` — selected sites and covered/uncovered douars.
+
+---
+
+## 5. Limits
+
+- No flood/protected-area/land-tenure constraints.
+- Facility cost is an assumption, not a tender price.
+- The suitability model is a feasibility prior, not an optimality label.
+- No field verification; desk validation only.
+- The matrix is the only missing input for R2.

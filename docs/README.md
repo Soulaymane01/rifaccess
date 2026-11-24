@@ -11,6 +11,7 @@
 | **[team.md](team.md)** | Four roles, RACI, weekly focus and first 48 hours |
 | **[decisions.md](decisions.md)** | Accepted decisions and open questions |
 | **[m1-baseline.md](m1-baseline.md)** | M1 baseline: features, spatial CV, intervals, SHAP and limits |
+| **[m2-siting.md](m2-siting.md)** | M2 candidate sites, suitability model and optimizer contract |
 
 ## Architecture
 
@@ -32,6 +33,7 @@
 |---|---|
 | **[plan/rifaccess-plan.md](plan/rifaccess-plan.md)** | Original four-week plan |
 | **[plan/coding-plan.md](plan/coding-plan.md)** | Current coding-only plan after the geoinfo handoff (no field work) |
+| **[plan/m2-dependency.md](plan/m2-dependency.md)** | The site×douar matrix needed by R2: exact request to Geo/Platform |
 
 ## Visuals
 

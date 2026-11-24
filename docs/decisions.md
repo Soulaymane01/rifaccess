@@ -21,6 +21,8 @@ One line of rationale per decision. A decision without a reason is not closed.
 | D-013 | **Field visits and interviews are not possible**; all validation is desk-based. | Constraint. Use HCP distances, confidence tiers, sensitivity, backtesting and satellite spot checks; label results "desk-validated". | 2026-11-24 |
 | D-014 | Report R1 with **high-confidence-only** and **all-douar** variants; use high-confidence for primary claims. | Low-confidence tier has negative HCP correlation and drives the gap (41.7 pp vs 22.7 pp); top-20 overlap is only 7/20. | 2026-11-24 |
 | D-015 | M2 primary siting uses **high-confidence demand points**; low-confidence points are a sensitivity. | Same reason: the low tier is not decision-grade for location. | 2026-11-24 |
+| D-016 | M2 candidate sites: **1 km grid**, slope ≤15%, road ≤2 km, population within 5 km ≥1,000; suitability is a **presence prior**, not optimality. | 523 feasible sites, 65 health centres; spatial AUC 0.954 / AP 0.814. | 2026-11-24 |
+| D-017 | R2 optimizer is **blocked on the Stage 05 site×douar matrix**; no Euclidean substitute for the final result. | The two-leg network times are the input; see `plan/m2-dependency.md`. | 2026-11-24 |
 
 ## Open
 
