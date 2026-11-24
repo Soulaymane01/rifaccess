@@ -50,6 +50,11 @@ def check_tables_status(engine) -> dict[str, int]:
         "douars_access",
         "communes_access",
         "r1_m1",
+        "r1_m1_tth",
+        "r1_villages",
+        "r1_communes",
+        "r2_plans",
+        "r2_sites",
     ]
     status = {}
     with engine.connect() as conn:
@@ -339,6 +344,220 @@ def load_r1_m1(engine, province: str = "chefchaouen") -> int:
     return len(df)
 
 
+def load_m1_tth_predictions(engine) -> int:
+    """Load regional M1 predictions for all 3,017 TTH douars into r1_m1_tth."""
+    path = OUTPUT_DIR / "tables" / "m1_predictions_tth.csv"
+    if not path.exists():
+        print(f"  [SKIP] Regional M1 predictions not found at {path}")
+        return 0
+
+    print(f"  Loading regional M1 predictions from {path.name}...")
+    df = pd.read_csv(path, dtype={"douar_code": str, "commune_code": str})
+    df["douar_code"] = (
+        df["douar_code"].astype(str).str.split(".").str[0].str.strip().str.zfill(13)
+    )
+    df["commune_code"] = df["commune_code"].astype(str)
+    df["loaded_at"] = datetime.now(timezone.utc)
+
+    table_name = "r1_m1_tth"
+    if "lat" in df.columns and "lon" in df.columns:
+        gdf = gpd.GeoDataFrame(
+            df,
+            geometry=gpd.points_from_xy(df["lon"], df["lat"]),
+            crs="EPSG:4326",
+        )
+        gdf.to_postgis(table_name, engine, if_exists="replace", index=False)
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    f"CREATE INDEX IF NOT EXISTS idx_{table_name}_geom "
+                    f"ON {table_name} USING GIST (geometry);"
+                )
+            )
+    else:
+        df.to_sql(table_name, engine, if_exists="replace", index=False)
+
+    with engine.begin() as conn:
+        conn.execute(text(f"ALTER TABLE {table_name} ADD PRIMARY KEY (douar_code);"))
+        conn.execute(
+            text(
+                f"CREATE INDEX IF NOT EXISTS idx_{table_name}_commune "
+                f"ON {table_name} (commune_code);"
+            )
+        )
+    print(f"  -> Loaded {len(df)} regional M1 predictions into {table_name}.")
+    return len(df)
+
+
+def load_r1_villages(engine) -> int:
+    """Load R1 villages diagnosis handoff into PostGIS."""
+    path = OUTPUT_DIR / "handoff" / "r1_villages.csv"
+    if not path.exists():
+        print(f"  [SKIP] R1 villages handoff not found at {path}")
+        return 0
+
+    print(f"  Loading R1 villages handoff from {path.name}...")
+    df = pd.read_csv(path, dtype={"douar_code": str, "commune_code": str})
+    df["douar_code"] = (
+        df["douar_code"].astype(str).str.split(".").str[0].str.strip().str.zfill(13)
+    )
+    df["commune_code"] = df["commune_code"].astype(str)
+    df["loaded_at"] = datetime.now(timezone.utc)
+
+    table_name = "r1_villages"
+    if "lat" in df.columns and "lon" in df.columns:
+        gdf = gpd.GeoDataFrame(
+            df,
+            geometry=gpd.points_from_xy(df["lon"], df["lat"]),
+            crs="EPSG:4326",
+        )
+        gdf.to_postgis(table_name, engine, if_exists="replace", index=False)
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    f"CREATE INDEX IF NOT EXISTS idx_{table_name}_geom "
+                    f"ON {table_name} USING GIST (geometry);"
+                )
+            )
+    else:
+        df.to_sql(table_name, engine, if_exists="replace", index=False)
+
+    with engine.begin() as conn:
+        conn.execute(text(f"ALTER TABLE {table_name} ADD PRIMARY KEY (douar_code);"))
+        conn.execute(
+            text(
+                f"CREATE INDEX IF NOT EXISTS idx_{table_name}_commune "
+                f"ON {table_name} (commune_code);"
+            )
+        )
+        conn.execute(
+            text(
+                f"CREATE INDEX IF NOT EXISTS idx_{table_name}_iso_win "
+                f"ON {table_name} (isolation_score_winter);"
+            )
+        )
+    print(f"  -> Loaded {len(df)} R1 villages records into {table_name}.")
+    return len(df)
+
+
+def load_r1_communes(engine) -> int:
+    """Load R1 communes handoff table into PostGIS."""
+    path = OUTPUT_DIR / "handoff" / "r1_communes.csv"
+    if not path.exists():
+        print(f"  [SKIP] R1 communes handoff not found at {path}")
+        return 0
+
+    print(f"  Loading R1 communes handoff from {path.name}...")
+    df = pd.read_csv(path, dtype={"commune_code": str})
+    df["commune_code"] = df["commune_code"].astype(str)
+    df["loaded_at"] = datetime.now(timezone.utc)
+
+    table_name = "r1_communes"
+    df.to_sql(table_name, engine, if_exists="replace", index=False)
+
+    with engine.begin() as conn:
+        conn.execute(text(f"ALTER TABLE {table_name} ADD PRIMARY KEY (commune_code);"))
+        conn.execute(
+            text(
+                f"CREATE INDEX IF NOT EXISTS idx_{table_name}_rank "
+                f"ON {table_name} (r1_priority_rank);"
+            )
+        )
+    print(f"  -> Loaded {len(df)} R1 commune records into {table_name}.")
+    return len(df)
+
+
+def load_r2_plans(engine) -> int:
+    """Load R2 optimization scenarios into PostGIS."""
+    path = OUTPUT_DIR / "handoff" / "r2_plans.csv"
+    fallback = OUTPUT_DIR / "tables" / "r2_plans.csv"
+    target = path if path.exists() else fallback
+
+    if not target.exists():
+        print(f"  [SKIP] R2 plans table not found at {target}")
+        return 0
+
+    print(f"  Loading R2 plans from {target.name}...")
+    df = pd.read_csv(target)
+    df["loaded_at"] = datetime.now(timezone.utc)
+
+    table_name = "r2_plans"
+    df.to_sql(table_name, engine, if_exists="replace", index=False)
+
+    with engine.begin() as conn:
+        conn.execute(text(f"ALTER TABLE {table_name} ADD PRIMARY KEY (plan_id);"))
+        conn.execute(
+            text(
+                f"CREATE INDEX IF NOT EXISTS idx_{table_name}_budget "
+                f"ON {table_name} (budget_mad);"
+            )
+        )
+        conn.execute(
+            text(
+                f"CREATE INDEX IF NOT EXISTS idx_{table_name}_threshold "
+                f"ON {table_name} (threshold_min);"
+            )
+        )
+        conn.execute(
+            text(
+                f"CREATE INDEX IF NOT EXISTS idx_{table_name}_obj "
+                f"ON {table_name} (objective);"
+            )
+        )
+    print(f"  -> Loaded {len(df)} R2 investment plans into {table_name}.")
+    return len(df)
+
+
+def load_r2_sites(engine) -> int:
+    """Load R2 scenario candidate site selections into PostGIS."""
+    path = OUTPUT_DIR / "handoff" / "r2_sites.csv"
+    fallback = OUTPUT_DIR / "tables" / "r2_sites.csv"
+    target = path if path.exists() else fallback
+
+    if not target.exists():
+        print(f"  [SKIP] R2 sites table not found at {target}")
+        return 0
+
+    print(f"  Loading R2 selected sites from {target.name}...")
+    df = pd.read_csv(target, dtype={"commune_code": str})
+    df["commune_code"] = df["commune_code"].astype(str)
+    df["loaded_at"] = datetime.now(timezone.utc)
+
+    table_name = "r2_sites"
+    if "lat" in df.columns and "lon" in df.columns:
+        gdf = gpd.GeoDataFrame(
+            df,
+            geometry=gpd.points_from_xy(df["lon"], df["lat"]),
+            crs="EPSG:4326",
+        )
+        gdf.to_postgis(table_name, engine, if_exists="replace", index=False)
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    f"CREATE INDEX IF NOT EXISTS idx_{table_name}_geom "
+                    f"ON {table_name} USING GIST (geometry);"
+                )
+            )
+    else:
+        df.to_sql(table_name, engine, if_exists="replace", index=False)
+
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                f"CREATE INDEX IF NOT EXISTS idx_{table_name}_plan "
+                f"ON {table_name} (plan_id);"
+            )
+        )
+        conn.execute(
+            text(
+                f"CREATE INDEX IF NOT EXISTS idx_{table_name}_site "
+                f"ON {table_name} (site_id);"
+            )
+        )
+    print(f"  -> Loaded {len(df)} R2 selected sites into {table_name}.")
+    return len(df)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", default=None, help="PostgreSQL connection URL override")
@@ -378,6 +597,11 @@ def main() -> int:
         "douars_access": load_douars_access(engine, province=args.province),
         "communes_access": load_communes_access(engine, province=args.province),
         "r1_m1": load_r1_m1(engine, province=args.province),
+        "r1_m1_tth": load_m1_tth_predictions(engine),
+        "r1_villages": load_r1_villages(engine),
+        "r1_communes": load_r1_communes(engine),
+        "r2_plans": load_r2_plans(engine),
+        "r2_sites": load_r2_sites(engine),
     }
 
     elapsed = time.time() - t0
