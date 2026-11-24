@@ -44,6 +44,12 @@ db-load:
 db-check:
 	python scripts/01_load_postgis.py --check
 
+db-reload:
+	.venv/bin/python scripts/01_load_postgis.py
+
+m1-regional:
+	.venv/bin/python scripts/14_m1_regional_predict.py
+
 api-build:
 	docker compose build api
 
