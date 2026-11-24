@@ -1,0 +1,26 @@
+{
+  "label": "health_centre_presence",
+  "n_positives": 65,
+  "n_pseudo_absences": 320,
+  "spatial_cv": {
+    "auc": 0.9544711538461539,
+    "average_precision": 0.814094367598398
+  },
+  "random_cv": {
+    "auc": 0.9832692307692308,
+    "average_precision": 0.9374979120789152
+  },
+  "features": [
+    "elevation_m",
+    "slope_pct",
+    "dist_road_m",
+    "dist_paved_road_m",
+    "pop_5km",
+    "pop_10km",
+    "pop_15km",
+    "dist_nearest_douar_km",
+    "dist_commune_centroid_km"
+  ],
+  "importance_method": "mean_abs_shap",
+  "note": "Presence model on existing health centres; pseudo-absences are feasible sites >2 km away. This is a feasibility prior, not an optimality label."
+}

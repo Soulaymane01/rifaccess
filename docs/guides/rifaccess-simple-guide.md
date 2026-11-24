@@ -42,7 +42,7 @@ We use open data:
 - **Ministry lists:** schools and health facilities.
 - **Field knowledge:** teachers, health workers, local associations.
 
-**The missing piece:** the census village list has no coordinates. We locate each village using satellite-detected buildings, OpenStreetMap place names and field checks. Every location gets a confidence level: **high**, **medium** or **low**. We show low-confidence villages differently instead of pretending every point is exact.
+**The missing piece:** the census village list has no coordinates. We locate each village using satellite-detected buildings, OpenStreetMap place names and desk checks. Every location gets a confidence level: **high**, **medium** or **low**. We show low-confidence villages differently instead of pretending every point is exact.
 
 ---
 
@@ -141,7 +141,7 @@ It does **not** know who is sick today. It prioritizes by isolation, vulnerabili
 
 - It does **not** decide the budget. People do.
 - It does **not** diagnose patients.
-- It does **not** replace field checks.
+- It does **not** replace on-the-ground verification.
 - It does **not** claim precision where the data is missing.
 - It does **not** allocate money automatically.
 
@@ -180,7 +180,7 @@ The 2-hour rule can still be used as an **equity constraint** for primary care. 
 
 ## What we need to make it real
 
-- **20–40 field interviews** to check the travel times and the reasons.
+- **Desk validation** with HCP distances, confidence tiers and sensitivity analysis. Field visits are not possible in this hackathon.
 - **Facility capacity data** from the Ministry (staff, beds, classrooms).
 - **Land and construction costs** for candidate sites.
 - **One pilot province** to prove the method.

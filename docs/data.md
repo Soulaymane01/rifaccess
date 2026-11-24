@@ -190,7 +190,7 @@ These are not open files; they need a phone call or an email.
 | **Planned investments 2027–2030** | Regional directorate / communes | Backtesting and realistic R2 scenarios |
 | **Winter road closures** | Local contacts, communes, drivers | The winter factors are assumptions without it |
 | **Land tenure and construction costs** | Communes / ANEP | A site feasible on terrain may not be available |
-| **20–40 field contacts** | Teachers, health workers, associations | Validation of travel times and reasons |
+| **Remote validation contacts (optional)** | Teachers, health workers, associations | Video/phone review; field visits are not possible, so desk validation covers the gap |
 
 ---
 
@@ -256,7 +256,7 @@ The downloader only needs `requests` and works with the system Python. The prepa
 
 1. **Crosswalk the 146 OSM communes to HCP commune names and codes.** 140 automatic, 6 manual.
 2. **Extract the TTH road and facility layers from the OSM PBF.**
-3. **Geolocate the 3,017 douars** with OSM place names + satellite building clusters + field checks. Add a confidence tier.
+3. **Geolocate the 3,017 douars** with OSM place names + satellite building clusters + desk/satellite checks. Add a confidence tier.
 4. **Resolve the facilities**: official list + OSM/healthsites + geocoding, one row per physical facility.
 5. **Validate** the HCP distance columns against the first computed access times.
 6. **Build the first cost surface** on one pilot province (Chefchaouen or Al Hoceima).

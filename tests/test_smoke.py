@@ -26,3 +26,59 @@ def test_m1_artifacts_exist():
 
     assert (MODELS_DIR / "m1_village_access" / "CARD.md").exists()
     assert (OUTPUT_DIR / "tables" / "m1_cv_metrics.csv").exists()
+
+
+def test_desk_validation_artifacts_exist():
+    from rifaccess.config import OUTPUT_DIR
+
+    assert (OUTPUT_DIR / "tables" / "desk_validation_summary.json").exists()
+    assert (OUTPUT_DIR / "maps" / "desk_validation.png").exists()
+
+
+def test_m2_artifacts_exist():
+    from rifaccess.config import MODELS_DIR, OUTPUT_DIR
+
+    assert (MODELS_DIR / "m2_site_suitability" / "CARD.md").exists()
+    assert (OUTPUT_DIR / "tables" / "m2_suitability_cv.csv").exists()
+
+
+def test_r2_artifacts_exist():
+    from rifaccess.config import OUTPUT_DIR
+
+    assert (OUTPUT_DIR / "tables" / "r2_plans.csv").exists()
+    assert (OUTPUT_DIR / "maps" / "r2_plans.png").exists()
+
+
+def test_sensitivity_artifacts_exist():
+    from rifaccess.config import OUTPUT_DIR
+
+    assert (OUTPUT_DIR / "tables" / "r2_sensitivity.csv").exists()
+    assert (OUTPUT_DIR / "tables" / "r2_sensitivity_summary.csv").exists()
+
+
+def test_handoff_contract():
+    import json
+
+    import pandas as pd
+
+    from rifaccess.config import OUTPUT_DIR
+
+    handoff = OUTPUT_DIR / "handoff"
+    manifest = json.loads((handoff / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["schema_version"] == "1.0.0"
+    assert manifest["province"] == "Chefchaouen"
+
+    villages = pd.read_csv(handoff / "r1_villages.csv", dtype={"douar_code": str})
+    assert len(villages) == 792
+    assert villages["douar_code"].is_unique
+    required = {"douar_code", "geolocation_confidence", "time_health_winter_min",
+                "isolation_score_winter", "m1_pred_winter_min"}
+    assert required <= set(villages.columns)
+    assert villages["m1_pred_winter_min"].notna().all()
+
+    communes = pd.read_csv(handoff / "r1_communes.csv", dtype={"commune_code": str})
+    assert len(communes) == 27
+    plans = pd.read_csv(handoff / "r2_plans.csv")
+    sites = pd.read_csv(handoff / "r2_sites.csv")
+    assert len(plans) == 27
+    assert set(sites["plan_id"]).issubset(set(plans["plan_id"]))

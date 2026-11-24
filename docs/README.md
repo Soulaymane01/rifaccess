@@ -5,10 +5,18 @@
 | Document | What it is |
 |---|---|
 | **[data.md](data.md)** | Data inventory, direct links, first findings and Week 1 tasks |
+| **[data-verification.md](data-verification.md)** | Geoinfo bundle verification: 33/33 checks, differences, canonical-data decision |
+| **[desk-validation.md](desk-validation.md)** | R1/M1 desk validation: confidence sensitivity, HCP correlation, rank stability, equity |
 | **[geo-handoff.md](geo-handoff.md)** | **Geo Lead handoff:** completed outputs (Stages 02–04), schemas, role guidelines & data sharing |
 | **[team.md](team.md)** | Four roles, RACI, weekly focus and first 48 hours |
 | **[decisions.md](decisions.md)** | Accepted decisions and open questions |
 | **[m1-baseline.md](m1-baseline.md)** | M1 baseline: features, spatial CV, intervals, SHAP and limits |
+| **[m2-siting.md](m2-siting.md)** | M2 candidate sites, suitability model and optimizer |
+| **[r2-scenarios.md](r2-scenarios.md)** | R2 investment scenarios: 4/8/12M × 60/90/120, efficiency vs equity |
+| **[sensitivity.md](sensitivity.md)** | R1/R2 sensitivity: what is robust, what is scenario-dependent |
+| **[final-report.md](final-report.md)** | Final report draft: findings, trade-off, limits, pitch outline |
+| **[one-page-brief.md](one-page-brief.md)** | One-page brief for the regional directorate |
+| **[../output/handoff/README.md](../output/handoff/README.md)** | Dashboard/API handoff contract (schema v1.0.0) |
 
 ## Architecture
 
@@ -28,7 +36,9 @@
 
 | Document | What it is |
 |---|---|
-| **[plan/rifaccess-plan.md](plan/rifaccess-plan.md)** | Four-week plan: what to build, in what order, what to prove |
+| **[plan/rifaccess-plan.md](plan/rifaccess-plan.md)** | Original four-week plan |
+| **[plan/coding-plan.md](plan/coding-plan.md)** | Current coding-only plan after the geoinfo handoff (no field work) |
+| **[plan/m2-dependency.md](plan/m2-dependency.md)** | The site×douar matrix needed by R2: exact request to Geo/Platform |
 
 ## Visuals
 
