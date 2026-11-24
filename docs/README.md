@@ -13,6 +13,10 @@
 | **[m1-baseline.md](m1-baseline.md)** | M1 baseline: features, spatial CV, intervals, SHAP and limits |
 | **[m2-siting.md](m2-siting.md)** | M2 candidate sites, suitability model and optimizer |
 | **[r2-scenarios.md](r2-scenarios.md)** | R2 investment scenarios: 4/8/12M × 60/90/120, efficiency vs equity |
+| **[sensitivity.md](sensitivity.md)** | R1/R2 sensitivity: what is robust, what is scenario-dependent |
+| **[final-report.md](final-report.md)** | Final report draft: findings, trade-off, limits, pitch outline |
+| **[one-page-brief.md](one-page-brief.md)** | One-page brief for the regional directorate |
+| **[../output/handoff/README.md](../output/handoff/README.md)** | Dashboard/API handoff contract (schema v1.0.0) |
 
 ## Architecture
 

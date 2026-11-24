@@ -25,6 +25,8 @@ One line of rationale per decision. A decision without a reason is not closed.
 | D-017 | R2 uses the **Stage 05 site×douar matrix**; no Euclidean substitute for the final result. | Matrix received 2026-11-24: 414,216 rows, no missing, validation gate 0.0024 min; see `r2-scenarios.md`. | 2026-11-24 |
 | D-018 | R2 scenarios use **4 M MAD per health centre**, one site per commune, 4/8/12 M budgets and 60/90/120 min thresholds. | Costs are assumptions; one site per commune avoids duplicate facilities; 60 min is the binding threshold. | 2026-11-24 |
 | D-019 | The M2 presence score is **descriptive, not a gate** for new sites. | It is near zero for most unbuilt sites; feasibility filters and the coverage optimizer drive the selection. | 2026-11-24 |
+| D-020 | R2 results are reported as **scenario options**, not fixed coordinates; sensitivity is one-factor-at-a-time. | The trade-off direction is robust but sites move with ±15 min and lumpy costs; see `sensitivity.md`. | 2026-11-24 |
+| D-021 | The dashboard/API consumes `output/handoff/` schema **v1.0.0**, not `data/interim`. | Stable columns, no BOM, 792 villages / 27 communes / 27 plans; see `output/handoff/README.md`. | 2026-11-24 |
 
 ## Open
 

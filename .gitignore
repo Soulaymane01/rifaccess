@@ -47,6 +47,12 @@ output/tables/*
 !output/tables/desk_hcp_correlation.csv
 !output/tables/desk_rai_by_confidence.csv
 !output/tables/desk_m1_by_confidence.csv
+!output/tables/r2_sensitivity.csv
+!output/tables/r2_sensitivity_summary.csv
+
+# Stable dashboard/API handoff
+!output/handoff/
+!output/handoff/**
 models/*
 !models/README.md
 !models/m1_village_access/

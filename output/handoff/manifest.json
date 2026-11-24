@@ -1,0 +1,158 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-11-24T14:27:20+00:00",
+  "province": "Chefchaouen",
+  "crs": "EPSG:4326 for lat/lon; times in minutes; costs in MAD",
+  "files": {
+    "r1_villages.csv": {
+      "rows": 792,
+      "columns": [
+        "douar_code",
+        "douar_name_ar",
+        "commune_code",
+        "commune_name_fr",
+        "province",
+        "lat",
+        "lon",
+        "geolocation_confidence",
+        "population",
+        "households",
+        "vulnerability_pct",
+        "share_under_15",
+        "share_60_plus",
+        "time_health_winter_min",
+        "time_health_summer_min",
+        "time_primary_school_winter_min",
+        "time_college_winter_min",
+        "time_hospital_winter_min",
+        "time_road_winter_min",
+        "isolation_score_winter",
+        "isolated_flag_winter",
+        "rai_classic",
+        "rai_time_winter",
+        "reasons_winter",
+        "m1_pred_winter_min",
+        "m1_p10_winter_min",
+        "m1_q90_winter_min",
+        "m1_interval_width_min",
+        "m1_residual_min",
+        "isolation_rank"
+      ]
+    },
+    "r1_communes.csv": {
+      "rows": 27,
+      "columns": [
+        "commune_code",
+        "commune_name_fr",
+        "douars",
+        "population",
+        "pct_douars_high_confidence",
+        "pct_covered_60_winter",
+        "pct_covered_60_summer",
+        "population_beyond_60_winter",
+        "mean_time_health_winter_min",
+        "mean_vulnerability_pct",
+        "mean_isolation_score_winter",
+        "r1_priority_rank"
+      ]
+    },
+    "r2_plans.csv": {
+      "rows": 27,
+      "columns": [
+        "plan_id",
+        "objective",
+        "budget_mad",
+        "threshold_min",
+        "sites_selected",
+        "cost_used_mad",
+        "coverage_before_pct",
+        "coverage_after_pct",
+        "coverage_gain_pp",
+        "people_reached",
+        "cost_per_person_mad",
+        "uncovered_pop_before",
+        "uncovered_pop_after",
+        "most_vulnerable_before_pct",
+        "most_vulnerable_after_pct",
+        "most_vulnerable_newly_covered",
+        "mean_time_before_min",
+        "mean_time_after_min",
+        "selected_site_ids",
+        "selected_communes",
+        "status",
+        "display_name",
+        "province"
+      ]
+    },
+    "r2_sites.csv": {
+      "rows": 54,
+      "columns": [
+        "plan_id",
+        "site_id",
+        "commune_code",
+        "commune_name_fr",
+        "lon",
+        "lat",
+        "suitability",
+        "cost_mad",
+        "province"
+      ]
+    }
+  },
+  "headline": {
+    "r1_gap_winter_all_pp": 29.9,
+    "r1_gap_winter_high_confidence_pp": 22.7,
+    "m1_mae_all_min": 15.4,
+    "m1_mae_high_min": 13.2,
+    "m1_r2_all": 0.46,
+    "m1_interval_80_coverage": 0.798,
+    "r2_binding_threshold_min": 60,
+    "r2_plans_total": 27,
+    "r2_base_8m_60min": {
+      "efficient": {
+        "sites": 2,
+        "coverage_gain_pp": 2.41,
+        "people_reached": 8440,
+        "vulnerable_newly_covered": 0,
+        "selected_site_ids": "M2-0389;M2-0502"
+      },
+      "balanced": {
+        "sites": 2,
+        "coverage_gain_pp": 1.77,
+        "people_reached": 6192,
+        "vulnerable_newly_covered": 985,
+        "selected_site_ids": "M2-0389;M2-0462"
+      },
+      "equity_first": {
+        "sites": 2,
+        "coverage_gain_pp": 0.69,
+        "people_reached": 2397,
+        "vulnerable_newly_covered": 1519,
+        "selected_site_ids": "M2-0462;M2-0483"
+      }
+    }
+  },
+  "assumptions": [
+    "4,000,000 MAD per health centre (capital cost only) [ASSUMPTION]",
+    "60 min winter health-centre time is the policy threshold",
+    "one new site per commune",
+    "a facility covers all demand within the threshold (no capacity limit)",
+    "costs and thresholds are scenario inputs, not measurements"
+  ],
+  "caveats": [
+    "desk validation only; no field visits or interviews",
+    "M1 is a GIS surrogate, not ground truth; low-confidence geolocation is not decision-grade",
+    "no land tenure, flood, protected-area, staffing or equipment constraints",
+    "selected sites are options under a stated scenario, not a fixed recommendation",
+    "the site×douar matrix is validated against Stage 05, not against field observations"
+  ],
+  "source_pipelines": {
+    "access": "pipelines/05_access.py",
+    "m1": "pipelines/07_m1.py",
+    "desk_validation": "pipelines/08_desk_validation.py",
+    "sites": "pipelines/09_sites.py",
+    "suitability": "pipelines/10_m2_suitability.py",
+    "optimizer": "pipelines/11_optimize.py",
+    "sensitivity": "pipelines/12_sensitivity.py"
+  }
+}

@@ -19,12 +19,12 @@
 | Access engine | **Done (pilot)** | 792 douars, 5 service tiers, 3 seasons, E2SFCA |
 | R1 | **Done (pilot)** | Access table, RAI, Isolation Gap, isolation scores |
 | M1 | **Baseline done** | Spatial CV MAE 15.4 min, R² 0.46, Spearman 0.77 |
-| Desk validation | **Not started** | next |
-| M2 site suitability | **Not started** | |
-| R2 optimizer | **Not started** | |
-| API / PostGIS | **Not started** | Taha |
-| Dashboard | **Not started** | Rim |
-| Tests | **5 smoke tests** | pipeline schema tests missing |
+| Desk validation | **Done** | `../desk-validation.md`, 22.7 pp high-confidence gap |
+| M2 site suitability | **Done** | 523 sites; spatial AUC 0.954 / AP 0.814; `../m2-siting.md` |
+| R2 optimizer | **Done** | 27 plans; `../r2-scenarios.md` |
+| API / PostGIS | **Data contract done** | `output/handoff/` schema v1.0.0; Taha to load |
+| Dashboard | **Blocked on integration** | Rim; data contract ready |
+| Tests | **14 passed** | smoke + optimizer + handoff contract |
 | Field validation | **Impossible** | replaced by desk validation |
 
 **Known blockers / caveats**
@@ -105,7 +105,7 @@
 - Output R2: selected sites, coverage, cost per person, equity, Pareto.
 - Use editable costs from `config/parameters.yml`; mark as **[ASSUMPTION]**.
 
-### D. R2 scenarios and sensitivity — 1 day
+### D. R2 scenarios and sensitivity — done 2026-11-24
 
 - Budgets: 4 / 8 / 12 M MAD.
 - Thresholds: 60 / 90 / 120 min.
@@ -113,14 +113,14 @@
 - Compare plans; report rank stability.
 - Output: `output/tables/r2_scenarios.csv`, `docs/r2-scenarios.md`.
 
-### E. Integration handoff — 1 day
+### E. Integration handoff — done 2026-11-24
 
 - Export R1/M1/R2 tables with a stable schema.
 - API contract for Taha: `/douars`, `/communes`, `/scenarios`, `/r2`.
 - Dashboard data for Rim: map layers, village card, M1 interval, confidence styling.
 - One-page brief for the regional directorate.
 
-### F. Report and pitch — 1 day
+### F. Report and pitch — draft done 2026-11-24
 
 - Update the report with desk-validation language.
 - One headline: **“Classic distance says 90.6% accessible; winter time says 60.7% — a 29.9 pp Isolation Gap.”**
@@ -162,29 +162,29 @@ If the travel-time matrix is not ready by Nov 26, fall back to the commune-level
 ## 6. Definition of done
 
 ### Desk validation
-- [ ] M1 metrics by confidence tier.
-- [ ] HCP correlation table.
-- [ ] Threshold and rank-stability tables.
-- [ ] Equity metrics.
-- [ ] Outlier list.
-- [ ] `docs/desk-validation.md` with limitations.
+- [x] M1 metrics by confidence tier.
+- [x] HCP correlation table.
+- [x] Threshold and rank-stability tables.
+- [x] Equity metrics.
+- [x] Outlier list.
+- [x] `docs/desk-validation.md` with limitations.
 
 ### M2
-- [ ] Candidate sites with constraints.
-- [ ] Site suitability model with spatial CV and a model card.
-- [ ] MCLP/p-median with budget and equity.
-- [ ] Three plans and a Pareto table.
-- [ ] `docs/m2-siting.md`.
+- [x] Candidate sites with constraints.
+- [x] Site suitability model with spatial CV and a model card.
+- [x] MCLP/p-median with budget and equity.
+- [x] Three plans and a Pareto table.
+- [x] `docs/m2-siting.md`.
 
 ### R2
-- [ ] At least 3 budgets × 3 thresholds.
-- [ ] Coverage, cost per person, equity gap.
-- [ ] One map and one table.
+- [x] At least 3 budgets × 3 thresholds.
+- [x] Coverage, cost per person, equity gap.
+- [x] One map and one table.
 
 ### Integration
-- [ ] Stable CSV/Parquet schemas for Taha and Rim.
-- [ ] API contract documented.
-- [ ] One-page brief.
+- [x] Stable CSV/Parquet schemas for Taha and Rim.
+- [x] API contract documented.
+- [x] One-page brief (`docs/one-page-brief.md`).
 
 ---
 

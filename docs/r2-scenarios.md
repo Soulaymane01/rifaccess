@@ -112,7 +112,8 @@ The selected sites pass the **feasibility filters** (slope ≤15%, road ≤2 km,
 2. **Equity:** show the efficient / balanced / equity-first trade-off, not a single plan.
 3. **Budget:** 8M MAD is a useful demo budget; 12M shows the ceiling.
 4. **M2:** report it as a descriptive presence prior, not an optimality score. The candidate feasibility filters and the coverage optimizer do the decision work.
-5. **Next:** school siting, capacity constraints, road upgrades, and the dashboard handoff.
+5. **Sensitivity:** the trade-off direction is robust; the coordinates are not. See `sensitivity.md`.
+6. **Next:** school siting (needs a school-tier matrix), capacity constraints (needs data), road upgrades, and the dashboard handoff (`output/handoff/`).
 
 ---
 
