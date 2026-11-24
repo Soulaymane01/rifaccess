@@ -132,6 +132,10 @@ Key columns:
 
 `r2_sites.csv`: one row per site per plan; `plan_id` is the foreign key.
 
+`suitability` is the M2 **presence prior**, not a probability of success. It is
+near zero for most unbuilt sites by construction. **Do not sort sites by it or
+show it as a quality score**; the coverage optimizer is what justifies a site.
+
 **UI rule:** the three plans are a **trade-off**, not a ranking. Do not show
 only the efficient plan; show the equity cost of efficiency.
 
