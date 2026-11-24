@@ -24,6 +24,7 @@ Outputs
 data/interim/facilities_tth.parquet
 data/interim/facilities_tth.geojson
 data/interim/chefchaouen_gateways.parquet
+data/interim/chefchaouen_road_edges.parquet
 data/interim/douars_access_chefchaouen.parquet
 data/interim/douars_access_chefchaouen.csv
 data/interim/communes_access_chefchaouen.csv
@@ -522,6 +523,7 @@ def build_road_graph_and_gateways(
     base_min = (len_arr / 1000.0) / spd_arr * 60.0
 
     graphs: dict[str, csr_matrix] = {}
+    season_weights: dict[str, np.ndarray] = {}
     for season in ["summer", "winter_moderate", "winter_severe"]:
         if season == "summer":
             w = base_min
@@ -533,6 +535,7 @@ def build_road_graph_and_gateways(
             mult = np.where(paved_arr, 1.30, 2.40)
             mult = np.where(edge_elev > 1500.0, mult * 1.50, mult)
             w = base_min * mult
+        season_weights[season] = w
         # Keep minimum edge weight on duplicate edges
         g_mat = csr_matrix((w, (u_arr, v_arr)), shape=(n_nodes, n_nodes))
         graphs[season] = g_mat
@@ -553,6 +556,21 @@ def build_road_graph_and_gateways(
     gw_gdf["lat"] = gw_4326.geometry.y
     gw_gdf["lon"] = gw_4326.geometry.x
     gw_gdf.drop(columns=["geometry"]).to_parquet(INTERIM_DIR / "chefchaouen_gateways.parquet", index=False)
+
+    edges_df = pd.DataFrame(
+        {
+            "u": u_arr,
+            "v": v_arr,
+            "length_m": len_arr,
+            "speed_kmh": spd_arr,
+            "is_paved": paved_arr,
+            "elevation_m": edge_elev,
+            "time_summer_min": season_weights["summer"],
+            "time_winter_moderate_min": season_weights["winter_moderate"],
+            "time_winter_severe_min": season_weights["winter_severe"],
+        }
+    )
+    edges_df.to_parquet(INTERIM_DIR / "chefchaouen_road_edges.parquet", index=False)
 
     print(f"Built connected road graph: {n_nodes:,} gateways, {len(u_arr)//2:,} edges in {time.time() - t0:.1f}s")
     return gw_gdf.drop(columns=["geometry"]), graphs
