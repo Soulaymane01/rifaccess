@@ -1,6 +1,6 @@
 {
-  "schema_version": "1.0.0",
-  "generated_at": "2026-11-24T14:27:20+00:00",
+  "schema_version": "1.1.0",
+  "generated_at": "2026-11-24T15:32:14+00:00",
   "province": "Chefchaouen",
   "crs": "EPSG:4326 for lat/lon; times in minutes; costs in MAD",
   "files": {
@@ -97,6 +97,50 @@
         "cost_mad",
         "province"
       ]
+    },
+    "school_plans.csv": {
+      "rows": 27,
+      "columns": [
+        "plan_id",
+        "objective",
+        "budget_mad",
+        "threshold_min",
+        "sites_selected",
+        "cost_used_mad",
+        "coverage_before_pct",
+        "coverage_after_pct",
+        "coverage_gain_pp",
+        "children_reached",
+        "people_reached",
+        "cost_per_child_mad",
+        "uncovered_children_before",
+        "uncovered_children_after",
+        "most_vulnerable_before_pct",
+        "most_vulnerable_after_pct",
+        "vulnerable_children_newly_covered",
+        "mean_time_before_min",
+        "mean_time_after_min",
+        "selected_site_ids",
+        "selected_communes",
+        "status",
+        "display_name",
+        "province"
+      ]
+    },
+    "school_sites.csv": {
+      "rows": 54,
+      "columns": [
+        "plan_id",
+        "site_id",
+        "commune_code",
+        "commune_name_fr",
+        "lon",
+        "lat",
+        "school_suitability",
+        "dist_nearest_primary_school_km",
+        "cost_mad",
+        "province"
+      ]
     }
   },
   "headline": {
@@ -130,6 +174,35 @@
         "vulnerable_newly_covered": 1519,
         "selected_site_ids": "M2-0462;M2-0483"
       }
+    },
+    "school": {
+      "baseline_under15_coverage_30min_pct": 42.5,
+      "children_beyond_30min": 60684,
+      "m2_spatial_auc": 0.953,
+      "binding_threshold_min": 30,
+      "base_4m_30min": {
+        "efficient": {
+          "sites": 2,
+          "coverage_gain_pp": 7.35,
+          "children_reached": 7761,
+          "vulnerable_children_newly_covered": 2539,
+          "selected_site_ids": "M2-0156;M2-0178"
+        },
+        "balanced": {
+          "sites": 2,
+          "coverage_gain_pp": 6.03,
+          "children_reached": 6365,
+          "vulnerable_children_newly_covered": 2689,
+          "selected_site_ids": "M2-0121;M2-0169"
+        },
+        "equity_first": {
+          "sites": 2,
+          "coverage_gain_pp": 5.17,
+          "children_reached": 5463,
+          "vulnerable_children_newly_covered": 2758,
+          "selected_site_ids": "M2-0120;M2-0136"
+        }
+      }
     }
   },
   "assumptions": [
@@ -137,14 +210,18 @@
     "60 min winter health-centre time is the policy threshold",
     "one new site per commune",
     "a facility covers all demand within the threshold (no capacity limit)",
-    "costs and thresholds are scenario inputs, not measurements"
+    "costs and thresholds are scenario inputs, not measurements",
+    "2,000,000 MAD per primary school (capital cost only) [ASSUMPTION]",
+    "30 min winter primary-school time is the policy threshold",
+    "school demand is the under-15 population (proxy for primary-age)"
   ],
   "caveats": [
     "desk validation only; no field visits or interviews",
     "M1 is a GIS surrogate, not ground truth; low-confidence geolocation is not decision-grade",
     "no land tenure, flood, protected-area, staffing or equipment constraints",
     "selected sites are options under a stated scenario, not a fixed recommendation",
-    "the site×douar matrix is validated against Stage 05, not against field observations"
+    "the site×douar matrix is validated against Stage 05, not against field observations",
+    "the matrix is tier-agnostic; it is reused for schools but validated on health trips"
   ],
   "source_pipelines": {
     "access": "pipelines/05_access.py",
@@ -153,6 +230,8 @@
     "sites": "pipelines/09_sites.py",
     "suitability": "pipelines/10_m2_suitability.py",
     "optimizer": "pipelines/11_optimize.py",
-    "sensitivity": "pipelines/12_sensitivity.py"
+    "sensitivity": "pipelines/12_sensitivity.py",
+    "handoff": "pipelines/13_handoff.py",
+    "school_siting": "pipelines/14_school_siting.py"
   }
 }

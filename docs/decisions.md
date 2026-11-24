@@ -27,6 +27,8 @@ One line of rationale per decision. A decision without a reason is not closed.
 | D-019 | The M2 presence score is **descriptive, not a gate** for new sites. | It is near zero for most unbuilt sites; feasibility filters and the coverage optimizer drive the selection. | 2026-11-24 |
 | D-020 | R2 results are reported as **scenario options**, not fixed coordinates; sensitivity is one-factor-at-a-time. | The trade-off direction is robust but sites move with ±15 min and lumpy costs; see `sensitivity.md`. | 2026-11-24 |
 | D-021 | The dashboard/API consumes `output/handoff/` schema **v1.0.0**, not `data/interim`. | Stable columns, no BOM, 792 villages / 27 communes / 27 plans; see `output/handoff/README.md`. | 2026-11-24 |
+| D-022 | School siting reuses the **tier-agnostic** Stage 05b site×douar matrix; no school-tier matrix is required. | The matrix is pure site↔douar travel time; health centres only appear in the validation gate. | 2026-11-24 |
+| D-023 | School demand is the **under-15 population** (proxy); policy threshold **30 min**; **2 M MAD per school [ASSUMPTION]**; balanced = midpoint of efficient and equity-first equity coverage. | HCP publishes only under-15/60+ shares; a fixed 50% equity floor is non-binding for schools. | 2026-11-24 |
 
 ## Open
 

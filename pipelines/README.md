@@ -1,4 +1,4 @@
-# Pipelines — 13 stages
+# Pipelines — 14 stages
 
 Each stage is a script in this folder. The table is the contract: inputs, outputs, owner. Status is **planned** until the script exists.
 
@@ -16,7 +16,8 @@ Each stage is a script in this folder. The table is the contract: inputs, output
 | 10 | `10_m2_suitability.py` | candidate sites, facilities | M2 suitability scores | ML | done (Chefchaouen pilot) |
 | 11 | `11_optimize.py` | candidate sites, site×douar matrix, budget | R2 plans, Pareto | ML | done (Chefchaouen pilot) |
 | 12 | `12_sensitivity.py` | R2 plans, matrix, demand | 33-run sensitivity tables | ML | done (Chefchaouen pilot) |
-| 13 | `13_handoff.py` | R1/M1/R2 outputs | stable CSV + JSON contract for the dashboard/API | ML + Platform | done (schema v1.0.0) |
+| 13 | `13_handoff.py` | R1/M1/R2 + school outputs | stable CSV + JSON contract for the dashboard/API | ML + Platform | done (schema v1.1.0) |
+| 14 | `14_school_siting.py` | matrix, schools, under-15 demand | school M2 + R2 plans | ML | done (Chefchaouen pilot) |
 
 ## Design rules
 

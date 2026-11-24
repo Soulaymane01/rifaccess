@@ -22,6 +22,7 @@
 | Desk validation | **Done** | `../desk-validation.md`, 22.7 pp high-confidence gap |
 | M2 site suitability | **Done** | 523 sites; spatial AUC 0.954 / AP 0.814; `../m2-siting.md` |
 | R2 optimizer | **Done** | 27 plans; `../r2-scenarios.md` |
+| School siting | **Done** | 42.5% of children within 30 min; 4M/30 trade-off; `../school-siting.md` |
 | API / PostGIS | **Data contract done** | `output/handoff/` schema v1.0.0; Taha to load |
 | Dashboard | **Blocked on integration** | Rim; data contract ready |
 | Tests | **14 passed** | smoke + optimizer + handoff contract |
@@ -126,6 +127,15 @@
 - One headline: **“Classic distance says 90.6% accessible; winter time says 60.7% — a 29.9 pp Isolation Gap.”**
 - State the limitations before the jury asks.
 - Prepare a 10-minute demo.
+
+### G. School siting — done 2026-11-24
+
+- Reuse the tier-agnostic site×douar matrix (no new matrix).
+- 99 primary schools; 496 new candidate sites (>1 km from a school).
+- School presence model: spatial AUC 0.953 / AP 0.919.
+- Baseline: 42.5% of under-15 children within 30 min; 60,684 beyond.
+- 27 scenarios at 2/4/6 M MAD × 15/30/45 min × efficient/balanced/equity-first.
+- See `../school-siting.md`.
 
 ---
 

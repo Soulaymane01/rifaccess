@@ -87,7 +87,8 @@ make data-check    # verify 26/26
 | M2 candidate sites + suitability | 523 feasible sites; 65 health centres; spatial AUC **0.954** / AP **0.814** |
 | R2 scenarios | 27 plans; 8M/60 balanced: **+1.77 pp**, 6,192 people, vulnerable **+985**; 60 min is the binding threshold |
 | Sensitivity | Direction robust to ±15 min, ±20% budget/cost and demand weights; exact sites are scenario-dependent |
-| Handoff package | Stable CSV/JSON contract for the dashboard/API in `output/handoff/` (schema v1.0.0) |
+| School siting | Only **42.5%** of under-15 children within 30 min; 4M/30 efficient **+7.35 pp / 7,761 children** vs equity-first **+2,758 vulnerable** |
+| Handoff package | Stable CSV/JSON contract for the dashboard/API in `output/handoff/` (schema v1.1.0, health + school) |
 | Final report draft | `docs/final-report.md`: findings, trade-off, limits and 10-minute pitch outline |
 
 The two data facts that matter most:
@@ -155,6 +156,6 @@ See **`docs/plan/rifaccess-plan.md`** and **`docs/visuals/rifaccess-plan.png`**.
 
 ## Status
 
-**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2 + R2:** done for Chefchaouen. **Sensitivity + handoff:** done. **Next:** dashboard integration (Taha/Rim), school siting (needs a school-tier matrix), capacity constraints (needs data), and the final report/pitch.
+**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2 + R2:** done for Chefchaouen. **Sensitivity + handoff:** done. **School siting:** done (same tier-agnostic matrix). **Next:** dashboard integration (Taha/Rim), capacity constraints (needs data), and the final report/pitch.
 
 The research core is complete for the pilot. What remains is integration and the missing constraint layers — not more model tuning.

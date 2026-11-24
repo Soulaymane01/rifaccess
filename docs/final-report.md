@@ -45,6 +45,13 @@ Sensitivity analysis shows the **direction** of these results is robust to
 therefore present sites as **options under a stated scenario**, not as a fixed
 recommendation.
 
+The same method extends to **primary schools**, using the same tier-agnostic
+travel-time matrix. The school gap is larger: only **42.5%** of under-15
+children are within **30 min** in winter, and **60,684** are beyond. At
+4 M MAD / 30 min, the efficient plan reaches **7,761 children**, balanced
+6,365, and equity-first 5,463 — but equity-first covers **2,758 vulnerable
+children** vs 2,539 for efficient.
+
 ---
 
 ## 2. Problem and scope
@@ -216,6 +223,28 @@ transport — not buildings alone.
 
 Full detail: `sensitivity.md`.
 
+### 5.6 School extension — a larger gap
+
+Primary-school access at **30 min** winter, under-15 demand:
+
+| Threshold | Children within | Share | Children beyond |
+|---|---:|---:|---:|
+| 15 min | 13,061 | 12.4% | 92,519 |
+| **30 min** | **44,896** | **42.5%** | **60,684** |
+| 45 min | 74,987 | 71.0% | 30,594 |
+
+4 M MAD / 30 min portfolios:
+
+| Plan | Gain | Children reached | MAD/child | Vulnerable newly covered |
+|---|---:|---:|---:|---:|
+| Efficient | **+7.35 pp** | **7,761** | 515 | 2,539 |
+| Balanced | +6.03 pp | 6,365 | 628 | 2,689 |
+| Equity-first | +5.17 pp | 5,463 | 732 | **2,758** |
+
+Schools are more dispersed than health centres, and the 30-min walking
+threshold is stricter. Even 6 M MAD efficient leaves **50,985 children** beyond
+30 min. Full detail: `school-siting.md`.
+
 ---
 
 ## 6. What the tool is, and is not
@@ -243,13 +272,17 @@ Full detail: `sensitivity.md`.
 1. **Use the high-confidence headline: 22.7 pp**, with 29.9 pp as the
    all-douar sensitivity. Do not mix them.
 2. **Use 60 min as the policy line.** 90 and 120 min are near saturation.
-3. **Present three plans, not one.** Default demo: balanced 8M/60. Policy
-   option: equity-first. Efficiency benchmark: efficient.
+3. **Present three plans, not one.** Default demo: balanced 8M/60 for health;
+   balanced 4M/30 for schools. Policy option: equity-first. Efficiency
+   benchmark: efficient.
 4. **Treat sites as options.** State the threshold and cost with every map.
-5. **Collect the missing constraints before construction:** capacity/staffing,
-   land tenure, flood, protected areas, and a field check of the selected sites.
-6. **Do not overclaim.** The model is a surrogate; the matrix is network-based,
-   not field-observed.
+5. **Use 30 min as the school policy line.** Only 42.5% of children are within
+   it; the school gap is larger than the health gap.
+6. **Collect the missing constraints before construction:** capacity/staffing/
+   classrooms, land tenure, flood, protected areas, and a field check of the
+   selected sites.
+7. **Do not overclaim.** The model is a surrogate; the matrix is network-based,
+   not field-observed; school demand is under-15, not primary-age.
 
 ---
 
@@ -270,6 +303,7 @@ python3.11 -m venv .venv
 .venv/bin/python pipelines/11_optimize.py
 .venv/bin/python pipelines/12_sensitivity.py
 .venv/bin/python pipelines/13_handoff.py
+.venv/bin/python pipelines/14_school_siting.py
 
 # checks
 make test
@@ -283,7 +317,8 @@ Key artifacts:
 | `docs/m2-siting.md` | candidate sites and M2 |
 | `docs/r2-scenarios.md` | 27 R2 scenarios |
 | `docs/sensitivity.md` | robustness analysis |
-| `output/handoff/` | stable dashboard/API contract |
+| `docs/school-siting.md` | primary-school extension and trade-offs |
+| `output/handoff/` | stable dashboard/API contract (health + school) |
 | `output/tables/r2_plans.csv` | scenario table |
 | `output/maps/r2_plans.png` | balanced 8M/60 map |
 
@@ -313,9 +348,10 @@ winter — a 22.7 pp gap on high-confidence villages. We built a full pipeline
 from terrain and roads to village diagnosis, a suitability model and a
 budget-constrained optimizer. At 8 M MAD, the efficient plan reaches 8,440
 people but no extra vulnerable people; the equity-first plan reaches 1,519
-vulnerable people but only 2,397 in total. The tool makes that choice visible.
-It is desk-validated, not field-validated, and the selected sites are options
-under a scenario.
+vulnerable people but only 2,397 in total. The same method shows that only
+42.5% of children are within 30 min of a primary school. The tool makes the
+efficiency–equity choice visible. It is desk-validated, not field-validated,
+and the selected sites are options under a scenario.
 
 ---
 
@@ -332,4 +368,6 @@ under a scenario.
 - **One site per commune**, 1 km candidate grid — a modelling choice.
 - **M1 is a surrogate**, and its 80% interval is wide (43.7 min).
 - **The matrix is network-validated, not field-observed.**
+- **School demand is under-15**, not primary-age (6–11); 164 douars have
+  imputed age shares.
 - **One-factor-at-a-time sensitivity**; interactions are not explored.

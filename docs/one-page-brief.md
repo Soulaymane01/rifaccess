@@ -58,6 +58,24 @@ mobile services and transport must be part of the mix.
 
 ---
 
+## School extension: only 42.5% within 30 min
+
+The same method extends to primary schools, using the same tier-agnostic
+travel-time matrix. **60,684 children** are beyond 30 min in winter.
+
+At 4 M MAD / 30 min:
+
+| Plan | Children reached | Vulnerable children newly covered |
+|---|---:|---:|
+| Efficient | **7,761** | 2,539 |
+| Balanced | 6,365 | 2,689 |
+| Equity-first | 5,463 | **2,758** |
+
+The school gap is larger than the health gap, and even 6 M MAD leaves 50,985
+children beyond 30 min.
+
+---
+
 ## What is robust
 
 - **60 minutes is the binding policy line.** 90 and 120 min are near saturation.

@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR  # noqa: E402
 
 HANDOFF = OUTPUT_DIR / "handoff"
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 
 
 def clean_columns(df: pd.DataFrame) -> pd.DataFrame:
@@ -131,53 +131,96 @@ def main() -> None:
     plans["province"] = "Chefchaouen"
     sites["province"] = "Chefchaouen"
 
+    school_plans = None
+    school_sites = None
+    school_plans_path = OUTPUT_DIR / "tables" / "school_plans.csv"
+    school_sites_path = OUTPUT_DIR / "tables" / "school_sites.csv"
+    if school_plans_path.exists() and school_sites_path.exists():
+        school_plans = pd.read_csv(school_plans_path)
+        school_sites = pd.read_csv(school_sites_path)
+        school_plans["display_name"] = school_plans["objective"].map({
+            "efficient": "Efficient", "balanced": "Balanced", "equity_first": "Equity-first",
+        })
+        school_plans["province"] = "Chefchaouen"
+        school_sites["province"] = "Chefchaouen"
+
     v.to_csv(HANDOFF / "r1_villages.csv", index=False, encoding="utf-8")
     c.to_csv(HANDOFF / "r1_communes.csv", index=False, encoding="utf-8")
     plans.to_csv(HANDOFF / "r2_plans.csv", index=False, encoding="utf-8")
     sites.to_csv(HANDOFF / "r2_sites.csv", index=False, encoding="utf-8")
+    if school_plans is not None:
+        school_plans.to_csv(HANDOFF / "school_plans.csv", index=False, encoding="utf-8")
+        school_sites.to_csv(HANDOFF / "school_sites.csv", index=False, encoding="utf-8")
 
     desk = json.loads((OUTPUT_DIR / "tables" / "desk_validation_summary.json").read_text())
     rai = {row["confidence"]: row for row in desk["rai_by_confidence"]}
     m1 = {row["confidence"]: row for row in desk["m1_by_confidence"]}
     base = plans[(plans["budget_mad"] == 8_000_000) & (plans["threshold_min"] == 60)]
 
+    files = {
+        "r1_villages.csv": {"rows": len(v), "columns": list(v.columns)},
+        "r1_communes.csv": {"rows": len(c), "columns": list(c.columns)},
+        "r2_plans.csv": {"rows": len(plans), "columns": list(plans.columns)},
+        "r2_sites.csv": {"rows": len(sites), "columns": list(sites.columns)},
+    }
+    headline = {
+        "r1_gap_winter_all_pp": round(rai["all"]["gap_winter_pp"], 1),
+        "r1_gap_winter_high_confidence_pp": round(rai["high"]["gap_winter_pp"], 1),
+        "m1_mae_all_min": round(m1["all"]["mae"], 1),
+        "m1_mae_high_min": round(m1["high"]["mae"], 1),
+        "m1_r2_all": round(m1["all"]["r2"], 2),
+        "m1_interval_80_coverage": round(m1["all"]["coverage_80"], 3),
+        "r2_binding_threshold_min": 60,
+        "r2_plans_total": int(len(plans)),
+        "r2_base_8m_60min": {
+            row["objective"]: {
+                "sites": int(row["sites_selected"]),
+                "coverage_gain_pp": round(float(row["coverage_gain_pp"]), 2),
+                "people_reached": int(row["people_reached"]),
+                "vulnerable_newly_covered": int(row["most_vulnerable_newly_covered"]),
+                "selected_site_ids": row["selected_site_ids"],
+            }
+            for _, row in base.iterrows()
+        },
+    }
+    if school_plans is not None:
+        files["school_plans.csv"] = {"rows": len(school_plans), "columns": list(school_plans.columns)}
+        files["school_sites.csv"] = {"rows": len(school_sites), "columns": list(school_sites.columns)}
+        scv = pd.read_csv(OUTPUT_DIR / "tables" / "school_m2_cv.csv")
+        sbase = school_plans[(school_plans["budget_mad"] == 4_000_000) & (school_plans["threshold_min"] == 30)]
+        headline["school"] = {
+            "baseline_under15_coverage_30min_pct": round(float(sbase["coverage_before_pct"].iloc[0]), 1),
+            "children_beyond_30min": int(sbase["uncovered_children_before"].iloc[0]),
+            "m2_spatial_auc": round(float(scv["auc"].iloc[0]), 3),
+            "binding_threshold_min": 30,
+            "base_4m_30min": {
+                row["objective"]: {
+                    "sites": int(row["sites_selected"]),
+                    "coverage_gain_pp": round(float(row["coverage_gain_pp"]), 2),
+                    "children_reached": int(round(float(row["children_reached"]))),
+                    "vulnerable_children_newly_covered": int(row["vulnerable_children_newly_covered"]),
+                    "selected_site_ids": row["selected_site_ids"],
+                }
+                for _, row in sbase.iterrows()
+            },
+        }
+
     manifest = {
         "schema_version": SCHEMA_VERSION,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "province": "Chefchaouen",
         "crs": "EPSG:4326 for lat/lon; times in minutes; costs in MAD",
-        "files": {
-            "r1_villages.csv": {"rows": len(v), "columns": list(v.columns)},
-            "r1_communes.csv": {"rows": len(c), "columns": list(c.columns)},
-            "r2_plans.csv": {"rows": len(plans), "columns": list(plans.columns)},
-            "r2_sites.csv": {"rows": len(sites), "columns": list(sites.columns)},
-        },
-        "headline": {
-            "r1_gap_winter_all_pp": round(rai["all"]["gap_winter_pp"], 1),
-            "r1_gap_winter_high_confidence_pp": round(rai["high"]["gap_winter_pp"], 1),
-            "m1_mae_all_min": round(m1["all"]["mae"], 1),
-            "m1_mae_high_min": round(m1["high"]["mae"], 1),
-            "m1_r2_all": round(m1["all"]["r2"], 2),
-            "m1_interval_80_coverage": round(m1["all"]["coverage_80"], 3),
-            "r2_binding_threshold_min": 60,
-            "r2_plans_total": int(len(plans)),
-            "r2_base_8m_60min": {
-                row["objective"]: {
-                    "sites": int(row["sites_selected"]),
-                    "coverage_gain_pp": round(float(row["coverage_gain_pp"]), 2),
-                    "people_reached": int(row["people_reached"]),
-                    "vulnerable_newly_covered": int(row["most_vulnerable_newly_covered"]),
-                    "selected_site_ids": row["selected_site_ids"],
-                }
-                for _, row in base.iterrows()
-            },
-        },
+        "files": files,
+        "headline": headline,
         "assumptions": [
             "4,000,000 MAD per health centre (capital cost only) [ASSUMPTION]",
             "60 min winter health-centre time is the policy threshold",
             "one new site per commune",
             "a facility covers all demand within the threshold (no capacity limit)",
             "costs and thresholds are scenario inputs, not measurements",
+            "2,000,000 MAD per primary school (capital cost only) [ASSUMPTION]",
+            "30 min winter primary-school time is the policy threshold",
+            "school demand is the under-15 population (proxy for primary-age)",
         ],
         "caveats": [
             "desk validation only; no field visits or interviews",
@@ -185,6 +228,7 @@ def main() -> None:
             "no land tenure, flood, protected-area, staffing or equipment constraints",
             "selected sites are options under a stated scenario, not a fixed recommendation",
             "the site×douar matrix is validated against Stage 05, not against field observations",
+            "the matrix is tier-agnostic; it is reused for schools but validated on health trips",
         ],
         "source_pipelines": {
             "access": "pipelines/05_access.py",
@@ -194,6 +238,8 @@ def main() -> None:
             "suitability": "pipelines/10_m2_suitability.py",
             "optimizer": "pipelines/11_optimize.py",
             "sensitivity": "pipelines/12_sensitivity.py",
+            "handoff": "pipelines/13_handoff.py",
+            "school_siting": "pipelines/14_school_siting.py",
         },
     }
     (HANDOFF / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -201,6 +247,8 @@ def main() -> None:
     print(f"villages: {len(v)} rows, {len(v.columns)} columns")
     print(f"communes: {len(c)} rows, {len(c.columns)} columns")
     print(f"plans: {len(plans)} rows; sites: {len(sites)} rows")
+    if school_plans is not None:
+        print(f"school plans: {len(school_plans)} rows; school sites: {len(school_sites)} rows")
     print(f"missing M1 predictions: {int(v['m1_pred_winter_min'].isna().sum())}")
     print(f"wrote {HANDOFF}")
 
