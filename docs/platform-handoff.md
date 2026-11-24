@@ -62,6 +62,8 @@ All geometries are stored in **`EPSG:4326`** (`D-005`) with GIST spatial indices
 | `r1_communes` | `output/handoff/r1_communes.csv` | 27 | Chefchaouen commune-level R1 summary & priority rank |
 | `r2_plans` | `output/handoff/r2_plans.csv` | 27 | Precomputed R2 investment scenarios |
 | `r2_sites` | `output/handoff/r2_sites.csv` | 54 | Selected candidate sites for the 27 precomputed plans |
+| `school_plans` | `output/handoff/school_plans.csv` | 27 | **Handoff only, not loaded yet** — primary-school scenarios (schema 1.1.0) |
+| `school_sites` | `output/handoff/school_sites.csv` | 54 | **Handoff only, not loaded yet** — selected school sites |
 
 ### Key Design Rule: Regional Scope Preserved (`D-021`)
 The ML handoff (`output/handoff/`) covers only the **792 Chefchaouen pilot douars**. The API **never replaces** the 3,017 TTH douars with the 792-row handoff; instead, `/douars` and `/villages` query `douars_geolocated` (3,017) and `LEFT JOIN` `r1_villages`, `r1_m1_tth`, and `r1_m1`:
@@ -149,7 +151,7 @@ Since the frontend dashboard is still being integrated, follow these rules when 
 7. **Pagination & Filtering:** `/api/v1/douars` supports `limit` up to `3500` (so you can load all 3,017 TTH douars in one call if needed) or filter by `province`, `commune_code`, `confidence`, and `has_r1`.
 
 ### For Soulaymane (ML & Team Lead)
-1. **Handoff Schema Stability (`D-021`):** Keep column names in `output/handoff/` (`r1_villages.csv`, `r1_communes.csv`, `r2_plans.csv`, `r2_sites.csv`) frozen at schema `v1.0.0`, or coordinate any bump before running `make db-reload`.
+1. **Handoff Schema Stability (`D-021`):** Keep column names in `output/handoff/` frozen at schema **`v1.1.0`** (`r1_villages.csv`, `r1_communes.csv`, `r2_plans.csv`, `r2_sites.csv`, plus `school_plans.csv`, `school_sites.csv`), or coordinate any bump before running `make db-reload`. The school files are additive; the loader/API integration is the next platform task.
 2. **Regional M1 Separation:** `scripts/14_m1_regional_predict.py` writes to `output/tables/m1_predictions_tth.csv` and PostGIS table `r1_m1_tth` without modifying `r1_m1` or `r1_villages`.
 3. **No Euclidean Fallback (`D-017`):** `POST /api/v1/scenarios/solve` strictly reads `chefchaouen_site_douar_times.parquet` (`site_id`, `douar_code`, `time_winter_min`) and calls `rifaccess.optimize.solve_mclp` directly.
 
