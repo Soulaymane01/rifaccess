@@ -31,3 +31,32 @@ lint:
 
 clean:
 	rm -rf __pycache__ .pytest_cache .ruff_cache
+
+db-up:
+	docker compose up -d
+
+db-down:
+	docker compose down
+
+db-load:
+	.venv/bin/python scripts/01_load_postgis.py
+
+db-check:
+	.venv/bin/python scripts/01_load_postgis.py --check
+
+db-reload:
+	.venv/bin/python scripts/01_load_postgis.py
+
+m1-regional:
+	.venv/bin/python scripts/14_m1_regional_predict.py
+
+api-build:
+	docker compose build api
+
+api-up:
+	docker compose up -d
+
+api-dev:
+	.venv/bin/uvicorn api.main:app --reload --port 8000
+
+
