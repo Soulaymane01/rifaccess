@@ -1,0 +1,40 @@
+services:
+  postgis:
+    image: postgis/postgis:16-3.4
+    container_name: rifaccess_postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rifaccess
+      POSTGRES_USER: rifaccess
+      POSTGRES_PASSWORD: rifaccess
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rifaccess -d rifaccess"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rifaccess_api
+    restart: unless-stopped
+    depends_on:
+      postgis:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      - RIFACCESS_DB=postgresql+psycopg://rifaccess:rifaccess@postgis:5432/rifaccess
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./api:/app/api
+      - ./src:/app/src
+      - ./config:/app/config
+
+volumes:
+  pgdata:

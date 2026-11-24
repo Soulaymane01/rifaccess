@@ -6,6 +6,7 @@ All thresholds and weights live in `config/parameters.yml`, not in code.
 from __future__ import annotations
 
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -34,6 +35,19 @@ def load_parameters() -> dict:
 def load_sources() -> list[dict]:
     """Load the data source manifest."""
     return json.loads(SOURCES.read_text(encoding="utf-8"))["sources"]
+
+
+def db_url(async_driver: bool = False) -> str:
+    """PostgreSQL / PostGIS connection URL.
+    
+    Reads RIFACCESS_DB from environment, defaulting to local Docker container on port 5433.
+    Use async_driver=True for async SQLAlchemy engines (psycopg_async).
+    """
+    default_url = "postgresql+psycopg://rifaccess:rifaccess@localhost:5433/rifaccess"
+    url = os.getenv("RIFACCESS_DB", default_url)
+    if async_driver and "postgresql+psycopg://" in url:
+        return url.replace("postgresql+psycopg://", "postgresql+psycopg_async://")
+    return url
 
 
 def ensure_dirs() -> None:
