@@ -128,6 +128,16 @@ PR #1 was merged as the **Chefchaouen pilot baseline** after an end-to-end repro
   * Pass `--skip-graph-rebuild` to reconstruct the sparse graphs from `chefchaouen_road_edges.parquet` instead of re-reading `morocco-latest.osm.pbf`.
   * **Pitfall:** When rebuilding sparse graphs directly from `chefchaouen_road_edges.parquet`, you must use `scipy.sparse.csr_matrix((w, (u, v)), shape=(n_nodes, n_nodes))` (which sums duplicate edges identically to Stage 05) to reproduce exact travel times.
 
+### F. Stage 05c — Site Constraints, Official 151 Schools & Health Capacity
+* **Script:** `pipelines/05c_constraints_and_official_schools.py`
+* **Full Details:** See [geo-constraints-schools-capacity.md](geo-constraints-schools-capacity.md) for methods, safeguards, validation gate (`0.0026 min` median diff), and known baseline duplicates.
+* **Outputs in `data/interim/`:**
+  * `candidate_sites_constraints_chefchaouen.csv` + `candidate_sites_constraints_README.md` (`523` rows, protected area / forest / river proxies; JRC flood fields blank)
+  * `chefchaouen_constraints.gpkg` (`protected_areas`, `forest`, `rivers` in `EPSG:4326`)
+  * `primary_schools_official_chefchaouen.csv` (`151` official MENPS schools: `132` high, `8` medium, `11` low; capacity columns blank)
+  * `douars_access_chefchaouen_official_schools.parquet` (`792` rows across 3 seasons using the Stage 05 engine)
+  * `health_facility_capacity_chefchaouen.csv` + `health_capacity_category_mapping.csv` (`72` facilities with official MSPS categories & 8 flagged duplicates; beds/staff blank)
+
 ---
 
 ## 4. Guidelines for Each Team Role (What To Do Next)
