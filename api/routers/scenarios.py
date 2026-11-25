@@ -58,6 +58,8 @@ def list_scenarios(
         SELECT 
             p.plan_id,
             p.objective,
+            p.demand_confidence,
+            p.equity_group,
             p.display_name,
             p.budget_mad,
             p.threshold_min,
@@ -90,6 +92,8 @@ def list_scenarios(
         R2PlanSummary(
             plan_id=r.plan_id,
             objective=r.objective,
+            demand_confidence=getattr(r, "demand_confidence", None),
+            equity_group=getattr(r, "equity_group", None),
             display_name=r.display_name,
             budget_mad=r.budget_mad,
             threshold_min=r.threshold_min,
@@ -131,6 +135,8 @@ def get_scenario(
         SELECT 
             p.plan_id,
             p.objective,
+            p.demand_confidence,
+            p.equity_group,
             p.display_name,
             p.budget_mad,
             p.threshold_min,
@@ -205,6 +211,8 @@ def get_scenario(
     return R2PlanDetail(
         plan_id=plan_row.plan_id,
         objective=plan_row.objective,
+        demand_confidence=getattr(plan_row, "demand_confidence", None),
+        equity_group=getattr(plan_row, "equity_group", None),
         display_name=plan_row.display_name,
         budget_mad=plan_row.budget_mad,
         threshold_min=plan_row.threshold_min,
@@ -280,7 +288,8 @@ def run_mclp_solve(
     conf_filter = "AND LOWER(geolocation_confidence) = 'high'" if req.high_confidence_only else ""
     demand_rows = db.execute(
         text(f"""
-            SELECT douar_code, commune_code, population, vulnerability_pct, time_health_winter_min
+            SELECT douar_code, commune_code, population, vulnerability_pct,
+                   time_health_winter_min, equity_intersection
             FROM r1_villages
             WHERE time_health_winter_min IS NOT NULL {conf_filter}
             ORDER BY douar_code
@@ -292,7 +301,10 @@ def run_mclp_solve(
 
     demand = pd.DataFrame(
         demand_rows,
-        columns=["douar_code", "commune_code", "population", "vulnerability_pct", "time_health_winter_min"],
+        columns=[
+            "douar_code", "commune_code", "population", "vulnerability_pct",
+            "time_health_winter_min", "equity_intersection",
+        ],
     )
     demand["douar_code"] = demand["douar_code"].astype(str)
     pop = demand["population"].fillna(0).to_numpy(dtype=float)
@@ -301,7 +313,8 @@ def run_mclp_solve(
     weights = pop * (1.0 + beta_vuln * vuln)
     existing = demand["time_health_winter_min"].to_numpy(dtype=float)
 
-    equity_mask = vuln >= np.quantile(vuln, 0.8)
+    equity_flags = demand["equity_intersection"].fillna(0).astype(int).to_numpy(dtype=bool)
+    equity_mask = equity_flags if equity_flags.any() else (vuln >= np.quantile(vuln, 0.8))
     uncovered = existing > req.threshold_min
     weights_thr = weights * uncovered
     equity_idx_thr = np.where(equity_mask & uncovered)[0].tolist()
@@ -402,6 +415,8 @@ def run_mclp_solve(
     return R2PlanDetail(
         plan_id=plan_id,
         objective=req.objective,
+        demand_confidence="high" if req.high_confidence_only else "all",
+        equity_group="vulnerability_intersection_eari",
         display_name=f"{display_map[req.objective]} (Custom)",
         budget_mad=req.budget_mad,
         threshold_min=req.threshold_min,

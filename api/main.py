@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
-from api.routers import communes, douars, facilities, meta, scenarios
+from api.routers import communes, douars, facilities, meta, scenarios, school_scenarios
 
 app = FastAPI(
     title="RifAccess API",
@@ -16,7 +16,7 @@ app = FastAPI(
         "Territorial access diagnosis, rural isolation metrics, and infrastructure "
         "decision support API for the Tanger-Tétouan-Al Hoceima region (Morocco)."
     ),
-    version="0.1.0",
+    version="0.3.0",
     docs_url="/docs",
     redoc_url="/redoc",
 )
@@ -46,10 +46,12 @@ app.include_router(douars.router, prefix="/api/v1")
 app.include_router(communes.router, prefix="/api/v1")
 app.include_router(facilities.router, prefix="/api/v1")
 app.include_router(scenarios.router, prefix="/api/v1")
+app.include_router(school_scenarios.router, prefix="/api/v1")
 
 # Also bind /villages and /scenarios at root level for dashboard convenience
 app.include_router(douars.router, include_in_schema=False)
 app.include_router(scenarios.router, include_in_schema=False)
+app.include_router(school_scenarios.router, include_in_schema=False)
 
 
 @app.get("/", include_in_schema=False)

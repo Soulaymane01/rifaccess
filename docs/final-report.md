@@ -30,7 +30,7 @@ universal coverage machine.
 
 The second finding is a trade-off, not a single answer. At 8 M MAD:
 
-| Plan | Total gain | People reached | Most vulnerable newly covered |
+| Plan | Total gain | People reached | Equity group newly covered |
 |---|---:|---:|---:|
 | Efficient | **+2.41 pp** | **8,440** | 0 |
 | Balanced | +1.77 pp | 6,192 | 985 |
@@ -44,6 +44,13 @@ Sensitivity analysis shows the **direction** of these results is robust to
 **exact site coordinates** are not robust: they move with the scenario. We
 therefore present sites as **options under a stated scenario**, not as a fixed
 recommendation.
+
+The R2 equity group is **vulnerability ∩ EARI**: 37 douars / 12,807 people, with a
+22.43% baseline 60-min coverage. R2 primary siting uses **all 792 douars**. A high-confidence-only sensitivity
+raises the 60-min baseline to 89.98% but removes **135,901 people (39%)**,
+including the most isolated villages; it understates the need. The equity-first
+site pair is unchanged (Tizgane, Bni Smih), so the equity result is robust; the
+efficiency result is not.
 
 The same method extends to **primary schools**, using the same tier-agnostic
 travel-time matrix. The school gap is larger: only **42.5%** of under-15
@@ -151,7 +158,7 @@ Maximal covering location problem (MCLP) with:
 - budget: 4 / 8 / 12 M MAD;
 - cost: **4 M MAD per health centre [ASSUMPTION]**;
 - threshold: 60 / 90 / 120 min winter;
-- equity: top-vulnerability quintile, with balanced and equity-first variants;
+- equity: vulnerability ∩ EARI (37 douars / 12,807 people), with balanced and equity-first variants;
 - **one site per commune**;
 - candidate sites: 1 km grid, slope ≤15%, road ≤2 km, population within 5 km
   ≥1,000 → **523 feasible**, **495 new** (28 excluded within 1 km of an
@@ -200,11 +207,11 @@ threshold.**
 
 8 M MAD portfolios:
 
-| Plan | Sites | Coverage gain | People reached | MAD/person | Vulnerable newly covered | Vulnerable coverage |
+| Plan | Sites | Coverage gain | People reached | MAD/person | Equity-group newly covered | Equity-group coverage |
 |---|---|---|---:|---:|---:|---:|
-| Efficient | Mansoura, Ouaouzgane | **+2.41 pp** | **8,440** | 948 | 0 | 83.23% |
-| Balanced | Mansoura, Tizgane | +1.77 pp | 6,192 | 1,292 | 985 | 84.75% |
-| Equity-first | Tizgane, Bni Smih | +0.69 pp | 2,397 | 3,338 | **1,519** | **85.56%** |
+| Efficient | Mansoura, Ouaouzgane | **+2.41 pp** | **8,440** | 948 | 0 | 22.43% |
+| Balanced | Mansoura, Tizgane | +1.77 pp | 6,192 | 1,292 | 985 | 30.12% |
+| Equity-first | Tizgane, Bni Smih | +0.69 pp | 2,397 | 3,338 | **1,519** | **34.29%** |
 
 Even 12 M MAD efficient reaches 10,446 and leaves **42,534** beyond 60 min. The
 gap needs a mix of facilities, upgrading existing ones, mobile services and
@@ -220,6 +227,8 @@ transport — not buildings alone.
 | Vulnerability weight 0.25–0.75 | **Identical** portfolios |
 | Equal douar weights | Efficient sites move; **equity sites unchanged** |
 | Summer vs winter | Smaller gain; same direction |
+| High-confidence-only demand | Removes 135,901 people (39%); efficient +2.96 pp / 6,331; **equity sites unchanged** |
+| Equity group Q5 vs intersection | Same 8M/60 plan; intersection baseline **22.4%** vs Q5 **83.2%** |
 
 Full detail: `sensitivity.md`.
 
@@ -275,13 +284,14 @@ threshold is stricter. Even 6 M MAD efficient leaves **50,985 children** beyond
 3. **Present three plans, not one.** Default demo: balanced 8M/60 for health;
    balanced 4M/30 for schools. Policy option: equity-first. Efficiency
    benchmark: efficient.
-4. **Treat sites as options.** State the threshold and cost with every map.
-5. **Use 30 min as the school policy line.** Only 42.5% of children are within
+4. **Use EARI as the R1 priority/display index** and **vulnerability ∩ EARI** as the health R2 equity group; keep the old isolation score as the reference.
+5. **Treat sites as options.** State the threshold and cost with every map.
+6. **Use 30 min as the school policy line.** Only 42.5% of children are within
    it; the school gap is larger than the health gap.
-6. **Collect the missing constraints before construction:** capacity/staffing/
+7. **Collect the missing constraints before construction:** capacity/staffing/
    classrooms, land tenure, flood, protected areas, and a field check of the
    selected sites.
-7. **Do not overclaim.** The model is a surrogate; the matrix is network-based,
+8. **Do not overclaim.** The model is a surrogate; the matrix is network-based,
    not field-observed; school demand is under-15, not primary-age.
 
 ---
@@ -347,8 +357,8 @@ the classic distance test, but only 60.7% can reach one within an hour in
 winter — a 22.7 pp gap on high-confidence villages. We built a full pipeline
 from terrain and roads to village diagnosis, a suitability model and a
 budget-constrained optimizer. At 8 M MAD, the efficient plan reaches 8,440
-people but no extra vulnerable people; the equity-first plan reaches 1,519
-vulnerable people but only 2,397 in total. The same method shows that only
+people but no extra equity-group people; the equity-first plan reaches 1,519
+equity-group people but only 2,397 in total. The same method shows that only
 42.5% of children are within 30 min of a primary school. The tool makes the
 efficiency–equity choice visible. It is desk-validated, not field-validated,
 and the selected sites are options under a scenario.
@@ -359,7 +369,8 @@ and the selected sites are options under a scenario.
 
 - **No field validation.** No visits, interviews or ground checks.
 - **Low-confidence geolocation** is a centroid fallback and is not
-  decision-grade.
+  decision-grade for location. R2 primary siting still uses all demand points
+  (D-015); high-confidence-only is a sensitivity and understates the need.
 - **No capacity constraint.** A facility covers all demand within the threshold;
   staffing and beds are not modelled.
 - **No land, flood or protected-area constraints.**

@@ -33,6 +33,7 @@ from scipy.spatial import cKDTree
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, RAW_DIR  # noqa: E402
 
 TARGET = "time_health_centre_winter_moderate_min"
@@ -41,7 +42,7 @@ METRIC_CRS = "EPSG:32630"
 
 def normalize_code(series: pd.Series) -> pd.Series:
     """HCP douar codes are 12–13 digits; normalize to 13 digits as strings."""
-    return series.astype(str).str.split(".").str[0].str.strip().str.zfill(13)
+    return normalize_douar_code(series)
 
 
 def add_spatial_context(df: pd.DataFrame) -> pd.DataFrame:

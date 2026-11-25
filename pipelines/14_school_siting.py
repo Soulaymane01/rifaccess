@@ -32,6 +32,7 @@ models/school_site_suitability/{model.txt,features.json,metrics.json,CARD.md}
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import sys
@@ -52,6 +53,7 @@ from sklearn.model_selection import StratifiedGroupKFold
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, MODELS_DIR, OUTPUT_DIR, RAW_DIR, load_parameters  # noqa: E402
 from rifaccess.optimize import solve_mclp  # noqa: E402
 
@@ -73,9 +75,7 @@ FEATURES = [
     "dist_commune_centroid_km",
 ]
 MATRIX = INTERIM_DIR / "chefchaouen_site_douar_times.parquet"
-FACILITIES = Path("/home/soulaymane/Downloads/interim/facilities_tth.parquet")
-if not FACILITIES.exists():
-    FACILITIES = INTERIM_DIR / "facilities_tth.parquet"
+FACILITIES = INTERIM_DIR / "facilities_tth.parquet"
 
 
 def sample_raster(arr: np.ndarray, transform, x: np.ndarray, y: np.ndarray, nodata=None) -> np.ndarray:
@@ -112,6 +112,13 @@ def group_pct(mask: np.ndarray, group: np.ndarray, w: np.ndarray) -> float:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument(
+        "--confidence", choices=("all", "high"), default="all",
+        help="School demand: all douars (primary) or high-confidence only (sensitivity).",
+    )
+    args = ap.parse_args()
+
     for p in (OUTPUT_DIR / "tables", OUTPUT_DIR / "maps", MODELS_DIR / "school_site_suitability"):
         p.mkdir(parents=True, exist_ok=True)
     model_dir = MODELS_DIR / "school_site_suitability"
@@ -120,9 +127,13 @@ def main() -> None:
 
     sites = pd.read_parquet(INTERIM_DIR / "candidate_sites_chefchaouen_scored.parquet")
     demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
-    demand["douar_code"] = demand["douar_code"].astype(str)
+    demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     demand["commune_code"] = demand["commune_code"].astype(str)
+    n_all = len(demand)
+    if args.confidence == "high":
+        demand = demand[demand["confidence"].astype(str).str.lower() == "high"].copy()
     demand = demand.sort_values("douar_code").reset_index(drop=True)
+    print(f"demand: {len(demand)} douars ({args.confidence} confidence; {n_all - len(demand)} excluded)")
     communes = gpd.read_file(INTERIM_DIR / "osm" / "tth_communes.gpkg")
     communes["commune_code"] = communes["commune_code"].astype(str)
     prov = communes[communes["province"].astype(str) == "Chefchaouen"].copy()
@@ -277,7 +288,7 @@ def main() -> None:
 
     mat = pd.read_parquet(MATRIX)
     mat["site_id"] = mat["site_id"].astype(str)
-    mat["douar_code"] = mat["douar_code"].astype(str)
+    mat["douar_code"] = normalize_douar_code(mat["douar_code"])
     mat = mat[mat["site_id"].isin(cand["site_id"]) & mat["douar_code"].isin(demand["douar_code"])].copy()
     mat["j"] = mat["site_id"].map({s: i for i, s in enumerate(cand["site_id"])})
     mat = mat.dropna(subset=["j"])
@@ -338,6 +349,7 @@ def main() -> None:
                 plan_rows.append({
                     "plan_id": plan_id,
                     "objective": plan_name,
+                    "demand_confidence": args.confidence,
                     "budget_mad": budget,
                     "threshold_min": threshold,
                     "sites_selected": len(res.selected),
@@ -452,7 +464,9 @@ commune (5 folds): **AUC {auc:.3f} / AP {ap:.3f}**.
 of children are covered; **{children[existing > 30].sum():,.0f}** are beyond.
 
 **Scenarios.** 2/4/6 M MAD × 15/30/45 min × efficient/balanced/equity-first;
-**2 M MAD per school [ASSUMPTION]**; one school per commune. **Balanced** is
+**2 M MAD per school [ASSUMPTION]**; one school per commune; demand confidence
+**all 792 douars** (`demand_confidence = all`); `--confidence high` is a
+sensitivity. **Balanced** is
 the midpoint of the equity coverage achieved by the efficient and equity-first
 portfolios (a fixed 50% floor is non-binding for schools).
 

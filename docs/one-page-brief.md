@@ -42,11 +42,13 @@ Everything is reproducible from scripts; every result is labelled
 
 Cost assumption: **4 M MAD per health centre (capital only)**.
 
-| Plan | Sites | People newly within 60 min | Most vulnerable newly covered |
+| Plan | Sites | People newly within 60 min | Equity group newly covered |
 |---|---|---:|---:|
 | **Efficient** | Mansoura, Ouaouzgane | **8,440** | 0 |
 | **Balanced** | Mansoura, Tizgane | 6,192 | 985 |
 | **Equity-first** | Tizgane, Bni Smih | 2,397 | **1,519** |
+
+Equity group: **vulnerability ∩ EARI** — 37 douars / 12,807 people (22.43% covered at 60 min before investment). The old vulnerability quintile is a sensitivity, not the primary equity group.
 
 The efficient plan maximises total coverage. The equity-first plan gives up
 total coverage to reach the most vulnerable. **The tool makes that trade-off
@@ -82,6 +84,9 @@ children beyond 30 min.
 - The **direction** of the trade-off holds under ±15 min thresholds, ±20%
   budget and cost, and alternative demand weights.
 - The vulnerability weight (0.25–0.75) does not change the selected portfolio.
+- Using only high-confidence demand raises the 60-min baseline to 89.98% but
+  removes **135,901 people (39%)** and hides the most isolated villages. The
+  equity-first site pair is unchanged; we keep all-demand as primary.
 
 **What is not robust:** the exact site coordinates. They move with the
 threshold and with the lumpy 4 M MAD cost. Present them as **options under a
@@ -118,4 +123,4 @@ certainty.*
 ---
 
 **Evidence:** `docs/final-report.md`, `docs/r2-scenarios.md`,
-`docs/sensitivity.md`, `output/handoff/` (schema v1.0.0).
+`docs/sensitivity.md`, `output/handoff/` (schema v1.3.0).

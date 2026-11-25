@@ -125,6 +125,10 @@ def test_douar_detail_and_r1_metrics():
     assert data["properties"]["r1"] is not None
     assert data["properties"]["r1"]["m1_pred_cv"] is not None
     assert data["properties"]["r1"]["m1_interval_width"] is not None
+    assert data["properties"]["r1"]["prediction_source"] == "stage05_gis"
+    assert data["properties"]["eari"] is not None
+    assert data["properties"]["equity_intersection"] in (0, 1)
+    assert data["properties"]["service_bundle"] is not None
 
 
 def test_douar_detail_not_found():
@@ -222,6 +226,9 @@ def test_villages_alias():
     props = chef_resp.json()["features"][0]["properties"]
     assert props["time_health_winter_min"] is not None
     assert props["isolation_score_winter"] is not None
+    assert props["r1"]["prediction_source"] == "stage05_gis"
+    assert props["eari"] is not None
+    assert props["equity_intersection"] in (0, 1)
 
 
 def test_scenarios_list():
@@ -250,6 +257,7 @@ def test_scenario_detail_and_selected_sites():
     assert data["budget_mad"] == 8_000_000
     assert data["threshold_min"] == 60
     assert data["coverage_gain_pp"] > 0
+    assert data["equity_group"] == "vulnerability_intersection_eari"
     assert len(data["sites"]) == 2
     
     # Check site GeoJSON point feature
@@ -264,6 +272,54 @@ def test_scenario_detail_and_selected_sites():
 def test_scenario_not_found():
     """Non-existent plan should return 404."""
     response = client.get("/api/v1/scenarios/non_existent_plan")
+    assert response.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# School scenarios
+# ---------------------------------------------------------------------------
+
+def test_school_scenarios_list():
+    """School scenarios should return 27 plans with child/equity metrics."""
+    response = client.get("/api/v1/school-scenarios")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total_count"] == 27
+    assert len(data["plans"]) == 27
+    assert all(p["demand_confidence"] == "all" for p in data["plans"])
+    assert all(p["equity_group"] == "vulnerability_intersection_eari" for p in data["plans"])
+
+
+def test_school_scenarios_filter():
+    """Filter school plans by budget and threshold."""
+    response = client.get("/api/v1/school-scenarios?budget_mad=4000000&threshold_min=30")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total_count"] == 3
+    assert {p["objective"] for p in data["plans"]} == {"efficient", "balanced", "equity_first"}
+
+
+def test_school_scenario_detail():
+    """School detail should return the plan metrics and selected site GeoJSON."""
+    response = client.get("/api/v1/school-scenarios/balanced_4M_30min")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["plan_id"] == "balanced_4M_30min"
+    assert data["budget_mad"] == 4_000_000
+    assert data["threshold_min"] == 30
+    assert data["children_reached"] > 0
+    assert len(data["sites"]) == 2
+    site = data["sites"][0]
+    assert site["type"] == "Feature"
+    assert site["geometry"]["type"] == "Point"
+    assert len(site["geometry"]["coordinates"]) == 2
+    assert site["properties"]["cost_mad"] == 2_000_000
+    assert site["properties"]["commune_name_fr"] is not None
+
+
+def test_school_scenario_not_found():
+    """Non-existent school plan should return 404."""
+    response = client.get("/api/v1/school-scenarios/non_existent_plan")
     assert response.status_code == 404
 
 
@@ -408,4 +464,5 @@ def test_non_chefchaouen_douar_has_null_r1_fields():
     assert props.get("r1") is not None, "Non-pilot douar should have regional M1 prediction"
     assert props["r1"]["m1_pred_cv"] is not None
     assert props["r1"]["m1_interval_width"] >= 0
+    assert props["r1"]["prediction_source"] == "regional_m1_surrogate"
 

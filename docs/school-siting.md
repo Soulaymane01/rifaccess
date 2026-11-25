@@ -83,8 +83,13 @@ historical feasibility, not optimality. The coverage optimizer makes the choice.
   [ASSUMPTION]**.
 - Thresholds: 15 / **30** / 45 min winter.
 - Objectives: efficient, balanced, equity-first.
-- Equity group: top-vulnerability quintile; children-weighted.
+- Equity group: under-15 vulnerability quintile, children-weighted (school-specific; health R2 uses vulnerability ∩ EARI).
 - One school per commune.
+- **Demand confidence:** all 792 douars (`demand_confidence = all`), consistent
+  with R2. `--confidence high` is available for a sensitivity; it is not the
+  primary case because it removes the most isolated population.
+- **Equity:** under-15 vulnerability Q5. Health R2 uses vulnerability ∩ EARI;
+  a school-specific resilience index is a future step, not a silent relabel.
 - **Balanced** = midpoint of the equity coverage achieved by the efficient and
   equity-first portfolios. A fixed 50% floor is non-binding for schools: the
   efficient portfolio already covers most of the achievable vulnerable

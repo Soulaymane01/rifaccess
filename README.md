@@ -34,7 +34,6 @@
 │   ├── check_data.py       # verifies the core set
 │   └── prepare_hcp.py      # douar table + verification maps
 ├── tests/                  # smoke tests
-├── dashboard/              # planner interface (planned)
 ├── notebooks/              # exploration only
 ├── output/
 │   ├── maps/               # verification maps
@@ -106,12 +105,14 @@ make db-check       # verify table row counts
 | M1 baseline | Winter health time surrogate: spatial CV MAE **15.4 min**, R² **0.46**, calibrated 80% interval |
 | Desk validation | Confidence-aware R1: high-confidence gap **22.7 pp** vs all **29.9 pp**; top-20 unstable; low tier not decision-grade |
 | M2 candidate sites + suitability | 523 feasible sites; 65 health centres; spatial AUC **0.954** / AP **0.814** |
-| R2 scenarios | 27 plans; 8M/60 balanced: **+1.77 pp**, 6,192 people, vulnerable **+985**; 60 min is the binding threshold |
+| R2 scenarios | 27 plans; 8M/60 balanced: **+1.77 pp**, 6,192 people, equity group **+985**; 60 min is the binding threshold; all-demand primary; equity group = vulnerability ∩ EARI |
+| Isolation index | **EARI** adopted as the R1 priority/display index; old R1 score kept as reference; R2 health equity group = **vulnerability ∩ EARI** (37 douars / 12,807 people) |
 | Sensitivity | Direction robust to ±15 min, ±20% budget/cost and demand weights; exact sites are scenario-dependent |
 | School siting | Only **42.5%** of under-15 children within 30 min; 4M/30 efficient **+7.35 pp / 7,761 children** vs equity-first **+2,758 vulnerable** |
-| Handoff package | Stable CSV/JSON contract for the dashboard/API in `output/handoff/` (schema v1.1.0, health + school) |
-| Platform API | PostGIS + FastAPI, 13 endpoints, 27 health plans, regional M1; Docker stack documented in `docs/platform-handoff.md` |
+| Handoff package | Stable CSV/JSON contract for the dashboard/API in `output/handoff/` (schema v1.3.0, health + school, EARI/equity fields) |
+| Platform API | PostGIS + FastAPI, 15 endpoints, 27 health + 27 school plans, regional M1; Docker stack documented in `docs/platform-handoff.md` |
 | Final report draft | `docs/final-report.md`: findings, trade-off, limits and 10-minute pitch outline |
+| System report | `docs/system-report.md`: data flow, both ML models, decision layer, validation and improvement roadmap |
 
 The two data facts that matter most:
 
@@ -178,6 +179,6 @@ See **`docs/plan/rifaccess-plan.md`** and **`docs/visuals/rifaccess-plan.png`**.
 
 ## Status
 
-**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2 + R2:** done for Chefchaouen. **Sensitivity + handoff:** done. **School siting:** done (same tier-agnostic matrix). **Next:** school scenarios in the API/dashboard, `prediction_source` labelling for regional M1, capacity constraints (needs data), and the final report/pitch.
+**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2 + R2:** done for Chefchaouen. **Sensitivity + handoff:** done. **School siting:** done (same tier-agnostic matrix). **Next:** dashboard integration of EARI, the school scenarios and `prediction_source`; capacity constraints (needs data); final report/pitch.
 
 The research core is complete for the pilot. What remains is integration and the missing constraint layers — not more model tuning.

@@ -68,9 +68,10 @@ The optimizer is implemented in `pipelines/11_optimize.py` and
 `src/rifaccess/optimize.py`:
 
 - **MCLP**: maximise weighted population covered within a time threshold.
+- **Demand**: all 792 douars (`demand_confidence = all`); high-confidence-only is a sensitivity (`--confidence high`).
 - **Budget**: 4 / 8 / 12 M MAD (cost per health centre = 4 M MAD **[ASSUMPTION]**).
 - **Thresholds**: 60 / 90 / 120 min winter health-centre time.
-- **Equity**: the most vulnerable quintile; balanced plan requires 75% coverage,
+- **Equity**: vulnerability ∩ EARI; balanced plan requires 50% of the maximum achievable equity coverage,
   equity-first maximises it subject to a total-coverage floor.
 - **Three plans**: efficient, balanced, equity-first.
 

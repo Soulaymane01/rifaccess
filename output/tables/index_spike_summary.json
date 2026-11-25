@@ -1,0 +1,425 @@
+{
+  "pilot": "Chefchaouen",
+  "n_douars": 792,
+  "population": 349519,
+  "weights": {
+    "access_deficit": 1.0,
+    "seasonal_penalty": 0.2,
+    "capacity_gap": 0.1
+  },
+  "trip_frequency": {
+    "primary_school": 180,
+    "college": 180,
+    "health_centre": 2,
+    "hospital": 1
+  },
+  "old_recomputed_max_abs_diff": 0.005,
+  "old": {
+    "mean": 13.24,
+    "median": 4.29,
+    "p90": 40.85,
+    "flag_60_n": 39,
+    "flag_60_population": 11145
+  },
+  "eari": {
+    "mean": 20.22,
+    "median": 9.92,
+    "p90": 56.33,
+    "top20_threshold": 34.86,
+    "flag_60_n": 70,
+    "flag_60_population": 20704
+  },
+  "comparison": {
+    "spearman": 0.964,
+    "pearson": 0.988,
+    "top20_overlap": 12,
+    "top50_overlap": 48,
+    "top20pct_overlap": 156
+  },
+  "service_bundle": {
+    "0": {
+      "douars": 94,
+      "population": 34675
+    },
+    "1": {
+      "douars": 57,
+      "population": 21466
+    },
+    "2": {
+      "douars": 63,
+      "population": 28956
+    },
+    "3": {
+      "douars": 139,
+      "population": 57814
+    },
+    "4": {
+      "douars": 183,
+      "population": 78956
+    },
+    "5": {
+      "douars": 256,
+      "population": 127652
+    }
+  },
+  "seasonal": {
+    "median_gap_min": 8.1,
+    "p90_gap_min": 27.6,
+    "max_gap_min": 171.8,
+    "share_gt_30min_pct": 8.2
+  },
+  "capacity": {
+    "e2sfca_median": 0.65,
+    "e2sfca_p90": 4.88
+  },
+  "abi": {
+    "total_person_hours_per_year": 6673185,
+    "per_capita_person_hours": 19.1,
+    "school_share_pct": 98.4
+  },
+  "equity_groups": [
+    {
+      "group": "Vulnerability Q5 (current)",
+      "n": 159,
+      "population": 65133,
+      "baseline_60min_pct": 83.2,
+      "mean_old": 14.0,
+      "mean_eari": 22.4,
+      "mean_vulnerability": 0.9,
+      "population_beyond_60min": 10921
+    },
+    {
+      "group": "EARI top 20%",
+      "n": 159,
+      "population": 56479,
+      "baseline_60min_pct": 13.2,
+      "mean_old": 45.4,
+      "mean_eari": 58.8,
+      "mean_vulnerability": 0.55,
+      "population_beyond_60min": 49017
+    },
+    {
+      "group": "Vulnerability ∩ EARI",
+      "n": 37,
+      "population": 12807,
+      "baseline_60min_pct": 22.4,
+      "mean_old": 43.2,
+      "mean_eari": 59.4,
+      "mean_vulnerability": 0.91,
+      "population_beyond_60min": 9934
+    }
+  ],
+  "r2_equity_comparison": [
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "efficient",
+      "coverage_gain_pp": 2.41,
+      "people_reached": 8440,
+      "group_population": 65133,
+      "group_baseline_60min_pct": 83.2,
+      "group_newly_covered": 0,
+      "sites_selected": 2,
+      "selected_communes": "Mansoura;Ouaouzgane"
+    },
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "balanced",
+      "coverage_gain_pp": 1.77,
+      "people_reached": 6192,
+      "group_population": 65133,
+      "group_baseline_60min_pct": 83.2,
+      "group_newly_covered": 985,
+      "sites_selected": 2,
+      "selected_communes": "Mansoura;Tizgane"
+    },
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "equity_first",
+      "coverage_gain_pp": 0.69,
+      "people_reached": 2397,
+      "group_population": 65133,
+      "group_baseline_60min_pct": 83.2,
+      "group_newly_covered": 1519,
+      "sites_selected": 2,
+      "selected_communes": "Bni Smih;Tizgane"
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "efficient",
+      "coverage_gain_pp": 2.41,
+      "people_reached": 8440,
+      "group_population": 56479,
+      "group_baseline_60min_pct": 13.2,
+      "group_newly_covered": 6544,
+      "sites_selected": 2,
+      "selected_communes": "Mansoura;Ouaouzgane"
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "balanced",
+      "coverage_gain_pp": 2.41,
+      "people_reached": 8440,
+      "group_population": 56479,
+      "group_baseline_60min_pct": 13.2,
+      "group_newly_covered": 6544,
+      "sites_selected": 2,
+      "selected_communes": "Mansoura;Ouaouzgane"
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "equity_first",
+      "coverage_gain_pp": 2.41,
+      "people_reached": 8440,
+      "group_population": 56479,
+      "group_baseline_60min_pct": 13.2,
+      "group_newly_covered": 6544,
+      "sites_selected": 2,
+      "selected_communes": "Mansoura;Ouaouzgane"
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "efficient",
+      "coverage_gain_pp": 2.41,
+      "people_reached": 8440,
+      "group_population": 12807,
+      "group_baseline_60min_pct": 22.4,
+      "group_newly_covered": 0,
+      "sites_selected": 2,
+      "selected_communes": "Mansoura;Ouaouzgane"
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "balanced",
+      "coverage_gain_pp": 1.77,
+      "people_reached": 6192,
+      "group_population": 12807,
+      "group_baseline_60min_pct": 22.4,
+      "group_newly_covered": 985,
+      "sites_selected": 2,
+      "selected_communes": "Mansoura;Tizgane"
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "equity_first",
+      "coverage_gain_pp": 0.69,
+      "people_reached": 2397,
+      "group_population": 12807,
+      "group_baseline_60min_pct": 22.4,
+      "group_newly_covered": 1519,
+      "sites_selected": 2,
+      "selected_communes": "Bni Smih;Tizgane"
+    }
+  ],
+  "confidence": {
+    "high": {
+      "n": 454,
+      "mean_old": 11.4,
+      "mean_eari": 18.3,
+      "mean_access_deficit": 0.133,
+      "mean_seasonal_penalty": 0.18,
+      "mean_capacity_gap": 0.484
+    },
+    "medium": {
+      "n": 126,
+      "mean_old": 9.7,
+      "mean_eari": 15.5,
+      "mean_access_deficit": 0.119,
+      "mean_seasonal_penalty": 0.159,
+      "mean_capacity_gap": 0.401
+    },
+    "low": {
+      "n": 212,
+      "mean_old": 19.3,
+      "mean_eari": 27.2,
+      "mean_access_deficit": 0.235,
+      "mean_seasonal_penalty": 0.267,
+      "mean_capacity_gap": 0.592
+    }
+  },
+  "top_movers": [
+    {
+      "douar_code": "1510615208013",
+      "commune_fr": "Mansoura",
+      "direction": "New index ranks more isolated",
+      "old_score": 9.55,
+      "eari": 21.91,
+      "rank_change": 61
+    },
+    {
+      "douar_code": "1510323203004",
+      "commune_fr": "Tamorot",
+      "direction": "New index ranks more isolated",
+      "old_score": 11.98,
+      "eari": 23.52,
+      "rank_change": 48
+    },
+    {
+      "douar_code": "1510621203005",
+      "commune_fr": "Oued Malha",
+      "direction": "New index ranks more isolated",
+      "old_score": 11.51,
+      "eari": 22.34,
+      "rank_change": 41
+    },
+    {
+      "douar_code": "1510621203004",
+      "commune_fr": "Oued Malha",
+      "direction": "New index ranks more isolated",
+      "old_score": 11.93,
+      "eari": 22.62,
+      "rank_change": 37
+    },
+    {
+      "douar_code": "1510615204001",
+      "commune_fr": "Mansoura",
+      "direction": "New index ranks more isolated",
+      "old_score": 11.2,
+      "eari": 21.55,
+      "rank_change": 34
+    },
+    {
+      "douar_code": "1510701204001",
+      "commune_fr": "Bni Bouzra",
+      "direction": "New index ranks more isolated",
+      "old_score": 18.69,
+      "eari": 33.64,
+      "rank_change": 34
+    },
+    {
+      "douar_code": "1510313207001",
+      "commune_fr": "Iounane",
+      "direction": "New index ranks more isolated",
+      "old_score": 10.46,
+      "eari": 20.5,
+      "rank_change": 33
+    },
+    {
+      "douar_code": "1510313206006",
+      "commune_fr": "Iounane",
+      "direction": "New index ranks more isolated",
+      "old_score": 10.3,
+      "eari": 20.09,
+      "rank_change": 30
+    },
+    {
+      "douar_code": "1510709205001",
+      "commune_fr": "Talambote",
+      "direction": "New index ranks less isolated",
+      "old_score": 33.95,
+      "eari": 33.97,
+      "rank_change": -59
+    },
+    {
+      "douar_code": "1510509205001",
+      "commune_fr": "Derdara",
+      "direction": "New index ranks less isolated",
+      "old_score": 16.37,
+      "eari": 21.53,
+      "rank_change": -49
+    },
+    {
+      "douar_code": "1510509206002",
+      "commune_fr": "Derdara",
+      "direction": "New index ranks less isolated",
+      "old_score": 16.49,
+      "eari": 21.86,
+      "rank_change": -46
+    },
+    {
+      "douar_code": "1510509207004",
+      "commune_fr": "Derdara",
+      "direction": "New index ranks less isolated",
+      "old_score": 16.03,
+      "eari": 21.16,
+      "rank_change": -46
+    },
+    {
+      "douar_code": "1510909206001",
+      "commune_fr": "Bni Rzine",
+      "direction": "New index ranks less isolated",
+      "old_score": 16.06,
+      "eari": 21.41,
+      "rank_change": -43
+    },
+    {
+      "douar_code": "1510509206007",
+      "commune_fr": "Derdara",
+      "direction": "New index ranks less isolated",
+      "old_score": 15.86,
+      "eari": 21.17,
+      "rank_change": -40
+    },
+    {
+      "douar_code": "1510507202001",
+      "commune_fr": "Bni Salah",
+      "direction": "New index ranks less isolated",
+      "old_score": 14.94,
+      "eari": 20.46,
+      "rank_change": -34
+    },
+    {
+      "douar_code": "1510701202012",
+      "commune_fr": "Bni Bouzra",
+      "direction": "New index ranks less isolated",
+      "old_score": 71.93,
+      "eari": 71.93,
+      "rank_change": -28
+    }
+  ],
+  "top20_changes": [
+    {
+      "douar_code": "1510713202001",
+      "commune_fr": "Tizgane",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 22.3,
+      "eari": 34.99,
+      "seasonal_gap_min": 17.26,
+      "service_bundle": 1
+    },
+    {
+      "douar_code": "1511105205010",
+      "commune_fr": "Bni Selmane",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 23.18,
+      "eari": 36.31,
+      "seasonal_gap_min": 27.65,
+      "service_bundle": 0
+    },
+    {
+      "douar_code": "1510605205002",
+      "commune_fr": "Bni Ahmed Cherqia",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 22.79,
+      "eari": 35.61,
+      "seasonal_gap_min": 15.88,
+      "service_bundle": 2
+    },
+    {
+      "douar_code": "1510323202005",
+      "commune_fr": "Tamorot",
+      "direction": "Left the EARI top 20%",
+      "old_score": 23.69,
+      "eari": 34.79,
+      "seasonal_gap_min": 14.0,
+      "service_bundle": 2
+    },
+    {
+      "douar_code": "1510515203002",
+      "commune_fr": "Tanaqoub",
+      "direction": "Left the EARI top 20%",
+      "old_score": 24.23,
+      "eari": 30.66,
+      "seasonal_gap_min": 19.96,
+      "service_bundle": 1
+    },
+    {
+      "douar_code": "1510709205001",
+      "commune_fr": "Talambote",
+      "direction": "Left the EARI top 20%",
+      "old_score": 33.95,
+      "eari": 33.97,
+      "seasonal_gap_min": 0.05,
+      "service_bundle": 2
+    }
+  ]
+}

@@ -32,6 +32,13 @@ class DouarR1Metrics(BaseModel):
     m1_interval_width: Optional[float] = Field(
         None, description="Calibrated uncertainty interval width: q90 - q10"
     )
+    prediction_source: Optional[str] = Field(
+        None,
+        description=(
+            "Source of the access value: 'stage05_gis' (Chefchaouen pilot), "
+            "'regional_m1_surrogate' (outside pilot, screening only), or 'm1_cv'."
+        ),
+    )
 
 
 class DouarProperties(BaseModel):
@@ -67,6 +74,18 @@ class DouarProperties(BaseModel):
     rai_time_winter: Optional[int] = None
     reasons_winter: Optional[str] = Field(None, description="Diagnostic reasons for isolation")
     isolation_rank: Optional[int] = None
+    eari: Optional[float] = Field(None, description="Effective Access & Resilience Index (0–100)")
+    eari_rank: Optional[int] = Field(None, description="EARI rank, 1 = most isolated")
+    eari_top20: Optional[int] = Field(None, description="1 if in the EARI top 20%")
+    equity_intersection: Optional[int] = Field(
+        None, description="1 if high vulnerability AND high EARI (R2 equity group)"
+    )
+    service_bundle: Optional[int] = Field(None, description="Essential services within thresholds (0–5)")
+    access_deficit: Optional[float] = None
+    seasonal_penalty: Optional[float] = None
+    capacity_gap: Optional[float] = None
+    abi_total: Optional[float] = Field(None, description="Access Burden, person-hours/year")
+    abi_per_capita: Optional[float] = None
     r1: Optional[DouarR1Metrics] = None
 
 

@@ -1,5 +1,5 @@
 /* RifAccess — page 1 : carte d'enclavement.
- * Reads the handoff contract (schema 1.0.0): r1_villages.csv, r1_communes.csv, manifest.json.
+ * Reads the handoff contract (schema 1.3.0): r1_villages.csv, r1_communes.csv, manifest.json.
  * No build step: plain JS + MapLibre GL from a CDN.
  */
 (() => {
@@ -101,6 +101,11 @@
       isolation_score_winter: p.isolation_score_winter, isolated_flag_winter: p.isolated_flag_winter,
       rai_classic: p.rai_classic, rai_time_winter: p.rai_time_winter, reasons_winter: p.reasons_winter || "",
       isolation_rank: p.isolation_rank,
+      eari: p.eari, eari_rank: p.eari_rank, eari_top20: p.eari_top20,
+      equity_intersection: p.equity_intersection,
+      service_bundle: p.service_bundle, access_deficit: p.access_deficit,
+      seasonal_penalty: p.seasonal_penalty, capacity_gap: p.capacity_gap,
+      abi_total: p.abi_total, abi_per_capita: p.abi_per_capita,
       m1_pred_winter_min: r1.m1_pred_cv, m1_p10_winter_min: r1.m1_q10_cv, m1_q90_winter_min: r1.m1_q90_cv,
     };
   }

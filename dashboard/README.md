@@ -4,6 +4,7 @@ Interactive dashboard that turns the R1 diagnosis and the R2 investment scenario
 planner can use: where people are isolated, why, and where to invest.
 
 **Pilot:** Chefchaouen province — 792 douars, 27 rural communes, 349,519 people.
+**Contract:** handoff schema 1.3.0 (EARI, service bundle, equity fields).
 **Owner:** Rim (product / frontend).
 
 > The dashboard must work without its author. Everything it shows comes from versioned files or
@@ -57,7 +58,7 @@ Open <http://localhost:5173/dashboard/>.
 | `output/handoff/r1_communes.csv` | Commune cards, priority rank, coverage |
 | `output/handoff/r2_plans.csv`, `r2_sites.csv` | Health-centre scenarios |
 | `output/handoff/school_plans.csv`, `school_sites.csv` | Primary-school scenarios |
-| `output/handoff/manifest.json` | Schema version (1.x expected), headline numbers |
+| `output/handoff/manifest.json` | Schema version (1.x expected), headline numbers, EARI/equity metadata |
 | `output/tables/desk_*.csv`, `m1_cv_metrics.csv`, `m1_feature_importance.csv`, `feature_dictionary.csv` | Method & limits page |
 
 ### Derived assets in `dashboard/data/`
@@ -87,7 +88,7 @@ falls back to the files above otherwise. A badge in the sidebar shows the active
 - Detection: `GET http://localhost:8000/api/v1/health` (1.5 s timeout). Set in `config.js > api`.
 - `GET /douars?limit=3500` — pilot douars plus 2,225 douars from the other TTH provinces. Outside the pilot, only the regional M1 surrogate exists; it is labelled as model-predicted with its 80% interval ("Region TTH" scope switch).
 - `GET /communes`, `/facilities`, `/methodology` (weights, thresholds, licence attributions).
-- `GET /scenarios`, `/scenarios/{plan_id}` — health plans. School plans are read from the handoff (not loaded in PostGIS yet).
+- `GET /scenarios`, `/scenarios/{plan_id}` — health plans. School plans are read from the handoff in this version; the API also exposes `/school-scenarios` now, and wiring the dashboard to it is a follow-up.
 - `POST /scenarios/solve` — "Live solve" form in the scenarios screen. HTTP 503 (missing Stage 05b matrix) is reported to the user and the precomputed plans stay on screen.
 - IDs are handled as strings (D-002), coordinates are EPSG:4326 (D-005).
 
@@ -101,6 +102,7 @@ falls back to the files above otherwise. A badge in the sidebar shows the active
 | `api` | API base URL, timeout, on/off |
 | `thresholdMin` | Policy threshold (60 min) |
 | `levels` | Display levels (very isolated / isolated / to watch / accessible) — **product choice, to validate** |
+| `indicators` | Map indicators, including the new **EARI** priority index; the old score remains as reference |
 | `indicators` | Map indicators, fields per season, colour stops |
 | `scenarios`, `objectives` | Budgets, thresholds and field names for health and school plans |
 | `method` | Isolation weights and thresholds (copied from `config/parameters.yml`, overridden by `/methodology` when the API is up) |
@@ -128,6 +130,14 @@ dashboard/
 - Some douars lack summer / severe-winter values for health, school or college (version differences in the working files).
 - The map needs internet access; prepare screenshots or a recording as an offline fallback for demos.
 - R3 (mobile convoy) is not implemented — optional, outside the critical path.
+
+## EARI
+
+The handoff contract 1.3.0 adds the **Effective Access & Resilience Index**
+(`eari`, rank, top-20%, equity-intersection, service bundle, ABI). The map
+indicator selector exposes EARI; the old R1 score remains as the reference.
+A follow-up can make EARI the default across the priority table and village
+card.
 
 ## Open questions
 

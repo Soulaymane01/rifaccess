@@ -47,3 +47,31 @@ def test_mclp_one_site_per_commune():
     selected_groups = [groups[j] for j in res.selected]
     assert len(selected_groups) == 2
     assert len(set(selected_groups)) == 2
+
+
+def test_mclp_equity_first_lexicographic():
+    # Site 0 covers one equity point; sites 1/2 cover more total weight but no
+    # equity. Equity-first must choose site 0, not the total-coverage winner.
+    weights = [10, 100, 100]
+    coverage = [[0], [1], [2]]
+    res = solve_mclp(
+        weights, coverage, costs=[1, 1, 1], budget=1, max_sites=1,
+        equity_indices=[0], equity_first=True,
+    )
+    assert res.selected == [0]
+    assert res.equity_weight == 10
+    assert res.coverage_weight == 10
+
+
+def test_mclp_large_weights_no_int64_overflow():
+    # The old composite objective would compute ~1e10 * 1e10 = 1e20 here.
+    n = 2_000
+    weights = [5_000_000.0] * n
+    coverage = [[0] for _ in range(n)]
+    res = solve_mclp(
+        weights, coverage, costs=[1.0], budget=1.0, max_sites=1,
+        equity_indices=list(range(n)), equity_first=True, time_limit_s=5.0,
+    )
+    assert res.status in {"OPTIMAL", "FEASIBLE"}
+    assert res.selected == [0]
+    assert res.coverage_weight == 10_000_000_000.0

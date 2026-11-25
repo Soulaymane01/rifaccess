@@ -23,9 +23,9 @@
 | M2 site suitability | **Done** | 523 sites; spatial AUC 0.954 / AP 0.814; `../m2-siting.md` |
 | R2 optimizer | **Done** | 27 plans; `../r2-scenarios.md` |
 | School siting | **Done** | 42.5% of children within 30 min; 4M/30 trade-off; `../school-siting.md` |
-| API / PostGIS | **Data contract done** | `output/handoff/` schema v1.0.0; Taha to load |
-| Dashboard | **Blocked on integration** | Rim; data contract ready |
-| Tests | **14 passed** | smoke + optimizer + handoff contract |
+| API / PostGIS | **Health + school endpoints done** | schema v1.3.0; EARI/equity fields; `/school-scenarios`; `prediction_source`; reload required |
+| Dashboard | **In progress** | Rim; school endpoints and `prediction_source` are ready |
+| Tests | **22 passed** (36 API/PostGIS integration tests skip without a DB) | smoke + optimizer + code normalization + handoff + school API + index |
 | Field validation | **Impossible** | replaced by desk validation |
 
 **Known blockers / caveats**
@@ -99,7 +99,7 @@
 - Spatial CV; output suitability score + reasons.
 - Caveat: existing placement is historical, not optimal; M2 is a feasibility prior.
 
-**C3. Constrained optimizer — done 2026-11-24.** 27 scenarios; see `../r2-scenarios.md`.
+**C3. Constrained optimizer — done 2026-11-24.** 27 scenarios; primary siting uses all 792 douars, high-confidence-only is a sensitivity (`--confidence high`); see `../r2-scenarios.md` and `../sensitivity.md`.
 - MCLP first (maximise covered population within 60/90 min), then p-median.
 - Constraints: budget, maximum travel time, bottom-quintile equity, existing facilities fixed.
 - Three plans: efficient, balanced, equity-first.
