@@ -109,7 +109,7 @@ make db-check       # verify table row counts
 | Sensitivity | Direction robust to ±15 min, ±20% budget/cost and demand weights; exact sites are scenario-dependent |
 | School siting | Only **42.5%** of under-15 children within 30 min; 4M/30 efficient **+7.35 pp / 7,761 children** vs equity-first **+2,758 vulnerable** |
 | Handoff package | Stable CSV/JSON contract for the dashboard/API in `output/handoff/` (schema v1.2.0, health + school) |
-| Platform API | PostGIS + FastAPI, 13 endpoints, 27 health plans, regional M1; Docker stack documented in `docs/platform-handoff.md` |
+| Platform API | PostGIS + FastAPI, 15 endpoints, 27 health + 27 school plans, regional M1; Docker stack documented in `docs/platform-handoff.md` |
 | Final report draft | `docs/final-report.md`: findings, trade-off, limits and 10-minute pitch outline |
 | System report | `docs/system-report.md`: data flow, both ML models, decision layer, validation and improvement roadmap |
 
@@ -178,6 +178,6 @@ See **`docs/plan/rifaccess-plan.md`** and **`docs/visuals/rifaccess-plan.png`**.
 
 ## Status
 
-**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2 + R2:** done for Chefchaouen. **Sensitivity + handoff:** done. **School siting:** done (same tier-agnostic matrix). **Next:** school scenarios in the API/dashboard, `prediction_source` labelling for regional M1, capacity constraints (needs data), and the final report/pitch.
+**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2 + R2:** done for Chefchaouen. **Sensitivity + handoff:** done. **School siting:** done (same tier-agnostic matrix). **Next:** dashboard integration of the school scenarios and `prediction_source`, the differentiated isolation index, capacity constraints (needs data), and the final report/pitch.
 
 The research core is complete for the pilot. What remains is integration and the missing constraint layers — not more model tuning.

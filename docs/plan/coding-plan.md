@@ -23,9 +23,9 @@
 | M2 site suitability | **Done** | 523 sites; spatial AUC 0.954 / AP 0.814; `../m2-siting.md` |
 | R2 optimizer | **Done** | 27 plans; `../r2-scenarios.md` |
 | School siting | **Done** | 42.5% of children within 30 min; 4M/30 trade-off; `../school-siting.md` |
-| API / PostGIS | **Data contract done** | `output/handoff/` schema v1.2.0; Taha to reload |
-| Dashboard | **Blocked on integration** | Rim; data contract ready |
-| Tests | **18 passed** (31 API/PostGIS integration tests skip without a DB) | smoke + optimizer + code normalization + handoff contract |
+| API / PostGIS | **Health + school endpoints done** | schema v1.2.0; `/school-scenarios`; `prediction_source`; reload required |
+| Dashboard | **In progress** | Rim; school endpoints and `prediction_source` are ready |
+| Tests | **20 passed** (36 API/PostGIS integration tests skip without a DB) | smoke + optimizer + code normalization + handoff + school API unit |
 | Field validation | **Impossible** | replaced by desk validation |
 
 **Known blockers / caveats**
