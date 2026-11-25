@@ -1,6 +1,6 @@
 # Isolation index spike — old R1 score vs EARI
 
-**Status:** spike complete 2026-11-25; EARI is **not** in production R1 yet.
+**Status:** spike complete 2026-11-25; **adopted** for R1 display and R2 health equity (D-026).
 **Pilot:** Chefchaouen, 792 douars, 349,519 people.
 **Visual report:** `../datathon-docs/index-comparison-report.html`.
 
@@ -119,11 +119,11 @@ ABI is illustrative, not observed travel behaviour.
 
 | Group | Douars | Population | 60-min baseline | Mean old | Mean EARI |
 |---|---:|---:|---:|---:|---:|
-| Vulnerability Q5 (current) | 159 | 65,133 | **83.2%** | 14.0 | 22.4 |
+| Vulnerability Q5 (old) | 159 | 65,133 | **83.2%** | 14.0 | 22.4 |
 | EARI top 20% | 159 | 56,479 | **13.2%** | 45.4 | 58.8 |
 | Vulnerability ∩ EARI | **37** | **12,807** | **22.4%** | 43.2 | 59.4 |
 
-The current equity group is mostly already covered. EARI top 20% is the
+The old equity group is mostly already covered. EARI top 20% is the
 opposite; the intersection is the sharpest double-disadvantaged group.
 
 ### R2 at 8M / 60 min
@@ -141,9 +141,9 @@ opposite; the intersection is the sharpest double-disadvantaged group.
 - The plan itself does not change at 8M/60; the **equity claim** becomes much
   sharper.
 
-**Recommendation:** use **vulnerability ∩ EARI** as the R2 equity group. Use
-EARI top 20% as a place-based isolation ranking, not as the sole equity
-constraint.
+**Adopted:** EARI is the R1 priority/display index; the old score remains the
+reference. The R2 health equity group is **vulnerability ∩ EARI**. EARI top 20%
+is a place-based ranking, not the sole equity constraint.
 
 ---
 
@@ -154,8 +154,8 @@ constraint.
 - Seasonal penalty uses health only; other services may differ.
 - ABI uses frequency assumptions; it is an illustration, not a measurement.
 - Any composite has weight choices; EARI is shown with its components.
-- EARI is a spike; R1 production still uses the old score until the team adopts
-  the change.
+- EARI is adopted as the R1 display/priority index; the old score remains the
+  reference. The spike is the evaluation evidence, not the production code path.
 
 ---
 
@@ -163,7 +163,8 @@ constraint.
 
 | File | Content |
 |---|---|
-| `pipelines/15_index_spike.py` | EARI + comparison + R2 equity test |
+| `src/rifaccess/index.py` | Production EARI + Access Burden implementation |
+| `pipelines/15_index_spike.py` | EARI comparison + equity/R2 evaluation |
 | `scripts/make_index_report.py` | Visual HTML report generator |
 | `output/tables/index_spike_douars.csv` | 792 douars with all components |
 | `output/tables/index_spike_summary.json` | Key statistics |

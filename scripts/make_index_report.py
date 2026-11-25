@@ -245,7 +245,7 @@ def equity_chart(equity: pd.DataFrame) -> Path:
                 va="center", fontsize=9, color=NAVY)
     ax.set_xlim(0, 110)
     ax.set_xlabel("Baseline 60-min coverage (%)")
-    ax.set_title("The current equity group is mostly already covered",
+    ax.set_title("The old equity group is mostly already covered",
                  fontsize=12, weight="bold", loc="left")
     fig.tight_layout()
     return save(fig, "equity.png")
@@ -269,9 +269,9 @@ def r2_chart(r2: pd.DataFrame) -> Path:
             ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 80,
                     f"{int(val):,}", ha="center", fontsize=8.5, color=NAVY)
     ax.set_xticks(x)
-    ax.set_xticklabels(["Q5 (current)", "EARI top 20%", "Q5 ∩ EARI"], fontsize=9)
+    ax.set_xticklabels(["Q5 (old)", "EARI top 20%", "Q5 ∩ EARI"], fontsize=9)
     ax.set_ylabel("Group members newly covered")
-    ax.set_title("8M / 60 min: the current group keeps the trade-off; EARI alone removes it",
+    ax.set_title("8M / 60 min: the old Q5 keeps the trade-off; EARI alone removes it",
                  fontsize=12, weight="bold", loc="left")
     ax.legend(frameon=True)
     fig.tight_layout()
@@ -358,6 +358,8 @@ def main() -> None:
     at_most_two = sum(bundle[str(i)]["douars"] for i in range(3))
     at_most_two_pop = sum(bundle[str(i)]["population"] for i in range(3))
 
+    equity = equity.copy()
+    equity["group"] = equity["group"].str.replace("(current)", "(old)", regex=False)
     equity_table = html_table(
         equity,
         [
@@ -383,6 +385,8 @@ def main() -> None:
             ("service_bundle", "Bundle"),
         ],
     )
+    r2 = r2.copy()
+    r2["equity_group"] = r2["equity_group"].str.replace("(current)", "(old)", regex=False)
     r2_table = html_table(
         r2,
         [
@@ -403,7 +407,7 @@ def main() -> None:
       what changes, what does not, and what it means for the R2 decision layer.</p>
       <div class="hero-meta">
         <span>792 douars</span><span>27 communes</span><span>349,519 people</span>
-        <span class="badge">desk-validated</span>
+        <span class="badge">desk-validated</span><span class="badge">adopted 2026-11-25</span>
       </div>
       <div class="kpis">
         <div class="kpi"><span class="kpi-value">{comp['spearman']:.3f}</span><span class="kpi-label">Spearman old vs EARI</span></div>
@@ -538,11 +542,11 @@ def main() -> None:
 
       <section>
         <h2>6. The equity question — the most important result</h2>
-        <p>The current R2 equity group is the top <b>vulnerability</b> quintile. The diagnostic
-        shows that this group is mostly already covered: <b>{q5['baseline_60min_pct']:.1f}%</b>
-        are within 60 min. EARI top 20% is the opposite: only <b>{eari20['baseline_60min_pct']:.1f}%</b>
-        are covered. The intersection is the sharpest need group: <b>{inter['n']} douars</b>,
-        <b>{inter['population']:,} people</b>, <b>{inter['baseline_60min_pct']:.1f}%</b> covered.</p>
+        <p>The old R2 equity group was the top <b>vulnerability</b> quintile; it was mostly
+        already covered: <b>{q5['baseline_60min_pct']:.1f}%</b> within 60 min. EARI top 20% is the
+        opposite: only <b>{eari20['baseline_60min_pct']:.1f}%</b> covered. The adopted group is the
+        intersection: <b>{inter['n']} douars</b>, <b>{inter['population']:,} people</b>,
+        <b>{inter['baseline_60min_pct']:.1f}%</b> covered.</p>
         <div class="grid2">
           {img_tag(charts['equity'], 'Equity group baseline coverage', 'The current vulnerability group is mostly covered; the access-based groups are not.')}
           {img_tag(maps['equity'], 'Equity group map', f'Both = high vulnerability AND high EARI ({inter["n"]} douars); EARI only; vulnerability only.')}
@@ -552,7 +556,7 @@ def main() -> None:
         {img_tag(charts['r2'], 'R2 equity comparison', 'Group members newly covered by each plan. EARI alone removes the trade-off; the intersection preserves it with a much sharper group.')}
         {r2_table}
         <div class="callout">
-          <div class="callout-title">Recommendation</div>
+          <div class="callout-title">Adopted</div>
           <p>Use <b>vulnerability ∩ EARI</b> as the equity group for R2. It preserves the
           efficiency–equity trade-off but focuses it on a small, genuinely double-disadvantaged
           group. EARI top 20% alone is a good <b>place-based isolation</b> ranking, but a poor
@@ -585,8 +589,8 @@ def main() -> None:
         <div class="scorecard">
           <div><span>Old index</span><b>Strong baseline</b><small>time + vulnerability; stable, interpretable</small></div>
           <div><span>EARI</span><b>Better prioritisation</b><small>season + capacity + need amplifier; same geography</small></div>
-          <div><span>Equity</span><b>Use the intersection</b><small>vulnerability ∩ EARI; {inter['n']} douars, {inter['population']:,} people</small></div>
-          <div><span>Next</span><b>Decide, then implement</b><small>adopt EARI for R1 display; keep the old score as a reference</small></div>
+          <div><span>Equity</span><b>Adopted: intersection</b><small>vulnerability ∩ EARI; {inter['n']} douars, {inter['population']:,} people</small></div>
+          <div><span>Next</span><b>Adopted; dashboard next</b><small>EARI is in the R1 handoff; the R2 equity group is vulnerability ∩ EARI</small></div>
         </div>
       </section>
 
@@ -616,7 +620,8 @@ def main() -> None:
         </div>
         <p class="muted">Generated from <code>pipelines/15_index_spike.py</code>. Full tables:
         <code>output/tables/index_spike_*.csv</code>. Maps: <code>output/maps/index_*.png</code>.
-        The report is a planning artifact; it does not change the production R1 score yet.</p>
+        EARI is now in the R1 handoff and the R2 equity group; this report is the
+        evaluation evidence behind that decision.</p>
       </section>
     </main>
     <footer>RifAccess · Chefchaouen pilot · desk-validated · schema and code in the Datathon repository</footer>

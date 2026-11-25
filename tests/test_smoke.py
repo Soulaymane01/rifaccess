@@ -53,6 +53,7 @@ def test_r2_artifacts_exist():
     df = pd.read_csv(plans)
     assert len(df) == 27
     assert (df["demand_confidence"] == "all").all()
+    assert (df["equity_group"] == "vulnerability_intersection_eari").all()
 
 
 def test_sensitivity_artifacts_exist():
@@ -76,14 +77,15 @@ def test_handoff_contract():
 
     handoff = OUTPUT_DIR / "handoff"
     manifest = json.loads((handoff / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["schema_version"] == "1.2.0"
+    assert manifest["schema_version"] == "1.3.0"
     assert manifest["province"] == "Chefchaouen"
 
     villages = pd.read_csv(handoff / "r1_villages.csv", dtype={"douar_code": str})
     assert len(villages) == 792
     assert villages["douar_code"].is_unique
     required = {"douar_code", "geolocation_confidence", "time_health_winter_min",
-                "isolation_score_winter", "m1_pred_winter_min"}
+                "isolation_score_winter", "m1_pred_winter_min", "eari",
+                "equity_intersection", "service_bundle"}
     assert required <= set(villages.columns)
     assert villages["m1_pred_winter_min"].notna().all()
 
@@ -93,6 +95,7 @@ def test_handoff_contract():
     sites = pd.read_csv(handoff / "r2_sites.csv")
     assert len(plans) == 27
     assert set(sites["plan_id"]).issubset(set(plans["plan_id"]))
+    assert (plans["equity_group"] == "vulnerability_intersection_eari").all()
 
     school_plans = pd.read_csv(handoff / "school_plans.csv")
     school_sites = pd.read_csv(handoff / "school_sites.csv")

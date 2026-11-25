@@ -23,9 +23,9 @@
 | M2 site suitability | **Done** | 523 sites; spatial AUC 0.954 / AP 0.814; `../m2-siting.md` |
 | R2 optimizer | **Done** | 27 plans; `../r2-scenarios.md` |
 | School siting | **Done** | 42.5% of children within 30 min; 4M/30 trade-off; `../school-siting.md` |
-| API / PostGIS | **Health + school endpoints done** | schema v1.2.0; `/school-scenarios`; `prediction_source`; reload required |
+| API / PostGIS | **Health + school endpoints done** | schema v1.3.0; EARI/equity fields; `/school-scenarios`; `prediction_source`; reload required |
 | Dashboard | **In progress** | Rim; school endpoints and `prediction_source` are ready |
-| Tests | **20 passed** (36 API/PostGIS integration tests skip without a DB) | smoke + optimizer + code normalization + handoff + school API unit |
+| Tests | **22 passed** (36 API/PostGIS integration tests skip without a DB) | smoke + optimizer + code normalization + handoff + school API + index |
 | Field validation | **Impossible** | replaced by desk validation |
 
 **Known blockers / caveats**

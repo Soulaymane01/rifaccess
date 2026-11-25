@@ -42,11 +42,13 @@ Everything is reproducible from scripts; every result is labelled
 
 Cost assumption: **4 M MAD per health centre (capital only)**.
 
-| Plan | Sites | People newly within 60 min | Most vulnerable newly covered |
+| Plan | Sites | People newly within 60 min | Equity group newly covered |
 |---|---|---:|---:|
 | **Efficient** | Mansoura, Ouaouzgane | **8,440** | 0 |
 | **Balanced** | Mansoura, Tizgane | 6,192 | 985 |
 | **Equity-first** | Tizgane, Bni Smih | 2,397 | **1,519** |
+
+Equity group: **vulnerability ∩ EARI** — 37 douars / 12,807 people (22.43% covered at 60 min before investment). The old vulnerability quintile is a sensitivity, not the primary equity group.
 
 The efficient plan maximises total coverage. The equity-first plan gives up
 total coverage to reach the most vulnerable. **The tool makes that trade-off
@@ -121,4 +123,4 @@ certainty.*
 ---
 
 **Evidence:** `docs/final-report.md`, `docs/r2-scenarios.md`,
-`docs/sensitivity.md`, `output/handoff/` (schema v1.2.0).
+`docs/sensitivity.md`, `output/handoff/` (schema v1.3.0).

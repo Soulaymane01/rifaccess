@@ -16,7 +16,7 @@ app = FastAPI(
         "Territorial access diagnosis, rural isolation metrics, and infrastructure "
         "decision support API for the Tanger-Tétouan-Al Hoceima region (Morocco)."
     ),
-    version="0.2.0",
+    version="0.3.0",
     docs_url="/docs",
     redoc_url="/redoc",
 )

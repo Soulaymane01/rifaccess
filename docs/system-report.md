@@ -79,7 +79,7 @@ flowchart TD
     H --> I
     E --> I
     I --> J[27 scenarios<br/>plans, sites, trade-offs]
-    J --> K[Handoff schema 1.2.0<br/>CSV / JSON]
+    J --> K[Handoff schema 1.3.0<br/>CSV / JSON]
     K --> L[PostGIS + FastAPI<br/>dashboard]
 ```
 
@@ -296,6 +296,12 @@ I(i)   = 100 * ( Σ_s w(s) * d(i,s) ) * (1 + β*v(i)) / (1 + β)
 - **Flag and reasons:** isolated if the score reaches 60 or health time exceeds
   60 min; reason codes explain which service and by how much.
 
+A second index, **EARI**, is now the R1 priority/display index. It keeps the old
+access deficit as the base, adds seasonal and capacity penalties, and lets
+vulnerability amplify the result. The old score remains the reference; EARI adds
+seasonality/capacity without overturning the geography (Spearman 0.964).
+Details: `index-spike.md`.
+
 ### 6.2 Results
 
 | Population | Classic RAI | Time RAI summer | Time RAI winter | Winter gap |
@@ -333,10 +339,9 @@ Coverage at 60 min by vulnerability quintile:
 | Q5 highest | 65,133 | 83.2% | 16.8% |
 
 **Vulnerability is not the same as isolation.** Q3 has the worst access, not the
-highest-vulnerability quintile. The optimizer currently uses the top
-vulnerability quintile as its equity group. This is a defensible policy choice,
-but it is not the same as targeting the worst-access population. Section 11
-recommends a composite need definition.
+highest-vulnerability quintile. The old optimizer used the top vulnerability
+quintile; the adopted EARI version uses **vulnerability ∩ EARI** (37 douars /
+12,807 people), which is much more access-deprived (22.4% baseline coverage).
 
 ### 6.5 Rank stability
 
@@ -418,7 +423,7 @@ This is an extension, not a separate network. It is documented in
 | Existing access | Stage 05 | baseline coverage |
 | Costs / budget | `config/parameters.yml` | scenario inputs |
 | Threshold | policy | 60/90/120 min |
-| Equity rule | policy | top-vulnerability quintile |
+| Equity rule | policy | vulnerability ∩ EARI (37 douars / 12,807 people) |
 | One site per commune | policy | avoids duplicate facilities |
 
 ### 8.2 Formulation
@@ -478,14 +483,14 @@ At 60 min:
 
 At 8 M MAD:
 
-| Plan | Sites | Coverage gain | People reached | MAD/person | Vulnerable newly covered | Vulnerable coverage |
+| Plan | Sites | Coverage gain | People reached | MAD/person | Equity-group newly covered | Equity-group coverage |
 |---|---|---|---:|---:|---:|---:|
-| Efficient | Mansoura, Ouaouzgane | **+2.41 pp** | **8,440** | 948 | 0 | 83.23% |
-| Balanced | Mansoura, Tizgane | +1.77 pp | 6,192 | 1,292 | 985 | 84.75% |
-| Equity-first | Tizgane, Bni Smih | +0.69 pp | 2,397 | 3,338 | **1,519** | **85.56%** |
+| Efficient | Mansoura, Ouaouzgane | **+2.41 pp** | **8,440** | 948 | 0 | 22.43% |
+| Balanced | Mansoura, Tizgane | +1.77 pp | 6,192 | 1,292 | 985 | 30.12% |
+| Equity-first | Tizgane, Bni Smih | +0.69 pp | 2,397 | 3,338 | **1,519** | **34.29%** |
 
 The cheapest coverage is not the fairest coverage. The balanced plan gives up
-0.64 pp of total coverage to cover 985 more vulnerable people; equity-first
+0.64 pp of total coverage to cover 985 more equity-group people; equity-first
 gives up 1.72 pp to cover 1,519.
 
 ### 8.5 The ceiling
@@ -564,7 +569,7 @@ selected sites.
 ## 10. Handoff and product interface
 
 The decision layer exports a stable contract in `output/handoff/` (schema
-**1.2.0**):
+**1.3.0**):
 
 | File | Rows | Content |
 |---|---:|---|
@@ -591,7 +596,7 @@ dashboard is the planner-facing layer; it must show confidence, M1 intervals,
 |---|---|---|---|---|
 | **P0** | Capacity-aware siting | A facility with 2 staff cannot cover an unlimited population | M | Ministry capacity data or proxies |
 | **P0** | Land, flood, protected-area mask | A mathematically optimal site may be unbuildable | S–M | Geo layers |
-| **P0** | Better equity definition | Top-vulnerability ≠ worst-access (Q3 is worst) | S | existing data |
+| **P0** | Better equity definition — **done** | Adopted vulnerability ∩ EARI; 37 douars / 12,807 people | S | existing data |
 | **P0** | Remote expert / directorate review | Desk validation is not enough for a capital plan | S | 3–5 calls |
 | **P1** | Uncertainty-aware / robust optimization | Geolocation and travel times are uncertain | M–L | existing intervals |
 | **P1** | Improve low-confidence geolocation | 85,688 people sit on centroid fallbacks | M–L | imagery / local points |
@@ -617,13 +622,15 @@ E2SFCA supply proxies already provide a starting point.
 
 ### 11.3 A better equity definition
 
-The current equity group is the top vulnerability quintile. The diagnostic shows
-that **Q3 has the worst 60-min coverage (66.1%)**, while Q5 — the current equity
-group — has 83.2%. A better definition is one of:
+The old equity group was the top vulnerability quintile; it was mostly already
+covered (83.2%). The adopted group is **vulnerability ∩ EARI** (37 douars /
+12,807 people, 22.4% baseline). It preserves the R2 trade-off while targeting a
+double-disadvantaged group.
 
-- **Access-priority group:** douars beyond the threshold *and* in the top
-  vulnerability quintile.
-- **Composite need index:** standardized access deficit + vulnerability +
+Further options:
+
+- **Access-priority group:** high vulnerability + high EARI (adopted).
+- **Composite need index:** standardised access deficit + vulnerability +
   population, with explicit weights.
 - **Multiple equity metrics:** bottom-quintile coverage, gap between best and
   worst quintile, and Gini of coverage.
@@ -676,7 +683,7 @@ Even a partial upgrade of the low tier would improve both R1 and siting.
 ### 11.8 Product and validation
 
 - Expose the school endpoints and `prediction_source` in the dashboard (API done).
-- Decide whether to adopt EARI in production R1; the spike recommends the vulnerability ∩ EARI equity group (see `index-spike.md`).
+- EARI is now the R1 priority/display index; R2 uses vulnerability ∩ EARI (see `index-spike.md`).
 - Show M1 intervals, confidence, and “why this site” reasons in the dashboard.
 - Let planners edit budget, threshold, equity weight and constraints; save and
   compare scenarios.
@@ -686,7 +693,7 @@ Even a partial upgrade of the low tier would improve both R1 and siting.
 ### 11.9 Engineering
 
 - CI with a PostGIS service so the integration tests run, not skip.
-- Schema-version tests for `output/handoff/` (already at 1.2.0).
+- Schema-version tests for `output/handoff/` (already at 1.3.0).
 - Cache the 414k-row matrix; run live solves as background jobs.
 - Model registry and deterministic seeds.
 - Monitor data drift when HCP/OSM layers are refreshed.
@@ -713,7 +720,8 @@ the R2 scenario comparison, with confidence and assumptions stated.
 
 **What is not decision-grade yet:** construction siting without capacity, land,
 flood and field checks; regional M1 ranking outside Chefchaouen; treating the
-selected coordinates as fixed.
+selected coordinates as fixed. The old vulnerability-only equity group is no
+longer the primary definition.
 
 **Next three moves:**
 
