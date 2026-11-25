@@ -676,6 +676,7 @@ Even a partial upgrade of the low tier would improve both R1 and siting.
 ### 11.8 Product and validation
 
 - Expose the school endpoints and `prediction_source` in the dashboard (API done).
+- Decide whether to adopt EARI in production R1; the spike recommends the vulnerability ∩ EARI equity group (see `index-spike.md`).
 - Show M1 intervals, confidence, and “why this site” reasons in the dashboard.
 - Let planners edit budget, threshold, equity weight and constraints; save and
   compare scenarios.

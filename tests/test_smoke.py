@@ -117,3 +117,17 @@ def test_school_siting_artifacts_exist():
     assert (plans["demand_confidence"] == "all").all()
     assert cv.loc[0, "auc"] > 0.9
     assert not sites.groupby("plan_id")["commune_code"].apply(lambda s: s.duplicated().any()).any()
+
+
+def test_index_spike_artifacts_exist():
+    import json
+
+    from rifaccess.config import OUTPUT_DIR
+
+    summary = OUTPUT_DIR / "tables" / "index_spike_summary.json"
+    assert summary.exists()
+    data = json.loads(summary.read_text(encoding="utf-8"))
+    assert data["n_douars"] == 792
+    assert data["comparison"]["spearman"] > 0.9
+    assert (OUTPUT_DIR / "maps" / "index_old.png").exists()
+    assert (OUTPUT_DIR / "maps" / "index_eari.png").exists()

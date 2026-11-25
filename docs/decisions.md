@@ -30,6 +30,7 @@ One line of rationale per decision. A decision without a reason is not closed.
 | D-022 | School siting reuses the **tier-agnostic** Stage 05b site×douar matrix; no school-tier matrix is required. | The matrix is pure site↔douar travel time; health centres only appear in the validation gate. | 2026-11-24 |
 | D-023 | School demand is the **under-15 population** (proxy); policy threshold **30 min**; **2 M MAD per school [ASSUMPTION]**; balanced = midpoint of efficient and equity-first equity coverage. | HCP publishes only under-15/60+ shares; a fixed 50% equity floor is non-binding for schools. | 2026-11-24 |
 | D-024 | MCLP `equity_first` uses a **two-stage lexicographic solve**, not a composite objective; plan tables carry `demand_confidence`. | Avoids int64 overflow on regional demand; makes the all-demand vs high-confidence sensitivity explicit. | 2026-11-25 |
+| D-025 | The EARI spike is **not yet production R1**; the old score remains the reference. Recommended R2 equity group is **vulnerability ∩ EARI**. | EARI adds season/capacity without overturning the ranking (Spearman 0.964); the intersection targets 37 double-disadvantaged douars while preserving the equity trade-off. | 2026-11-25 |
 
 ## Open
 
