@@ -55,6 +55,8 @@ def check_tables_status(engine) -> dict[str, int]:
         "r1_communes",
         "r2_plans",
         "r2_sites",
+        "school_plans",
+        "school_sites",
     ]
     status = {}
     with engine.connect() as conn:
@@ -558,6 +560,97 @@ def load_r2_sites(engine) -> int:
     return len(df)
 
 
+def load_school_plans(engine) -> int:
+    """Load primary-school R2 scenarios into PostGIS."""
+    path = OUTPUT_DIR / "handoff" / "school_plans.csv"
+    fallback = OUTPUT_DIR / "tables" / "school_plans.csv"
+    target = path if path.exists() else fallback
+
+    if not target.exists():
+        print(f"  [SKIP] School plans table not found at {target}")
+        return 0
+
+    print(f"  Loading school plans from {target.name}...")
+    df = pd.read_csv(target)
+    df["loaded_at"] = datetime.now(timezone.utc)
+
+    table_name = "school_plans"
+    df.to_sql(table_name, engine, if_exists="replace", index=False)
+
+    with engine.begin() as conn:
+        conn.execute(text(f"ALTER TABLE {table_name} ADD PRIMARY KEY (plan_id);"))
+        conn.execute(
+            text(
+                f"CREATE INDEX IF NOT EXISTS idx_{table_name}_budget "
+                f"ON {table_name} (budget_mad);"
+            )
+        )
+        conn.execute(
+            text(
+                f"CREATE INDEX IF NOT EXISTS idx_{table_name}_threshold "
+                f"ON {table_name} (threshold_min);"
+            )
+        )
+        conn.execute(
+            text(
+                f"CREATE INDEX IF NOT EXISTS idx_{table_name}_obj "
+                f"ON {table_name} (objective);"
+            )
+        )
+    print(f"  -> Loaded {len(df)} school plans into {table_name}.")
+    return len(df)
+
+
+def load_school_sites(engine) -> int:
+    """Load selected primary-school sites into PostGIS."""
+    path = OUTPUT_DIR / "handoff" / "school_sites.csv"
+    fallback = OUTPUT_DIR / "tables" / "school_sites.csv"
+    target = path if path.exists() else fallback
+
+    if not target.exists():
+        print(f"  [SKIP] School sites table not found at {target}")
+        return 0
+
+    print(f"  Loading school selected sites from {target.name}...")
+    df = pd.read_csv(target, dtype={"commune_code": str})
+    df["commune_code"] = df["commune_code"].astype(str)
+    df["loaded_at"] = datetime.now(timezone.utc)
+
+    table_name = "school_sites"
+    if "lat" in df.columns and "lon" in df.columns:
+        gdf = gpd.GeoDataFrame(
+            df,
+            geometry=gpd.points_from_xy(df["lon"], df["lat"]),
+            crs="EPSG:4326",
+        )
+        gdf.to_postgis(table_name, engine, if_exists="replace", index=False)
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    f"CREATE INDEX IF NOT EXISTS idx_{table_name}_geom "
+                    f"ON {table_name} USING GIST (geometry);"
+                )
+            )
+    else:
+        df.to_sql(table_name, engine, if_exists="replace", index=False)
+
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                f"CREATE INDEX IF NOT EXISTS idx_{table_name}_plan "
+                f"ON {table_name} (plan_id);"
+            )
+        )
+        conn.execute(
+            text(
+                f"CREATE INDEX IF NOT EXISTS idx_{table_name}_site "
+                f"ON {table_name} (site_id);"
+            )
+        )
+    print(f"  -> Loaded {len(df)} school selected sites into {table_name}.")
+    return len(df)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", default=None, help="PostgreSQL connection URL override")
@@ -602,6 +695,8 @@ def main() -> int:
         "r1_communes": load_r1_communes(engine),
         "r2_plans": load_r2_plans(engine),
         "r2_sites": load_r2_sites(engine),
+        "school_plans": load_school_plans(engine),
+        "school_sites": load_school_sites(engine),
     }
 
     elapsed = time.time() - t0

@@ -577,9 +577,9 @@ The decision layer exports a stable contract in `output/handoff/` (schema
 | `manifest.json` | — | schema, counts, headline, assumptions, caveats |
 
 The platform layer loads these into PostGIS and serves them through FastAPI
-(13 endpoints, GeoJSON for maps). The dashboard is the planner-facing layer; it
-must show confidence, M1 intervals, all three plans and the underlying
-assumptions.
+(15 endpoints, GeoJSON for maps, including `/api/v1/school-scenarios`). The
+dashboard is the planner-facing layer; it must show confidence, M1 intervals,
+`prediction_source`, all three plans and the underlying assumptions.
 
 ---
 
@@ -675,7 +675,7 @@ Even a partial upgrade of the low tier would improve both R1 and siting.
 
 ### 11.8 Product and validation
 
-- Add school endpoints and `prediction_source` to the API.
+- Expose the school endpoints and `prediction_source` in the dashboard (API done).
 - Show M1 intervals, confidence, and “why this site” reasons in the dashboard.
 - Let planners edit budget, threshold, equity weight and constraints; save and
   compare scenarios.

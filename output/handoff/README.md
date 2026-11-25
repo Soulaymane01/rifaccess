@@ -170,7 +170,10 @@ At 4M/30: efficient **+7.35 pp / 7,761 children**, balanced +6.03 pp / 6,365,
 equity-first +5.17 pp / 5,463 but **2,758 vulnerable children** newly covered.
 
 The same rules apply: show all three plans, do not treat coordinates as fixed,
-and do not use `school_suitability` as a quality score.
+and do not use `school_suitability` as a quality score. The platform exposes
+these files at `/api/v1/school-scenarios`; `stage05_gis` vs
+`regional_m1_surrogate` is exposed per village at
+`properties.r1.prediction_source`.
 
 **Cost assumption:** 4 M MAD per health centre (capital only). This is an
 assumption, not a tender price. Expose it as a scenario input, not a fact.

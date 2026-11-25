@@ -32,6 +32,13 @@ class DouarR1Metrics(BaseModel):
     m1_interval_width: Optional[float] = Field(
         None, description="Calibrated uncertainty interval width: q90 - q10"
     )
+    prediction_source: Optional[str] = Field(
+        None,
+        description=(
+            "Source of the access value: 'stage05_gis' (Chefchaouen pilot), "
+            "'regional_m1_surrogate' (outside pilot, screening only), or 'm1_cv'."
+        ),
+    )
 
 
 class DouarProperties(BaseModel):

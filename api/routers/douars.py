@@ -101,7 +101,13 @@ def list_douars(
             v.rai_classic,
             v.rai_time_winter,
             v.reasons_winter,
-            v.isolation_rank
+            v.isolation_rank,
+            CASE
+                WHEN v.douar_code IS NOT NULL THEN 'stage05_gis'
+                WHEN t.douar_code IS NOT NULL THEN 'regional_m1_surrogate'
+                WHEN m.douar_code IS NOT NULL THEN 'm1_cv'
+                ELSE NULL
+            END AS prediction_source
         FROM douars_geolocated d
         LEFT JOIN r1_m1 m ON d.douar_code = m.douar_code
         LEFT JOIN r1_villages v ON d.douar_code = v.douar_code
@@ -126,6 +132,7 @@ def list_douars(
                 m1_q90_cv=r.m1_q90_cv,
                 m1_residual=r.m1_residual,
                 m1_interval_width=r.m1_interval_width,
+                prediction_source=r.prediction_source,
             )
 
         props = DouarProperties(
@@ -226,7 +233,13 @@ def get_douar(
             v.rai_classic,
             v.rai_time_winter,
             v.reasons_winter,
-            v.isolation_rank
+            v.isolation_rank,
+            CASE
+                WHEN v.douar_code IS NOT NULL THEN 'stage05_gis'
+                WHEN t.douar_code IS NOT NULL THEN 'regional_m1_surrogate'
+                WHEN m.douar_code IS NOT NULL THEN 'm1_cv'
+                ELSE NULL
+            END AS prediction_source
         FROM douars_geolocated d
         LEFT JOIN r1_m1 m ON d.douar_code = m.douar_code
         LEFT JOIN r1_villages v ON d.douar_code = v.douar_code
@@ -253,6 +266,7 @@ def get_douar(
             m1_q90_cv=row.m1_q90_cv,
             m1_residual=row.m1_residual,
             m1_interval_width=row.m1_interval_width,
+            prediction_source=row.prediction_source,
         )
 
     props = DouarProperties(
