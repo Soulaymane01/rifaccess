@@ -50,12 +50,23 @@ output/tables/*
 !output/tables/desk_m1_by_confidence.csv
 !output/tables/r2_sensitivity.csv
 !output/tables/r2_sensitivity_summary.csv
+!output/tables/index_equity_groups.csv
+!output/tables/index_r2_equity_comparison.csv
+!output/tables/index_spike_douars.csv
+!output/tables/index_spike_summary.json
+!output/tables/index_spike_top_movers.csv
+!output/tables/index_top20_changes.csv
 !output/tables/school_plans.csv
 !output/tables/school_sites.csv
 !output/tables/school_sites_scored.csv
 !output/tables/school_m2_cv.csv
 !output/tables/school_m2_importance.csv
 !output/maps/school_siting.png
+!output/maps/index_old.png
+!output/maps/index_eari.png
+!output/maps/index_difference.png
+!output/maps/index_service_bundle.png
+!output/maps/index_equity_groups.png
 
 # Stable dashboard/API handoff
 !output/handoff/
