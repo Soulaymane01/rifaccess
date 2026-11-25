@@ -32,7 +32,7 @@
 - **Protected areas:** `boundary IN (protected_area, national_park)` or `leisure = nature_reserve`. In Chefchaouen this is **Parc National de Talassemtane**. **26 sites** fall inside it. The boundary comes from OSM; no WDPA file was downloaded.
 - **Forest:** `landuse = forest` or `natural = wood`. **78 sites** fall inside. This is a **land-cover proxy, not a legal forest-domain boundary**.
 - **Rivers:** distance to `waterway IN (river, stream, canal, dam)`. **65 sites** are within 100 m and 85 within 200 m. This measures **closeness to a river, not a flood zone**.
-- **JRC flood:** `flood_zone_100yr_jrc` and `flood_zone_500yr_jrc` are **blank**. The JRC layer is marked "deferred" in `config/sources.json` and was never downloaded.
+- **JRC flood:** `flood_zone_100yr_jrc` (**17 sites**) and `flood_zone_500yr_jrc` (**18 sites**) are sampled directly (`depth > 0 m` -> `1`, else `0`) from the JRC CEMS-GLOFAS Global Flood Hazard GeoTIFFs (`ID108_N40_W10_RP100_depth.tif` and `ID108_N40_W10_RP500_depth.tif`, 3-arcsec / ~90 m, `EPSG:4326`) stored in `data/raw/flood/` and logged in `data/raw/MANIFEST.csv`.
 - **No site is excluded.** The R2 optimizer decides which flags act as hard rules.
 
 ---

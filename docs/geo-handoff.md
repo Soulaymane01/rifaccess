@@ -132,7 +132,7 @@ PR #1 was merged as the **Chefchaouen pilot baseline** after an end-to-end repro
 * **Script:** `pipelines/05c_constraints_and_official_schools.py`
 * **Full Details:** See [geo-constraints-schools-capacity.md](geo-constraints-schools-capacity.md) for methods, safeguards, validation gate (`0.0026 min` median diff), and known baseline duplicates.
 * **Outputs in `data/interim/`:**
-  * `candidate_sites_constraints_chefchaouen.csv` + `candidate_sites_constraints_README.md` (`523` rows, protected area / forest / river proxies; JRC flood fields blank)
+  * `candidate_sites_constraints_chefchaouen.csv` + `candidate_sites_constraints_README.md` (`523` rows, protected area / forest / river proxies + JRC CEMS-GLOFAS 100yr [`17` sites] and 500yr [`18` sites] flood flags)
   * `chefchaouen_constraints.gpkg` (`protected_areas`, `forest`, `rivers` in `EPSG:4326`)
   * `primary_schools_official_chefchaouen.csv` (`151` official MENPS schools: `132` high, `8` medium, `11` low; capacity columns blank)
   * `douars_access_chefchaouen_official_schools.parquet` (`792` rows across 3 seasons using the Stage 05 engine)

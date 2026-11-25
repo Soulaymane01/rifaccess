@@ -9,7 +9,8 @@ Generates four ML/R2-ready deliverables for the Chefchaouen pilot:
 5. data/interim/chefchaouen_constraints.gpkg (vector layers for maps/audit)
 6. data/interim/chefchaouen_05c_metadata.json (counts, validation gate)
 
-No values are invented: missing fields (JRC flood, classrooms, beds, staff) stay blank.
+No values are invented: missing fields (classrooms, beds, staff) stay blank.
+JRC flood flags are sampled directly from CEMS-GLOFAS RP100/RP500 GeoTIFFs when present.
 
 All routing uses the exact Stage 05 two-leg engine (anisotropic Tobler walk +
 saved Stage 05b road-graph edges) with zero Euclidean shortcuts.
@@ -103,8 +104,24 @@ def norm_fr(text: str) -> str:
 # 1. Candidate Site Constraints (523 sites) + GPKG + README
 # ---------------------------------------------------------------------------
 
+def _sample_jrc_flood_flags(coords: list[tuple[float, float]], tif_path: Path) -> list[int | float]:
+    """Sample JRC flood depth GeoTIFF at (lon, lat); return 1 if depth > 0 else 0 (NaN if missing)."""
+    if not tif_path.exists():
+        return [np.nan] * len(coords)
+    with rasterio.open(tif_path) as src:
+        nodata = src.nodata
+        flags: list[int | float] = []
+        for arr in src.sample(coords):
+            val = float(arr[0])
+            if (nodata is not None and val == nodata) or not np.isfinite(val) or val <= 0.0:
+                flags.append(0)
+            else:
+                flags.append(1)
+        return flags
+
+
 def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str) -> pd.DataFrame:
-    print("Step 1: Computing candidate site constraints (protected area, forest, river proxies)...")
+    print("Step 1: Computing candidate site constraints (protected area, forest, river proxies, JRC flood)...")
     sites_path = OUTPUT_DIR / "tables" / "m2_suitability_sites.csv"
     if not sites_path.exists():
         sites_path = INTERIM_DIR / "m2_suitability_sites.csv"
@@ -155,8 +172,14 @@ def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str)
     forest_union = forest_m.geometry.union_all() if not forest_m.empty else None
     river_union = rivers_m.geometry.union_all() if not rivers_m.empty else None
 
+    coords_wgs84 = list(zip(sites_df["lon"].astype(float), sites_df["lat"].astype(float)))
+    jrc_100_path = RAW_DIR / "flood" / "ID108_N40_W10_RP100_depth.tif"
+    jrc_500_path = RAW_DIR / "flood" / "ID108_N40_W10_RP500_depth.tif"
+    jrc_100_flags = _sample_jrc_flood_flags(coords_wgs84, jrc_100_path)
+    jrc_500_flags = _sample_jrc_flood_flags(coords_wgs84, jrc_500_path)
+
     rows = []
-    for _, r in sites_gdf.iterrows():
+    for idx, (_, r) in enumerate(sites_gdf.iterrows()):
         pt = r.geometry
         # Protected area
         in_pa = 0
@@ -189,6 +212,9 @@ def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str)
         near_100 = 1 if (np.isfinite(dist_riv) and dist_riv <= 100.0) else 0
         near_200 = 1 if (np.isfinite(dist_riv) and dist_riv <= 200.0) else 0
 
+        f100 = jrc_100_flags[idx]
+        f500 = jrc_500_flags[idx]
+
         flags = []
         if in_pa:
             flags.append("in_protected_area_osm")
@@ -198,6 +224,10 @@ def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str)
             flags.append("near_river_100m_proxy")
         elif near_200:
             flags.append("near_river_200m_proxy")
+        if pd.notna(f100) and int(f100) == 1:
+            flags.append("in_flood_zone_100yr_jrc")
+        if pd.notna(f500) and int(f500) == 1:
+            flags.append("in_flood_zone_500yr_jrc")
         summary = "; ".join(flags) if flags else "no_osm_constraint_flag"
 
         rows.append(
@@ -215,8 +245,8 @@ def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str)
                 "dist_river_m": round(dist_riv, 1) if np.isfinite(dist_riv) else np.nan,
                 "near_river_100m": int(near_100),
                 "near_river_200m": int(near_200),
-                "flood_zone_100yr_jrc": np.nan,
-                "flood_zone_500yr_jrc": np.nan,
+                "flood_zone_100yr_jrc": int(f100) if pd.notna(f100) else np.nan,
+                "flood_zone_500yr_jrc": int(f500) if pd.notna(f500) else np.nan,
                 "constraint_summary": summary,
             }
         )
@@ -224,6 +254,16 @@ def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str)
     out_df = pd.DataFrame(rows)
     out_csv = INTERIM_DIR / "candidate_sites_constraints_chefchaouen.csv"
     out_df.to_csv(out_csv, index=False, encoding="utf-8")
+
+    n_f100 = int(out_df["flood_zone_100yr_jrc"].fillna(0).sum())
+    n_f500 = int(out_df["flood_zone_500yr_jrc"].fillna(0).sum())
+    jrc_status = (
+        f"Sampled directly from JRC CEMS-GLOFAS Global Flood Hazard GeoTIFFs (`EPSG:4326`, 3-arcsec / ~90 m, nodata `-9999.0`): "
+        f"`data/raw/flood/ID108_N40_W10_RP100_depth.tif` (SHA-256 `51b8d96edce160d1096221195c3f01758a68b3494ab666ecf2a8cb2d44bd0657`, `{n_f100}` sites with depth > 0 m) and "
+        f"`data/raw/flood/ID108_N40_W10_RP500_depth.tif` (SHA-256 `723606cf45aead46cbeede6de685f167c516bfa18bc75f86b248154add8a9e58`, `{n_f500}` sites with depth > 0 m). Rule: `1` if sampled flood depth > 0.0 m else `0`."
+        if jrc_100_path.exists() and jrc_500_path.exists()
+        else "Left blank (`NaN`) because JRC Global Flood Hazard rasters are not present in `data/raw/flood/`."
+    )
 
     # Write constraints README
     readme_text = f"""# Candidate Site Constraints — Chefchaouen (`candidate_sites_constraints_chefchaouen.csv`)
@@ -238,7 +278,7 @@ def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str)
 - **Protected Areas (`in_protected_area_osm`):** OSM `multipolygons` where `boundary IN ('protected_area', 'national_park')` or `leisure = 'nature_reserve'`. In Chefchaouen, this captures **Parc National de Talassemtane** (`{int(out_df['in_protected_area_osm'].sum())}` of 523 sites inside).
 - **Forest / Woodland Proxy (`in_forest_osm`):** OSM `multipolygons` where `landuse = 'forest'` or `natural = 'wood'` (`{int(out_df['in_forest_osm'].sum())}` of 523 sites inside).
 - **River Proximity Proxy (`dist_river_m`, `near_river_100m`, `near_river_200m`):** Euclidean distance in `EPSG:32630` to OSM `lines` where `waterway IN ('river', 'stream', 'canal', 'dam')` (`{int(out_df['near_river_100m'].sum())}` sites <= 100 m; `{int(out_df['near_river_200m'].sum())}` sites <= 200 m).
-- **JRC Flood Zones (`flood_zone_100yr_jrc`, `flood_zone_500yr_jrc`):** Left blank (`NaN`) because JRC Global Flood Hazard rasters (`jrc_flood`) are deferred in `config/sources.json` and not downloaded.
+- **JRC Flood Zones (`flood_zone_100yr_jrc`, `flood_zone_500yr_jrc`):** {jrc_status}
 
 ## Method & Limitations
 - **Screening flags only:** No candidate sites are excluded in this table. Downstream R2 optimization decides policy rules.
@@ -247,7 +287,7 @@ def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str)
 - **Protected area:** Uses the OSM boundary for Parc National de Talassemtane rather than an external WDPA download.
 """
     (INTERIM_DIR / "candidate_sites_constraints_README.md").write_text(readme_text, encoding="utf-8")
-    print(f"Wrote {out_csv} (523 rows): {int(out_df['in_protected_area_osm'].sum())} in park, {int(out_df['in_forest_osm'].sum())} in forest, {int(out_df['near_river_100m'].sum())} <=100m river.")
+    print(f"Wrote {out_csv} (523 rows): {int(out_df['in_protected_area_osm'].sum())} in park, {int(out_df['in_forest_osm'].sum())} in forest, {int(out_df['near_river_100m'].sum())} <=100m river, {n_f100} JRC 100yr, {n_f500} JRC 500yr.")
     return out_df
 
 
@@ -746,6 +786,8 @@ def main() -> None:
             "in_forest_osm": int(cons["in_forest_osm"].sum()),
             "near_river_100m": int(cons["near_river_100m"].sum()),
             "near_river_200m": int(cons["near_river_200m"].sum()),
+            "flood_zone_100yr_jrc": int(cons["flood_zone_100yr_jrc"].fillna(0).sum()),
+            "flood_zone_500yr_jrc": int(cons["flood_zone_500yr_jrc"].fillna(0).sum()),
         },
         "official_schools": {
             "n": int(len(schools_df)),
