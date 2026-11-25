@@ -7,7 +7,8 @@
 | **[data.md](data.md)** | Data inventory, direct links, first findings and Week 1 tasks |
 | **[data-verification.md](data-verification.md)** | Geoinfo bundle verification: 33/33 checks, differences, canonical-data decision |
 | **[desk-validation.md](desk-validation.md)** | R1/M1 desk validation: confidence sensitivity, HCP correlation, rank stability, equity |
-| **[geo-handoff.md](geo-handoff.md)** | **Geo Lead handoff:** completed outputs (Stages 02–04), schemas, role guidelines & data sharing |
+| **[geo-handoff.md](geo-handoff.md)** | **Geo Lead handoff:** completed outputs (Stages 02–05c), schemas, role guidelines & data sharing |
+| **[geo-constraints-schools-capacity.md](geo-constraints-schools-capacity.md)** | Stage 05c: 523-site OSM constraints, 151 official MENPS schools, school access & health capacity |
 | **[team.md](team.md)** | Four roles, RACI, weekly focus and first 48 hours |
 | **[decisions.md](decisions.md)** | Accepted decisions and open questions |
 | **[m1-baseline.md](m1-baseline.md)** | M1 baseline: features, spatial CV, intervals, SHAP and limits |
