@@ -17,15 +17,23 @@ planner can use: where people are isolated, why, and where to invest.
 From the **repository root** (not from `dashboard/`):
 
 ```bash
-python -m http.server 5173
+make dashboard
+# or: python -m http.server 5175
 ```
 
-Open <http://localhost:5173/dashboard/>.
+Open <http://localhost:5175/dashboard/>.
+
+If port 5175 is busy, use another port:
+
+```bash
+make dashboard DASHBOARD_PORT=8080
+# or: python -m http.server 8080
+```
 
 - No build step and nothing to install: plain HTML/CSS/JS with MapLibre GL 4.7 loaded from a CDN.
 - An internet connection is needed for the basemap (Esri satellite imagery, AWS terrain tiles).
 - Opening `index.html` directly (`file://`) does not work: browsers block reading the CSV files.
-- Port 5173 is already in the API CORS allow-list; the API itself runs on 8000.
+- Ports 5173 and 5175 are in the API CORS allow-list; the API itself runs on 8000. If 8000 is already used by another app, the dashboard automatically falls back to `output/handoff/`.
 
 ---
 

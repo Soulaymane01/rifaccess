@@ -4,12 +4,12 @@
 
 window.RIFACCESS_CONFIG = {
   // Handoff folder. Relative to dashboard/index.html when the repo root is
-  // served on port 5173 (python -m http.server 5173 from the repo root).
-  // Port 5173 is already in the API's CORS allow-list; the API itself uses 8000.
-  // Later: switch to Taha's API (http://localhost:8000/api/v1/).
+  // served with `make dashboard` (default: http://localhost:5175).
+  // Ports 5173 and 5175 are in the API CORS allow-list; the API uses 8000.
+  // If the API is not reachable, the page falls back to output/handoff/.
   dataBase: "../output/handoff/",
   // Taha's backend (api/, docker compose). Used automatically when /health answers;
-  // otherwise the page reads output/handoff/ directly. Port 5173 is in its CORS list.
+  // otherwise the page reads output/handoff/ directly. Ports 5173/5175 are in its CORS list.
   api: { enabled: true, base: "http://localhost:8000/api/v1", timeoutMs: 1500 },
   expectedSchemaMajor: 1, // contract 1.x (1.3.0 adds EARI/equity fields; additive)
 

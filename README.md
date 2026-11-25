@@ -82,6 +82,7 @@ make db-check       # verify table row counts
 .venv/bin/pytest -v
 ```
 
+- **Planner dashboard:** `make dashboard` → `http://localhost:5175/dashboard/` (handoff fallback works without the API)
 - **Interactive API docs (Swagger UI):** `http://localhost:8000/docs`
 - **Health check:** `http://localhost:8000/api/v1/health`
 - **Platform handoff guide:** see [`docs/platform-handoff.md`](docs/platform-handoff.md)
