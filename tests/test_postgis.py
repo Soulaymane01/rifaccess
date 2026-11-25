@@ -116,3 +116,12 @@ def test_spatial_query_point_in_commune(db_engine):
         ).scalar()
         # Most douars fall strictly inside the commune boundary
         assert result > 700
+
+
+def test_school_tables(db_engine):
+    """School scenario tables are loaded with 27 plans and 54 selected sites."""
+    with db_engine.connect() as conn:
+        plans = conn.execute(text("SELECT COUNT(*) FROM school_plans;")).scalar()
+        sites = conn.execute(text("SELECT COUNT(*) FROM school_sites;")).scalar()
+        assert plans == 27
+        assert sites == 54

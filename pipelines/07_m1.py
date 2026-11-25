@@ -42,6 +42,7 @@ from sklearn.model_selection import GroupKFold, KFold
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, MODELS_DIR, OUTPUT_DIR  # noqa: E402
 
 TARGET = "time_health_centre_winter_moderate_min"
@@ -145,7 +146,7 @@ def main() -> None:
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
     df = pd.read_parquet(INTERIM_DIR / "features_chefchaouen.parquet")
-    df["douar_code"] = df["douar_code"].astype(str)
+    df["douar_code"] = normalize_douar_code(df["douar_code"])
     df["commune_code"] = df["commune_code"].astype(str)
     df = df[df[TARGET].notna()].reset_index(drop=True)
     y = df[TARGET].to_numpy()

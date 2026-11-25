@@ -10,9 +10,9 @@ All analysis is desk-based. Thresholds and costs are policy/engineering assumpti
 
 ## 1. What was varied
 
-R2 base case: **8 M MAD**, **60 min** winter health-centre time, **4 M MAD per site [ASSUMPTION]**, vulnerability weight **0.5**, population-weighted demand, one site per commune, 495 feasible new sites.
+R2 base case: **8 M MAD**, **60 min** winter health-centre time, **4 M MAD per site [ASSUMPTION]**, vulnerability weight **0.5**, population-weighted demand on **all 792 douars**, one site per commune, 495 feasible new sites.
 
-One factor at a time, 11 scenarios × 3 objectives = 33 optimizer runs:
+One factor at a time, 14 scenarios × 3 objectives = 42 optimizer runs:
 
 | Factor | Values |
 |---|---|
@@ -22,6 +22,8 @@ One factor at a time, 11 scenarios × 3 objectives = 33 optimizer runs:
 | Vulnerability weight | 0.25 / **0.5** / 0.75 |
 | Demand weighting | population / equal weight per douar |
 | Season | winter / summer matrix |
+| Demand confidence | all 792 douars / high-confidence 454 only |
+| Equity group | vulnerability ∩ EARI / vulnerability Q5 / EARI top 20% |
 
 Script: `pipelines/12_sensitivity.py`.
 Outputs: `output/tables/r2_sensitivity.csv`, `r2_sensitivity_summary.csv`.
@@ -32,17 +34,17 @@ Outputs: `output/tables/r2_sensitivity.csv`, `r2_sensitivity_summary.csv`.
 
 ### 2.1 The equity trade-off always has the same direction
 
-| Plan family | Total coverage | Most vulnerable |
+| Plan family | Total coverage | Equity group |
 |---|---|---|
 | Efficient | **highest** | lowest |
 | Balanced | middle | middle |
 | Equity-first | lowest | **highest** |
 
-This ordering holds at 45, 60 and 75 min, at both budget levels, at both cost levels, under equal douar weighting, and in summer. The magnitude changes; the sign does not.
+This ordering holds at 45, 60 and 75 min, at both budget levels, at both cost levels, under equal douar weighting, and in summer. The magnitude changes; the sign does not. Balanced can coincide with efficient when the 50% equity floor is non-binding. The exception is the EARI-top-20% equity group, where all three plans coincide because the group is defined by access.
 
-At the base case:
+At the base case (equity group = **vulnerability ∩ EARI**, 37 douars / 12,807 people):
 
-| Plan | Gain | People reached | Most vulnerable newly covered |
+| Plan | Gain | People reached | Equity group newly covered |
 |---|---:|---:|---:|
 | Efficient 8M/60 | **+2.41 pp** | 8,440 | 0 |
 | Balanced 8M/60 | +1.77 pp | 6,192 | 985 |
@@ -73,6 +75,39 @@ When every douar counts equally instead of by population:
 - Total gain falls from +2.41 to +1.54 pp because the objective is no longer population-weighted.
 
 The equity result is therefore robust to the demand-weighting choice; the efficiency result is not.
+
+### 2.5 High-confidence-only demand understates the need
+
+If only the 454 high-confidence douars are used, the 60-min baseline rises from
+84.84% to **89.98%**, and the gap falls from 52,980 to ~21,400 people — but the
+filter removes **135,901 people (39%)** and 338 douars, including the most
+isolated villages.
+
+| Plan (8M / 60min) | Gain | People reached | Vulnerable newly covered |
+|---|---:|---:|---:|
+| Efficient | +2.96 pp | 6,331 | 534 |
+| Balanced | +2.96 pp | 6,331 | 534 |
+| Equity-first | +0.79 pp | 1,677 | 799 |
+
+The **equity-first site pair is unchanged** (Tizgane, Bni Smih; Jaccard 1.0); the
+efficient and balanced sites move (Jaccard 0.33). The equity result is robust to
+confidence filtering; the scale of need and the efficiency result are not.
+This is why **all-demand remains primary (D-015)** and high-confidence-only is a
+sensitivity, not a replacement.
+
+### 2.6 Equity-group sensitivity
+
+The base case uses **vulnerability ∩ EARI**. Two alternatives:
+
+| Equity group | 8M/60 efficient | balanced | equity-first | Reading |
+|---|---:|---:|---:|---|
+| Vulnerability ∩ EARI (base) | 0 | 985 | 1,519 | Trade-off preserved; 37-douar group |
+| Vulnerability Q5 (old) | 0 | 985 | 1,519 | Same plan at 8M/60, but the group is mostly already covered (83.2%) |
+| EARI top 20% | 6,544 | 6,544 | 6,544 | No trade-off; the group is defined by access |
+
+The Q5 and intersection groups produce the same 8M/60 plan because the 985/1,519
+newly covered people are in the intersection. The intersection is the sharper
+claim: 37 douars instead of 159, and a 22.4% baseline instead of 83.2%.
 
 ---
 
@@ -128,12 +163,14 @@ The high-confidence headline (22.7 pp gap) and the all-douar figure (29.9 pp) ar
 | Claim | Robust? |
 |---|---|
 | 60 min is the binding threshold | **Yes** across 45–75 min |
-| Equity-first buys vulnerable coverage at the cost of total coverage | **Yes** in all 11 variants |
+| Equity-first buys equity-group coverage at the cost of total coverage | **Yes** in the base and Q5 variants; not under EARI-only |
 | Vulnerability weight 0.5 drives the result | **No** — 0.25–0.75 give identical portfolios |
 | Equal douar weighting changes the equity answer | **No** — same equity sites |
 | The exact sites are stable | **No** — they move with ±15 min |
 | The budget/cost result is smooth | **No** — it is lumpy at 4 M MAD per site |
 | Summer is easier than winter | **Yes** — smaller gain, same direction |
+| High-confidence-only demand changes the equity sites | **No** — same equity pair |
+| High-confidence-only demand understates the need | **Yes** — removes 135,901 people |
 
 **One-line version for the report:** *the trade-off is robust; the coordinates are a scenario, not a certainty.*
 
@@ -155,6 +192,6 @@ The high-confidence headline (22.7 pp gap) and the all-douar figure (29.9 pp) ar
 | File | Content |
 |---|---|
 | `pipelines/12_sensitivity.py` | Sensitivity runner |
-| `output/tables/r2_sensitivity.csv` | 33 runs with outcomes and base overlap |
+| `output/tables/r2_sensitivity.csv` | 42 runs with outcomes and base overlap |
 | `output/tables/r2_sensitivity_summary.csv` | Pivot by scenario and objective |
 | `output/tables/desk_threshold_sensitivity.csv` | R1 threshold sensitivity |

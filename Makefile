@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help data data-list data-check env test lint clean
+.PHONY: help data data-list data-check env test lint clean dashboard
 
 help:
 	@echo "RifAccess — make targets"
@@ -60,3 +60,10 @@ api-dev:
 	.venv/bin/uvicorn api.main:app --reload --port 8000
 
 
+
+
+DASHBOARD_PORT ?= 5175
+
+dashboard:
+	@echo "RifAccess dashboard: http://localhost:$(DASHBOARD_PORT)/dashboard/"
+	python3 -m http.server $(DASHBOARD_PORT)

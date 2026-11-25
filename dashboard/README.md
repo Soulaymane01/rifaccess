@@ -1,135 +1,154 @@
-# `dashboard/` — planner interface
+# RifAccess — Planner dashboard
 
-Not built yet. The design is in `../docs/visuals/rifaccess-technical-map.png` and `../docs/visuals/rifaccess-village-story.png`.
+Interactive dashboard that turns the R1 diagnosis and the R2 investment scenarios into a tool a
+planner can use: where people are isolated, why, and where to invest.
 
-## Screens
+**Pilot:** Chefchaouen province — 792 douars, 27 rural communes, 349,519 people.
+**Contract:** handoff schema 1.3.0 (EARI, service bundle, equity fields).
+**Owner:** Rim (product / frontend).
 
-1. **Regional overview** — isolation choropleth, commune ranking, filters.
-2. **Douar profile** — access times, score, reasons, needs, confidence.
-3. **Siting studio** — budget slider, facility type, equity constraint, three plans.
-4. **Convoy planner** — optional add-on; circuits and unmet need.
-5. **Method and data** — sources, model cards, limits.
-
-## Reference stack
-
-- Next.js + TypeScript
-- MapLibre GL JS + deck.gl
-- PMTiles for vector layers, COG for rasters
-- Recharts for the charts
-- FastAPI + PostGIS behind the scenario calls
-
-## Rule
-
-The dashboard must work without its author. If a screen needs a manual file or a notebook, it is not done.
+> The dashboard must work without its author. Everything it shows comes from versioned files or
+> from the platform API — no notebook, no manual step.
 
 ---
 
-## Page 1 : carte d'enclavement (en place)
+## Quick start
 
-Responsable : Rim (produit / frontend).
-Lit le contrat `output/handoff/` (schema 1.x) : `r1_villages.csv`, `r1_communes.csv`, `manifest.json`.
-
-## Lancer
-
-Depuis la **racine du dépôt** (pas depuis `dashboard/`) :
+From the **repository root** (not from `dashboard/`):
 
 ```bash
-python -m http.server 5173
+make dashboard
+# or: python -m http.server 5175
 ```
 
-Puis ouvrir <http://localhost:5173/dashboard/>.
-Le port 5173 évite le conflit avec l'API (port 8000) et figure déjà dans sa liste CORS.
+Open <http://localhost:5175/dashboard/>.
 
-Rien à installer : HTML/CSS/JS simple, MapLibre GL 4.7 chargé depuis unpkg.
-Il faut Internet pour MapLibre, le fond satellite (Esri) et le relief (AWS Terrain Tiles), tous gratuits et sans clé API.
-Ouvrir `index.html` en double-clic (`file://`) ne marche pas : le navigateur bloque la lecture des CSV.
+If port 5175 is busy, use another port:
 
-## Fichiers
+```bash
+make dashboard DASHBOARD_PORT=8080
+# or: python -m http.server 8080
+```
 
-| Fichier | Rôle |
+- No build step and nothing to install: plain HTML/CSS/JS with MapLibre GL 4.7 loaded from a CDN.
+- An internet connection is needed for the basemap (Esri satellite imagery, AWS terrain tiles).
+- Opening `index.html` directly (`file://`) does not work: browsers block reading the CSV files.
+- Ports 5173 and 5175 are in the API CORS allow-list; the API itself runs on 8000. If 8000 is already used by another app, the dashboard automatically falls back to `output/handoff/`.
+
+---
+
+## Screens
+
+| Screen | What it shows |
 |---|---|
-| `index.html` | structure de la page |
-| `styles.css` | style « verre dépoli » sur la carte 3D |
-| `config.js` | **choix produit** : seuil, niveaux d'isolement, indicateurs, vue initiale, fonds de carte |
-| `app.js` | chargement des données, carte, fiche village, fiche commune, recherche, filtres |
-| `data/communes.geojson` | contours des 28 communes de la province (27 rurales du pilote + Chefchaouen ville), simplifiés, depuis `data/interim/osm/tth_communes.geojson` |
-| `data/access_health_winter.png`, `access_health_summer.png`, `access_health.json` | surface de temps d'accès au centre de santé (90 m), depuis `data/interim/rasters/chefchaouen_access_health_*.tif` (étape 05, Mohamed), reprojetée d'UTM 30N vers la carte et découpée sur la province. Contrôle : écart médian de 2,2 min avec les temps des 792 douars. |
-| `data/season_times.csv`, `severe_summary.json` | temps d'été et de « neige forte » pour l'hôpital, l'école, le collège et la route (et neige forte pour le centre de santé), depuis `douars_access_chefchaouen.csv` (étape 05). Gardés seulement là où le temps d'hiver du fichier égale celui du contrat : hôpital et route 792/792, santé 765, école 670, collège 658. Ailleurs, la fiche affiche « non calculé » en gris. (`health_severe.csv` est l'ancienne version, inutilisée.) |
-| `data/health_legs.csv` | détail marche + véhicule du trajet au centre de santé (étape 05), mêmes 765 douars. |
-| `data/facilities.geojson` | 452 équipements autour du pilote (santé, hôpitaux, écoles, collèges), depuis `data/interim/facilities_tth.geojson` |
+| **Isolation map** | 792 douars on a 3D satellite basemap, coloured by isolation score or travel time (health centre, hospital, primary school, road). Douar and commune cards, search with location pin, geolocation-confidence filter, season switch (summer / winter / heavy snow), access-time surface, commune boundaries and facilities. |
+| **Priority douars** | Sortable and filterable table of all douars (commune, level, confidence, text search), with CSV export. Clicking a row flies to the douar. |
+| **Investment scenarios** | Health-centre and primary-school plans for each budget and threshold. The three objectives (efficient, balanced, equity-first) are shown side by side as a trade-off, with before/after figures and the selected sites on the map. Live solving when the API is available. |
+| **One-page brief** | Printable A4 summary for the whole province or a single commune: key figures, mini-map, priority communes, investment options, assumptions and limits. |
+| **Method & limits** | Isolation gap (22.7 pp), calculation chain, score weights and thresholds, M1 quality by confidence tier, drivers of access time (SHAP), threshold and season sensitivity, rank stability, equity, assumptions, caveats and licence attributions. |
 
-## Ce que fait la page
+### Display rules (from `output/handoff/README.md`)
 
-- Fond coloré « Temps d'accès » : la carte de Mohamed, qui change avec le bouton été / hiver.
-- Couches activables : contours des communes (couleur = part de la population au-delà de 60 min), centres de santé et hôpitaux, écoles et collèges.
-- Carte 3D satellite + relief, douars colorés selon l'indicateur choisi, taille = population.
-- Indicateurs : score d'isolement, temps au centre de santé (été / hiver), hôpital, école primaire, route.
-- Filtre par confiance de géolocalisation ; les douars à faible confiance sont semi-transparents.
-- Fiche village : score, niveau, confiance, temps observés, intervalle M1 (80 %), raisons de l'isolement.
-- Fiche commune (via la recherche ou depuis une fiche village) : rang de priorité R1, couverture à 60 min été/hiver.
-- « Qui est enclavé ? » : répartition de la population par niveau, suit le filtre de confiance.
-- Chiffre clé : habitants à plus de 60 min d'un centre de santé en hiver (52 980, recalculé depuis `r1_villages.csv`).
+- Geolocation confidence is always visible; low-confidence douars are drawn muted and flagged as not decision-grade.
+- M1 is shown as an 80% range, never as a precise value. Headline times are the Stage 05 GIS times.
+- The three R2 plans are a trade-off, not a ranking. Site `suitability` is never shown.
+- Costs and thresholds are presented as scenario assumptions. "Desk-validated, not field-validated" is stated on every screen.
 
-## Règles du contrat respectées
+---
 
-- M1 affiché comme une **fourchette** (p10–q90, bornée à 0), jamais comme une promesse ; les temps affichés en grand sont les temps observés (étape 05).
-- Étiquette de confiance toujours visible ; avertissement sur les douars à faible confiance.
-- « Validé sur données, pas sur le terrain » affiché dans la barre latérale.
-- Aucun score d'adéquation (M2) sur cette page.
+## Data sources
 
-## Questions ouvertes (à régler avec l'équipe)
+### Contract (versioned)
 
-1. **Niveaux d'isolement** (`config.js > levels`) : choix provisoire = `isolated_flag_winter` découpé à score 50, plus « À surveiller » dès score 15. À valider avec Soulaymane.
-2. **Chiffre d'en-tête** : l'écart R1 (22,7 pts) = RAI classique − RAI temps hiver, douars haute confiance (docs/desk-validation.md). Il est expliqué dans la page Méthode ; la barre latérale affiche la population au-delà de 60 min.
-3. **Décomposition du score** sur 100 : les composantes ne sont pas dans le contrat. Il faudrait une colonne par composante (bump mineur du schéma).
-4. **Contours et équipements** : copiés pour l'instant dans `dashboard/data/` depuis le dossier `data/interim/` de Mohamed (non versionné). Idéalement, les ajouter au contrat `output/handoff/`.
-6. **API** : l'API FastAPI (`api/`, `/api/v1/…`) est dans le dépôt mais demande PostGIS (docker compose). La page lit les CSV pour l'instant ; `/communes` et `/facilities` renvoient du GeoJSON utile pour les contours et les équipements.
+| Source | Used for |
+|---|---|
+| `output/handoff/r1_villages.csv` | Douars, isolation score, travel times, reasons, M1 interval, rank |
+| `output/handoff/r1_communes.csv` | Commune cards, priority rank, coverage |
+| `output/handoff/r2_plans.csv`, `r2_sites.csv` | Health-centre scenarios |
+| `output/handoff/school_plans.csv`, `school_sites.csv` | Primary-school scenarios |
+| `output/handoff/manifest.json` | Schema version (1.x expected), headline numbers, EARI/equity metadata |
+| `output/tables/desk_*.csv`, `m1_cv_metrics.csv`, `m1_feature_importance.csv`, `feature_dictionary.csv` | Method & limits page |
 
-## Page 2 : scénarios d'investissement (en place)
+### Derived assets in `dashboard/data/`
 
-- Menu « Scénarios d'investissement ». Équipement (centres de santé / écoles), budget, seuil.
-- Les 3 plans (efficace, équilibré, équité d'abord) côte à côte, présentés comme un compromis et non un classement.
-- Avant → après pour le plan choisi, sites proposés (étoiles) et communes concernées sur la carte.
-- Données : `r2_plans.csv`, `r2_sites.csv`, `school_plans.csv`, `school_sites.csv`. Le score `suitability` n'est jamais affiché.
-- Pas de zone de couverture dessinée : la liste des douars couverts par site n'est pas dans le contrat (elle existe dans `chefchaouen_site_douar_times.parquet`, étape 05b). À ajouter au handoff si on veut la montrer.
-- Carte : centres de santé, hôpitaux, écoles et collèges en icônes (dessinées dans `app.js`, aucune image externe).
+Built from Stage 05 working files in `data/interim/` (not versioned upstream). Values are kept
+**only where they match the contract**; elsewhere the dashboard shows "not computed".
 
-## Page 3 : douars prioritaires (en place)
+| File | Source | Consistency check |
+|---|---|---|
+| `communes.geojson` | `data/interim/osm/tth_communes.geojson` (Chefchaouen, simplified to 1e-4°) | 27/27 pilot communes matched |
+| `facilities.geojson` | `data/interim/facilities_tth.geojson` (pilot bbox + 0.15°) | 452 facilities |
+| `access_health_winter.png`, `access_health_summer.png`, `access_health.json` | `data/interim/rasters/chefchaouen_access_health_{winter_moderate,summer}.tif` (UTM 30N, 90 m), reprojected and clipped to the province | Raster vs. contract at douar locations: median abs. diff 2.2 min, rank corr. 0.97 |
+| `season_times.csv` | `douars_access_chefchaouen.csv` — summer and severe-winter times per service | Kept where the file's winter time equals the contract: hospital 792, road 792, health 765, school 670, college 658 |
+| `health_legs.csv` | `douars_access_chefchaouen.csv` — walk and drive legs to the health centre | Legs sum to the total; kept for 765 douars |
+| `severe_summary.json` | Same file — population beyond 60 min per season | 52,980 in winter = contract |
 
-- Tableau des 792 douars : tri par colonne (clic sur l'en-tête), filtres commune / niveau / confiance, recherche.
-- Clic sur une ligne : la carte vole jusqu'au douar (pin) et sa fiche s'ouvre.
-- « Exporter CSV » : télécharge la liste filtrée (UTF-8, s'ouvre dans Excel).
-- La fiche commune ouvre ce tableau filtré sur la commune.
+If Stage 05 is regenerated, these files must be rebuilt. The long-term fix is to add the summer,
+severe-winter and walk/drive columns to the handoff contract (minor schema bump).
 
-## Page 4 : fiche de synthèse (en place)
+---
 
-- Une page pour un élu ou le jury : chiffres clés, mini-carte, communes prioritaires (ou douars les plus isolés pour une commune), 3 options d'investissement santé, hypothèses et limites.
-- Périmètre : toute la province ou une commune (liste en haut).
-- « Imprimer / PDF » : une page A4 propre (dans la fenêtre d'impression, choisir « Enregistrer au format PDF »).
-- Le scénario affiché reprend les réglages santé de la page Scénarios (8 M MAD / 60 min par défaut).
+## Backend integration
 
-## Page 5 : méthode & limites (en place)
+The dashboard uses the platform API (`api/`, see `docs/platform-handoff.md`) when it answers, and
+falls back to the files above otherwise. A badge in the sidebar shows the active source.
 
-- L'écart d'isolement (22,7 pts haute confiance, 29,9 pts tous douars), la chaîne de calcul, les poids et seuils du score (copiés de `config/parameters.yml`), la qualité de M1 par niveau de confiance, la sensibilité au seuil, la stabilité du classement, l'équité, les hypothèses et les limites.
-- Données lues dans `output/tables/` (desk_*.csv, m1_cv_metrics.csv, m1_feature_importance.csv, feature_dictionary.csv). Section « 3 bis » : ce qui explique le temps d'accès (SHAP du modèle M1). Si les poids changent dans `config/parameters.yml`, les recopier dans `config.js > method`.
-- Imprimable (Ctrl+P).
+- Detection: `GET http://localhost:8000/api/v1/health` (1.5 s timeout). Set in `config.js > api`.
+- `GET /douars?limit=3500` — pilot douars plus 2,225 douars from the other TTH provinces. Outside the pilot, only the regional M1 surrogate exists; it is labelled as model-predicted with its 80% interval ("Region TTH" scope switch).
+- `GET /communes`, `/facilities`, `/methodology` (weights, thresholds, licence attributions).
+- `GET /scenarios`, `/scenarios/{plan_id}` — health plans. School plans are read from the handoff in this version; the API also exposes `/school-scenarios` now, and wiring the dashboard to it is a follow-up.
+- `POST /scenarios/solve` — "Live solve" form in the scenarios screen. HTTP 503 (missing Stage 05b matrix) is reported to the user and the precomputed plans stay on screen.
+- IDs are handled as strings (D-002), coordinates are EPSG:4326 (D-005).
 
-## Backend (API de Taha) — branché
+---
 
-Le dashboard utilise **l'API RifAccess** (`api/`, docker compose) quand elle répond, et **les fichiers `output/handoff/`** sinon. Le badge en bas de la barre latérale indique la source : « ● API RifAccess » ou « ● Fichiers ».
+## Configuration (`config.js`)
 
-- Détection : `GET http://localhost:8000/api/v1/health` (réglage `api` dans `config.js`, délai 1,5 s).
-- Avec l'API :
-  - `/douars?limit=3500` : les 792 douars du pilote (temps SIG, score) **+ 2 225 douars des 7 autres provinces** (estimation M1 régionale, affichée comme telle, règle 4 de `docs/platform-handoff.md`). Bouton « Périmètre : Pilote / Région TTH ».
-  - `/communes` (146 contours TTH + statistiques R1), `/facilities` (tous les équipements TTH), `/methodology` (poids, seuils, attributions de licences affichées dans la page Méthode).
-  - `/scenarios` et `/scenarios/{plan_id}` : les 27 plans santé. Les plans écoles restent lus dans `output/handoff/` (non chargés dans PostGIS, cf. platform-handoff §3).
-  - `POST /scenarios/solve` : bouton **« ⚙ Calcul en direct »** dans Scénarios (budget et seuil libres, option haute confiance). Si le serveur répond 503 (matrice 05b absente), un message l'explique et les plans précalculés restent affichés.
-- Sans l'API : tout fonctionne comme avant à partir des fichiers.
+| Key | Purpose |
+|---|---|
+| `dataBase`, `layersBase`, `tablesBase` | Paths to the handoff, derived layers and tables |
+| `api` | API base URL, timeout, on/off |
+| `thresholdMin` | Policy threshold (60 min) |
+| `levels` | Display levels (very isolated / isolated / to watch / accessible) — **product choice, to validate** |
+| `indicators` | Map indicators, including the new **EARI** priority index; the old score remains as reference |
+| `indicators` | Map indicators, fields per season, colour stops |
+| `scenarios`, `objectives` | Budgets, thresholds and field names for health and school plans |
+| `method` | Isolation weights and thresholds (copied from `config/parameters.yml`, overridden by `/methodology` when the API is up) |
+| `layers`, `facilityTypes` | Default visible layers, facility icons |
 
-Lancer l'API (côté plateforme) : `docker compose up -d`, puis `make db-load` (voir `docs/platform-handoff.md`). Pour le calcul en direct, `data/interim/chefchaouen_site_douar_times.parquet` doit être présent.
+---
 
-## Ajouts depuis les fichiers de travail de Mohamed (data/interim, non versionné)
+## Files
 
-- Détail 🚶 marche + 🚗 véhicule sous le temps santé dans la fiche village.
-- Bouton de saison « ❄❄ Neige forte » : 84 040 habitants au-delà de 60 min (contre 52 980 en hiver modéré et 17 713 en été). Dans la barre latérale, la fiche de synthèse et la page Méthode.
-- À demander à Soulaymane : ajouter ces colonnes au contrat `output/handoff/` pour que les 27 douars restants soient couverts.
+```
+dashboard/
+├── index.html     page structure
+├── styles.css     layout and print styles
+├── config.js      product settings (no data)
+├── app.js         data loading, map, cards, screens, API client
+└── data/          derived layers (see above)
+```
+
+---
+
+## Known limitations
+
+- The isolation score exists for winter only; the season switch changes travel times, not the score.
+- No access surface for severe winter (only summer and winter rasters exist).
+- Some douars lack summer / severe-winter values for health, school or college (version differences in the working files).
+- The map needs internet access; prepare screenshots or a recording as an offline fallback for demos.
+- R3 (mobile convoy) is not implemented — optional, outside the critical path.
+
+## EARI
+
+The handoff contract 1.3.0 adds the **Effective Access & Resilience Index**
+(`eari`, rank, top-20%, equity-intersection, service bundle, ABI). The map
+indicator selector exposes EARI; the old R1 score remains as the reference.
+A follow-up can make EARI the default across the priority table and village
+card.
+
+## Open questions
+
+- Validate the display levels in `config.js > levels` (thresholds 50 / 15 on the isolation score).
+- Add summer, severe-winter and walk/drive columns to `output/handoff/` so every douar is covered.
+- Export the road network (`chefchaouen_road_edges.parquet`) as GeoJSON to show roads and tracks on the map.

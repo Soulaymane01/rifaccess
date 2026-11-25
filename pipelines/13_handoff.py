@@ -26,10 +26,12 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from rifaccess.config import INTERIM_DIR, OUTPUT_DIR  # noqa: E402
+from rifaccess.codes import normalize_douar_code  # noqa: E402
+from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
+from rifaccess.index import add_access_burden, add_eari  # noqa: E402
 
 HANDOFF = OUTPUT_DIR / "handoff"
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.3.0"
 
 
 def clean_columns(df: pd.DataFrame) -> pd.DataFrame:
@@ -40,11 +42,14 @@ def clean_columns(df: pd.DataFrame) -> pd.DataFrame:
 
 def main() -> None:
     HANDOFF.mkdir(parents=True, exist_ok=True)
+    params = load_parameters()
 
     villages = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
     preds = pd.read_csv(OUTPUT_DIR / "tables" / "m1_predictions.csv")
     for frame in (villages, preds):
-        frame["douar_code"] = frame["douar_code"].astype(str).str.zfill(13)
+        frame["douar_code"] = normalize_douar_code(frame["douar_code"])
+    villages = add_eari(villages, params)
+    villages = add_access_burden(villages, params)
 
     pop = villages["population"].fillna(0).to_numpy(dtype=float)
     vuln = villages["vulnerability_pct"].fillna(villages["vulnerability_pct"].median()).to_numpy(dtype=float)
@@ -74,6 +79,16 @@ def main() -> None:
         "rai_classic": villages["rai_classic_flag"].astype(int),
         "rai_time_winter": villages["rai_time_winter_moderate_flag"].astype(int),
         "reasons_winter": villages["reason_codes_winter"],
+        "eari": villages["eari"],
+        "eari_rank": villages["eari_rank"],
+        "eari_top20": villages["eari_top20"].astype(int),
+        "equity_intersection": villages["equity_intersection"].astype(int),
+        "service_bundle": villages["service_bundle"],
+        "access_deficit": villages["access_deficit"],
+        "seasonal_penalty": villages["seasonal_penalty"],
+        "capacity_gap": villages["capacity_gap"],
+        "abi_total": villages["abi_total"],
+        "abi_per_capita": villages["abi_per_capita"],
     })
     v = v.merge(
         preds[["douar_code", "m1_pred_cv", "m1_q10_cv", "m1_q90_cv", "m1_interval_width", "m1_residual"]],
@@ -104,6 +119,9 @@ def main() -> None:
             "mean_time_health_winter_min": float(np.average(winter, weights=p)) if p.sum() else np.nan,
             "mean_vulnerability_pct": float(np.average(g["vulnerability_pct"], weights=p)) if p.sum() else np.nan,
             "mean_isolation_score_winter": float(g["isolation_score_winter"].mean()),
+            "mean_eari": float(np.average(g["eari"], weights=p)) if p.sum() else np.nan,
+            "equity_intersection_douars": int(g["equity_intersection"].sum()),
+            "equity_intersection_population": int(p[g["equity_intersection"] == 1].sum()),
         })
 
     c = (
@@ -171,6 +189,15 @@ def main() -> None:
         "m1_r2_all": round(m1["all"]["r2"], 2),
         "m1_interval_80_coverage": round(m1["all"]["coverage_80"], 3),
         "r2_binding_threshold_min": 60,
+        "r2_demand_confidence": str(plans["demand_confidence"].iloc[0]) if "demand_confidence" in plans else "all",
+        "r2_equity_group": str(plans["equity_group"].iloc[0]) if "equity_group" in plans else "vulnerability_intersection_eari",
+        "r1_eari": {
+            "mean": round(float(v["eari"].mean()), 2),
+            "median": round(float(v["eari"].median()), 2),
+            "top20_douars": int(v["eari_top20"].sum()),
+            "equity_intersection_douars": int(v["equity_intersection"].sum()),
+            "equity_intersection_population": int(v.loc[v["equity_intersection"] == 1, "population"].sum()),
+        },
         "r2_plans_total": int(len(plans)),
         "r2_base_8m_60min": {
             row["objective"]: {
@@ -193,6 +220,7 @@ def main() -> None:
             "children_beyond_30min": int(sbase["uncovered_children_before"].iloc[0]),
             "m2_spatial_auc": round(float(scv["auc"].iloc[0]), 3),
             "binding_threshold_min": 30,
+            "demand_confidence": str(school_plans["demand_confidence"].iloc[0]) if "demand_confidence" in school_plans else "all",
             "base_4m_30min": {
                 row["objective"]: {
                     "sites": int(row["sites_selected"]),
@@ -217,6 +245,9 @@ def main() -> None:
             "60 min winter health-centre time is the policy threshold",
             "one new site per commune",
             "a facility covers all demand within the threshold (no capacity limit)",
+            "R1 keeps the old isolation score as the reference; EARI is the priority/display index",
+            "R2 equity group is vulnerability ∩ EARI (not the vulnerability quintile alone)",
+            "R2 primary siting uses all demand points; high-confidence-only is a sensitivity",
             "costs and thresholds are scenario inputs, not measurements",
             "2,000,000 MAD per primary school (capital cost only) [ASSUMPTION]",
             "30 min winter primary-school time is the policy threshold",

@@ -31,7 +31,7 @@ services:
     environment:
       - RIFACCESS_DB=postgresql+psycopg://rifaccess:${POSTGRES_PASSWORD:-rifaccess}@postgis:5432/rifaccess
       - PYTHONUNBUFFERED=1
-      - RIFACCESS_CORS_ORIGINS=${RIFACCESS_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173}
+      - RIFACCESS_CORS_ORIGINS=${RIFACCESS_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5175,http://127.0.0.1:5175}
     volumes:
       - ./api:/app/api
       - ./src:/app/src

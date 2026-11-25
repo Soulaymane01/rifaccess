@@ -4,14 +4,14 @@
 
 window.RIFACCESS_CONFIG = {
   // Handoff folder. Relative to dashboard/index.html when the repo root is
-  // served on port 5173 (python -m http.server 5173 from the repo root).
-  // Port 5173 is already in the API's CORS allow-list; the API itself uses 8000.
-  // Later: switch to Taha's API (http://localhost:8000/api/v1/).
+  // served with `make dashboard` (default: http://localhost:5175).
+  // Ports 5173 and 5175 are in the API CORS allow-list; the API uses 8000.
+  // If the API is not reachable, the page falls back to output/handoff/.
   dataBase: "../output/handoff/",
   // Taha's backend (api/, docker compose). Used automatically when /health answers;
-  // otherwise the page reads output/handoff/ directly. Port 5173 is in its CORS list.
+  // otherwise the page reads output/handoff/ directly. Ports 5173/5175 are in its CORS list.
   api: { enabled: true, base: "http://localhost:8000/api/v1", timeoutMs: 1500 },
-  expectedSchemaMajor: 1, // contract 1.x (1.1.0 adds school plans; additive)
+  expectedSchemaMajor: 1, // contract 1.x (1.3.0 adds EARI/equity fields; additive)
 
   // Policy threshold (manifest.headline.r2_binding_threshold_min).
   thresholdMin: 60,
@@ -40,7 +40,8 @@ window.RIFACCESS_CONFIG = {
 
   // Indicators the map can colour by.
   indicators: {
-    score: { label: "Score d'isolement", field: "isolation_score_winter", unit: "/100", stops: [0, 15, 40, 70], winterOnly: true },
+    eari: { label: "Indice EARI (priorité)", field: "eari", unit: "/100", stops: [0, 20, 40, 70], winterOnly: true },
+    score: { label: "Ancien score d'isolement (référence)", field: "isolation_score_winter", unit: "/100", stops: [0, 15, 40, 70], winterOnly: true },
     health: { label: "Temps au centre de santé", field: { winter: "time_health_winter_min", summer: "time_health_summer_min", severe: "time_health_severe_min" }, unit: "min", stops: [0, 30, 60, 120] },
     hospital: { label: "Temps à l'hôpital", field: { winter: "time_hospital_winter_min", summer: "time_hospital_summer_min", severe: "time_hospital_severe_min" }, unit: "min", stops: [0, 60, 120, 240] },
     school: { label: "Temps à l'école primaire", field: { winter: "time_primary_school_winter_min", summer: "time_primary_school_summer_min", severe: "time_primary_school_severe_min" }, unit: "min", stops: [0, 30, 60, 120] },
@@ -58,7 +59,7 @@ window.RIFACCESS_CONFIG = {
     college: { label: "Collège", color: "#7c3aed", group: "schools", r: 5.5 },
   },
 
-  // Scenarios (R2). Field names follow output/handoff/README.md (schema 1.1.0).
+  // Scenarios (R2). Field names follow output/handoff/README.md (schema 1.3.0).
   scenarios: {
     health: {
       label: "centres de santé", one: "centre de santé", plans: "r2_plans.csv", sites: "r2_sites.csv",
