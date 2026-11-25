@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RifAccess — Carte d'enclavement</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Naskh+Arabic:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+  <link href="styles.css" rel="stylesheet">
+</head>
+<body>
+  <div id="map" aria-label="Carte des douars"></div>
+
+  <!-- Sidebar -->
+  <aside class="side glass-strong">
+    <div class="logo">
+      <svg width="42" height="32" viewBox="0 0 42 32" aria-hidden="true"><path d="M2 29 L15 8 L22 18 L28 11 L40 29Z" fill="none" stroke="#0ea5e9" stroke-width="2.8" stroke-linejoin="round"/></svg>
+      <div><b>RIFACCESS</b><small>Indice d'accès rural</small></div>
+    </div>
+    <nav class="nav">
+      <a class="on" href="#" data-view="map">Carte d'enclavement</a>
+      <a href="#" data-view="list">Douars prioritaires</a>
+      <a href="#" data-view="scen">Scénarios d'investissement</a>
+      <a href="#" data-view="brief">Fiche de synthèse</a>
+      <a href="#" data-view="method">Méthode &amp; limites</a>
+    </nav>
+    <div class="headline" id="headline"></div>
+    <div class="foot">
+      <b>Sources</b><br>HCP RGPH 2024 · OpenStreetMap · Copernicus DEM · WorldPop<br>
+      <span id="schema"></span><br><span id="source"></span>
+      <p class="caveat">Validé sur données (desk), pas sur le terrain.</p>
+    </div>
+  </aside>
+
+  <!-- Top bar -->
+  <header class="top map-only">
+    <div class="pill">📍 Chefchaouen <span class="muted">(pilote · <span id="nDouars">–</span> douars)</span></div>
+    <div class="pill search">
+      <span>🔍</span>
+      <input id="search" type="search" placeholder="Rechercher un douar, une commune, un code…" autocomplete="off">
+      <div id="results" class="results glass-strong" hidden></div>
+    </div>
+    <div class="pill seg" role="group" aria-label="Saison">
+      <button data-season="summer">☀ Été</button>
+      <button data-season="winter" class="on">❄ Hiver</button>
+      <button data-season="severe" title="Hiver sévère : forte neige (moteur d'accès, étape 05)">❄❄ Neige forte</button>
+    </div>
+    <label class="pill">
+      <select id="indicator" aria-label="Indicateur"></select>
+    </label>
+    <div class="pill chips" role="group" aria-label="Confiance de géolocalisation">
+      <span class="lbl">Confiance</span>
+      <button data-conf="high" class="on">Haute</button>
+      <button data-conf="medium" class="on">Moyenne</button>
+      <button data-conf="low" class="on">Faible</button>
+    </div>
+  </header>
+
+  <!-- Legend -->
+  <section class="glass legend map-only" id="legend"></section>
+
+  <!-- Village / commune card -->
+  <section class="glass card" id="card" hidden></section>
+
+  <!-- Who is isolated -->
+  <section class="glass dist map-only" id="dist"></section>
+
+  <!-- Méthode & limites view -->
+  <section class="brief method-only" id="method"></section>
+
+  <!-- Fiche de synthèse view -->
+  <section class="brief brief-only" id="brief"></section>
+
+  <!-- Douars prioritaires view -->
+  <section class="glass list-panel list-only" id="list"></section>
+
+  <!-- Scenarios view -->
+  <header class="top scen-only" id="scen-top">
+    <div class="pill seg" role="group" aria-label="Équipement"><span class="lbl">Équipement</span>
+      <button data-stype="health" class="on">🏥 Centre de santé</button>
+      <button data-stype="school">🏫 École</button>
+    </div>
+    <div class="pill seg" id="scen-budgets" role="group" aria-label="Budget"></div>
+    <div class="pill seg" id="scen-thresholds" role="group" aria-label="Seuil"></div>
+    <div class="pill hyp" id="scen-hyp"></div>
+    <button class="pill livebtn" id="scen-live" hidden>⚙ Calcul en direct</button>
+  </header>
+  <section class="glass scen-detail scen-only" id="scen-detail"></section>
+  <section class="glass scen-plans scen-only" id="scen-plans"></section>
+
+  <div id="tooltip" class="tooltip" hidden></div>
+  <div id="error" class="error glass-strong" hidden></div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
