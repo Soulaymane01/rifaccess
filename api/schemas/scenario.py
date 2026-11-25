@@ -16,6 +16,12 @@ class R2SiteProperties(BaseModel):
     commune_name_fr: Optional[str] = None
     suitability: Optional[float] = Field(None, description="M2 presence prior score")
     cost_mad: float = Field(..., description="Estimated capital construction cost in MAD")
+    constraint_status: Optional[str] = None
+    in_protected_area_osm: Optional[int] = None
+    in_forest_osm: Optional[int] = None
+    flood_zone_100yr_jrc: Optional[int] = None
+    flood_zone_500yr_jrc: Optional[int] = None
+    dist_river_m: Optional[float] = None
     province: Optional[str] = None
 
 

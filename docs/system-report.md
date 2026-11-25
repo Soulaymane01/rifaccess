@@ -46,8 +46,8 @@ The important distinction is:
 | People beyond 60 min in winter | **52,980** |
 | M1 spatial CV | MAE **15.4 min**, R² **0.46**, 80% coverage **79.8%** |
 | M2 health spatial CV | AUC **0.954**, AP **0.814** |
-| Primary-school baseline, 30 min | **42.5%** of under-15 children |
-| Children beyond 30 min | **60,684** |
+| Primary-school baseline, 30 min | **58.5%** of under-15 children (official 151 schools) |
+| Children beyond 30 min | **43,842** |
 
 At 8 M MAD, the health portfolio trade-off is explicit:
 
@@ -58,7 +58,7 @@ At 8 M MAD, the health portfolio trade-off is explicit:
 | Equity-first | +0.69 pp | 2,397 | **1,519** |
 
 The main recommendation is that the next version should add **capacity
-constraints, land/flood constraints, a better equity definition, and
+constraints, legal land/forest constraints, a better equity definition, and
 uncertainty-aware optimization**. The current system is good at prioritisation;
 it is not yet construction-grade.
 
@@ -120,8 +120,7 @@ a model prediction from silently driving a capital decision.
 - **Region:** 3,017 douars, 146 communes, 8 provinces.
 - **Pilot:** Chefchaouen — **792 douars**, **27 communes**, **349,519 people**.
 - **Facilities (regional bundle):** 1,522.
-- **Chefchaouen facilities:** **65 health centres**, **99 primary schools**,
-  **51 collèges**, **7 hospitals**.
+- **Chefchaouen facilities:** **65 health centres**, **99 HOT/OSM + 151 official MENPS primary schools**, **51 collèges**, **7 hospitals**.
 - **Confidence tiers:** 454 high (213,618 people), 126 medium (50,213), 212 low
   (85,688).
 
@@ -365,7 +364,10 @@ A 1 km grid inside Chefchaouen (**3,881 cells**) is filtered by:
 - population within 5 km ≥ 1,000.
 
 Result: **523 feasible sites**. Sites within 1 km of an existing health centre
-are excluded from new builds: **495 new sites**.
+are excluded from new builds: **495 new sites**. Stage 05c then excludes
+**26 protected-area** and **17 JRC 100-year flood** sites, leaving **480
+eligible** sites (**456 new** after the existing-centre exclusion). Forest,
+river-proximity and 500-year flood are flags.
 
 ### 7.2 Health-centre presence model
 
@@ -399,11 +401,15 @@ Therefore:
 The same matrix is tier-agnostic: it stores site ↔ douar travel time, so it can
 be reused for schools. The school model uses:
 
-- **99 primary schools** vs 320 pseudo-absences,
-- **496 new candidate sites** (>1 km from an existing school),
-- **AUC 0.953 / AP 0.919**,
+- **151 official MENPS primary schools** vs 320 pseudo-absences,
+- **473 new candidate sites** (>1 km from an official school), **435 eligible**
+  after protected-area/100-year-flood constraints,
+- **AUC 0.951 / AP 0.934**,
+- the official school access table for all 792 douars (58.5% covered at 30 min),
 - under-15 population as a proxy for school-age demand,
-- a 30-min policy threshold and 2 M MAD per school.
+- a 30-min policy threshold and 2 M MAD per school,
+- a **school EARI** equity group: under-15 need ∩ school EARI (47 douars /
+  6,060 children).
 
 This is an extension, not a separate network. It is documented in
 `school-siting.md`.
@@ -495,7 +501,7 @@ gives up 1.72 pp to cover 1,519.
 
 ### 8.5 The ceiling
 
-Even 12 M MAD efficient reaches 10,446 people and leaves **42,534** beyond
+Even 12 M MAD efficient reaches 9,708 people and leaves **43,272** beyond
 60 min. New buildings alone will not close the gap. The decision layer is a
 **prioritisation tool**, not a universal coverage machine.
 
@@ -522,25 +528,25 @@ sensitivity.
 
 ### 8.7 School decision layer
 
-At 30 min, only **42.5%** of under-15 children are covered; **60,684** are
-beyond. At 4 M MAD / 30 min:
+At 30 min, **58.5%** of under-15 children are covered (official 151-school
+network); **43,842** are beyond. At 4 M MAD / 30 min:
 
-| Plan | Gain | Children reached | MAD/child | Vulnerable children newly covered |
+| Plan | Gain | Children reached | MAD/child | Equity children newly covered |
 |---|---:|---:|---:|---:|
-| Efficient | **+7.35 pp** | **7,761** | 515 | 2,539 |
-| Balanced | +6.03 pp | 6,365 | 628 | 2,689 |
-| Equity-first | +5.17 pp | 5,463 | 732 | **2,758** |
+| Efficient | **+2.42 pp** | **2,555** | 1,566 | 0 |
+| Balanced | +2.12 pp | 2,239 | 1,787 | 348 |
+| Equity-first | +1.32 pp | 1,398 | 2,862 | **418** |
 
-Even 6 M MAD efficient leaves **50,985 children** beyond 30 min. The school gap
-is larger than the health gap.
+Even 6 M MAD efficient leaves **40,274 children** beyond 30 min. The school gap
+is comparable to the health gap at a stricter threshold.
 
 ### 8.8 How a planner uses it
 
 1. Choose a budget and a policy threshold.
 2. Compare the three plans; read the coverage/equity trade-off.
 3. Inspect the selected sites and the covered/uncovered map.
-4. Check feasibility against land, flood and capacity constraints (not yet in
-   the model).
+4. Check legal land/forest and capacity constraints; flood and protected areas
+   are already applied.
 5. Treat the sites as **options under a scenario**, not fixed coordinates.
 6. Re-run as data, costs or policy change.
 
@@ -555,7 +561,7 @@ is larger than the health gap.
 | M1 | Spatial GroupKFold | MAE 15.4, R² 0.46 | long-tail underprediction |
 | M1 | 80% interval | 79.8% coverage | wide (43.7 min) |
 | M2 health | Spatial CV | AUC 0.954 / AP 0.814 | presence prior, no optimality |
-| M2 school | Spatial CV | AUC 0.953 / AP 0.919 | under-15 proxy, no classrooms |
+| M2 school | Spatial CV | AUC 0.951 / AP 0.934 | official schools; under-15 proxy, no classrooms |
 | R2 | One-factor sensitivity | direction robust | coordinates not robust |
 | R2 | High-confidence sensitivity | equity sites unchanged | scale of need understated |
 | Regional M1 | Spatial CV | R² 0.038, Spearman 0.34 | screening only |
@@ -595,7 +601,7 @@ dashboard is the planner-facing layer; it must show confidence, M1 intervals,
 | Priority | Improvement | Why it matters | Effort | Dependency |
 |---|---|---|---|---|
 | **P0** | Capacity-aware siting | A facility with 2 staff cannot cover an unlimited population | M | Ministry capacity data or proxies |
-| **P0** | Land, flood, protected-area mask | A mathematically optimal site may be unbuildable | S–M | Geo layers |
+| **P0** | Land-tenure / legal forest mask | Flood and protected areas are now applied; legal land/forest is still missing | M | Cadastre / forest service |
 | **P0** | Better equity definition — **done** | Adopted vulnerability ∩ EARI; 37 douars / 12,807 people | S | existing data |
 | **P0** | Remote expert / directorate review | Desk validation is not enough for a capital plan | S | 3–5 calls |
 | **P1** | Uncertainty-aware / robust optimization | Geolocation and travel times are uncertain | M–L | existing intervals |
@@ -712,20 +718,20 @@ The system is a coherent pipeline, not a collection of models:
 
 The strongest result is the **22.7 pp high-confidence Isolation Gap** and the
 explicit **efficiency–equity trade-off**. The weakest parts are the missing
-capacity/land/flood constraints, the weak regional M1, and the fact that the
+capacity/legal-land constraints, the weak regional M1, and the fact that the
 equity group is defined by vulnerability rather than access need.
 
 **What is decision-grade today:** R1 diagnosis, the 60-min prioritisation, and
 the R2 scenario comparison, with confidence and assumptions stated.
 
 **What is not decision-grade yet:** construction siting without capacity, land,
-flood and field checks; regional M1 ranking outside Chefchaouen; treating the
+legal land/forest and field checks; regional M1 ranking outside Chefchaouen; treating the
 selected coordinates as fixed. The old vulnerability-only equity group is no
 longer the primary definition.
 
 **Next three moves:**
 
-1. Add capacity and land/flood constraints.
+1. Add capacity and legal land/forest constraints.
 2. Fix the equity definition and report multiple equity metrics.
 3. Validate the shortlist with the directorates and wire the school scenarios
    into the dashboard.
@@ -740,14 +746,14 @@ longer the primary definition.
 | Pilot douars / communes / population | 792 / 27 / 349,519 |
 | Confidence high / medium / low | 454 / 126 / 212 |
 | Facilities regional / health / primary / collège / hospital | 1,522 / 65 / 99 / 51 / 7 |
-| Candidate sites / new sites | 523 / 495 |
+| Candidate sites / eligible new sites | 523 / 456 |
 | Matrix rows / edges / gateways | 414,216 / 375,832 / 172,570 |
 | M1 MAE / R² / interval coverage | 15.4 min / 0.46 / 79.8% |
 | M2 health AUC / AP | 0.954 / 0.814 |
-| M2 school AUC / AP | 0.953 / 0.919 |
+| M2 school AUC / AP | 0.951 / 0.934 |
 | R1 gap all / high-confidence | 29.9 pp / 22.7 pp |
 | People beyond 60 min | 52,980 |
-| Children beyond 30 min | 60,684 |
+| Children beyond 30 min | 43,842 |
 | R2 plans / school plans | 27 / 27 |
 
 ## Appendix B — Key files

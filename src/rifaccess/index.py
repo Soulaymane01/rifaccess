@@ -116,3 +116,50 @@ def add_access_burden(df: pd.DataFrame, params: dict) -> pd.DataFrame:
     out["abi_total"] = out["abi_school"] + out["abi_health"]
     out["abi_per_capita"] = out["abi_total"] / out["population"].replace(0, np.nan)
     return out
+
+
+def add_school_eari(df: pd.DataFrame, params: dict) -> pd.DataFrame:
+    """School-specific EARI using the official primary-school access table.
+
+    Capacity is intentionally omitted: the MENPS file has no classrooms,
+    teachers or students. The index is access + seasonality, amplified by
+    under-15 need. The equity group is high under-15 need ∩ high school EARI.
+    """
+    out = df.copy()
+    threshold = float(params["thresholds_min"]["primary_school"])
+    beta = float(params["isolation"]["beta_vulnerability"])
+
+    out["school_access_deficit"] = np.clip(
+        (out["time_primary_school_winter_moderate_min"] - threshold) / threshold,
+        0.0,
+        1.0,
+    )
+    out["school_seasonal_penalty"] = np.clip(
+        (
+            out["time_primary_school_winter_moderate_min"]
+            - out["time_primary_school_summer_min"]
+        )
+        / threshold,
+        0.0,
+        1.0,
+    )
+
+    share = out["share_under_15"] / 100.0
+    commune_median = out.groupby("commune_code")["share_under_15"].transform("median") / 100.0
+    province_median = out["share_under_15"].median() / 100.0
+    share = share.fillna(commune_median).fillna(province_median)
+    out["school_need"] = share.rank(pct=True)
+
+    out["school_access_core"] = np.clip(
+        out["school_access_deficit"] + 0.20 * out["school_seasonal_penalty"],
+        0.0,
+        1.0,
+    )
+    out["school_eari"] = (
+        100.0 * out["school_access_core"] * (1.0 + beta * out["school_need"]) / (1.0 + beta)
+    )
+    out["school_eari_rank"] = out["school_eari"].rank(ascending=False, method="min").astype(int)
+    out["school_need_q5"] = out["school_need"] >= out["school_need"].quantile(0.8)
+    out["school_eari_top20"] = out["school_eari"] >= out["school_eari"].quantile(0.8)
+    out["school_equity_intersection"] = out["school_need_q5"] & out["school_eari_top20"]
+    return out

@@ -1,10 +1,10 @@
 {
   "label": "primary_school_presence",
-  "n_positives": 99,
+  "n_positives": 151,
   "n_pseudo_absences": 320,
   "spatial_cv": {
-    "auc": 0.9531881313131313,
-    "average_precision": 0.9192372834361242
+    "auc": 0.9505794701986755,
+    "average_precision": 0.9340833288186158
   },
   "features": [
     "elevation_m",
