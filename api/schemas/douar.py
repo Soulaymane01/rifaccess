@@ -86,6 +86,16 @@ class DouarProperties(BaseModel):
     capacity_gap: Optional[float] = None
     abi_total: Optional[float] = Field(None, description="Access Burden, person-hours/year")
     abi_per_capita: Optional[float] = None
+    school_eari: Optional[float] = Field(None, description="School EARI (0–100)")
+    school_eari_rank: Optional[int] = None
+    school_eari_top20: Optional[int] = None
+    school_equity_intersection: Optional[int] = Field(
+        None, description="1 if high under-15 need AND high school EARI"
+    )
+    school_access_deficit: Optional[float] = None
+    school_seasonal_penalty: Optional[float] = None
+    nearest_primary_school_id: Optional[str] = None
+    nearest_primary_school_name: Optional[str] = None
     r1: Optional[DouarR1Metrics] = None
 
 

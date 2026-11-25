@@ -1,6 +1,6 @@
 {
-  "schema_version": "1.3.0",
-  "generated_at": "2026-11-25T01:22:48+00:00",
+  "schema_version": "1.4.0",
+  "generated_at": "2026-11-25T22:10:13+00:00",
   "province": "Chefchaouen",
   "crs": "EPSG:4326 for lat/lon; times in minutes; costs in MAD",
   "files": {
@@ -41,6 +41,14 @@
         "capacity_gap",
         "abi_total",
         "abi_per_capita",
+        "school_eari",
+        "school_eari_rank",
+        "school_eari_top20",
+        "school_equity_intersection",
+        "school_access_deficit",
+        "school_seasonal_penalty",
+        "nearest_primary_school_id",
+        "nearest_primary_school_name",
         "m1_pred_winter_min",
         "m1_p10_winter_min",
         "m1_q90_winter_min",
@@ -66,6 +74,9 @@
         "mean_eari",
         "equity_intersection_douars",
         "equity_intersection_population",
+        "mean_school_eari",
+        "school_equity_intersection_douars",
+        "school_equity_intersection_population",
         "r1_priority_rank"
       ]
     },
@@ -110,6 +121,12 @@
         "lat",
         "suitability",
         "cost_mad",
+        "constraint_status",
+        "in_protected_area_osm",
+        "in_forest_osm",
+        "flood_zone_100yr_jrc",
+        "flood_zone_500yr_jrc",
+        "dist_river_m",
         "province"
       ]
     },
@@ -119,6 +136,7 @@
         "plan_id",
         "objective",
         "demand_confidence",
+        "equity_group",
         "budget_mad",
         "threshold_min",
         "sites_selected",
@@ -155,6 +173,12 @@
         "school_suitability",
         "dist_nearest_primary_school_km",
         "cost_mad",
+        "constraint_status",
+        "in_protected_area_osm",
+        "in_forest_osm",
+        "flood_zone_100yr_jrc",
+        "flood_zone_500yr_jrc",
+        "dist_river_m",
         "province"
       ]
     }
@@ -169,6 +193,12 @@
     "r2_binding_threshold_min": 60,
     "r2_demand_confidence": "all",
     "r2_equity_group": "vulnerability_intersection_eari",
+    "r1_school_eari": {
+      "mean": 26.79,
+      "top20_douars": 159,
+      "equity_intersection_douars": 47,
+      "equity_intersection_population": 16683
+    },
     "r1_eari": {
       "mean": 20.22,
       "median": 9.92,
@@ -201,32 +231,33 @@
       }
     },
     "school": {
-      "baseline_under15_coverage_30min_pct": 42.5,
-      "children_beyond_30min": 60684,
-      "m2_spatial_auc": 0.953,
+      "baseline_under15_coverage_30min_pct": 58.5,
+      "children_beyond_30min": 43842,
+      "m2_spatial_auc": 0.951,
       "binding_threshold_min": 30,
       "demand_confidence": "all",
+      "equity_group": "under15_intersection_school_eari",
       "base_4m_30min": {
         "efficient": {
           "sites": 2,
-          "coverage_gain_pp": 7.35,
-          "children_reached": 7761,
-          "vulnerable_children_newly_covered": 2539,
-          "selected_site_ids": "M2-0156;M2-0178"
+          "coverage_gain_pp": 2.42,
+          "children_reached": 2555,
+          "vulnerable_children_newly_covered": 0,
+          "selected_site_ids": "M2-0069;M2-0385"
         },
         "balanced": {
           "sites": 2,
-          "coverage_gain_pp": 6.03,
-          "children_reached": 6365,
-          "vulnerable_children_newly_covered": 2689,
-          "selected_site_ids": "M2-0121;M2-0169"
+          "coverage_gain_pp": 2.12,
+          "children_reached": 2239,
+          "vulnerable_children_newly_covered": 348,
+          "selected_site_ids": "M2-0382;M2-0401"
         },
         "equity_first": {
           "sites": 2,
-          "coverage_gain_pp": 5.17,
-          "children_reached": 5463,
-          "vulnerable_children_newly_covered": 2758,
-          "selected_site_ids": "M2-0120;M2-0136"
+          "coverage_gain_pp": 1.32,
+          "children_reached": 1398,
+          "vulnerable_children_newly_covered": 418,
+          "selected_site_ids": "M2-0382;M2-0460"
         }
       }
     }
@@ -241,6 +272,7 @@
     "R2 primary siting uses all demand points; high-confidence-only is a sensitivity",
     "costs and thresholds are scenario inputs, not measurements",
     "2,000,000 MAD per primary school (capital cost only) [ASSUMPTION]",
+    "School equity group is under-15 need ∩ school EARI (47 douars / 6,060 children)",
     "30 min winter primary-school time is the policy threshold",
     "school demand is the under-15 population (proxy for primary-age)"
   ],

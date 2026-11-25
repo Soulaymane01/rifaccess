@@ -57,3 +57,11 @@ costs_mad:
   primary_school: 2000000
   college: 6000000
   road_km: 1500000
+
+# R2 site-constraint policy. Flags come from Stage 05c; these are policy choices.
+constraints:
+  exclude_protected_area: true
+  exclude_flood_100yr: true
+  exclude_flood_500yr: false
+  exclude_forest: false
+  river_buffer_warning_m: 100

@@ -75,6 +75,10 @@ def main() -> None:
     # The M2 score is a presence prior, not a gate: it is near zero for most
     # unbuilt sites. Use the feasible new sites and let coverage decide.
     sites = sites[sites["near_existing_health"] == 0].copy()
+    if "eligible_for_r2" in sites.columns:
+        before_sites = len(sites)
+        sites = sites[sites["eligible_for_r2"] == 1].reset_index(drop=True)
+        print(f"constraint filter: {len(sites)} of {before_sites} new sites eligible for R2")
     print(f"new candidate sites: {len(sites)} (M2 score kept as a descriptive reason, not a filter)")
 
     demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
@@ -188,6 +192,13 @@ def main() -> None:
                         "lon": s["lon"], "lat": s["lat"],
                         "suitability": s["suitability"],
                         "cost_mad": cost_per_site,
+                        **{
+                            c: s[c] for c in (
+                                "constraint_status", "in_protected_area_osm",
+                                "in_forest_osm", "flood_zone_100yr_jrc",
+                                "flood_zone_500yr_jrc", "dist_river_m",
+                            ) if c in selected_sites.columns
+                        },
                     })
                 if len(res.selected) > 0:
                     preferred = plan_name == "balanced" and budget == 8_000_000 and threshold == 60

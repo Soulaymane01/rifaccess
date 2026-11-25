@@ -10,7 +10,7 @@ All analysis is desk-based. Thresholds and costs are policy/engineering assumpti
 
 ## 1. What was varied
 
-R2 base case: **8 M MAD**, **60 min** winter health-centre time, **4 M MAD per site [ASSUMPTION]**, vulnerability weight **0.5**, population-weighted demand on **all 792 douars**, one site per commune, 495 feasible new sites.
+R2 base case: **8 M MAD**, **60 min** winter health-centre time, **4 M MAD per site [ASSUMPTION]**, vulnerability weight **0.5**, population-weighted demand on **all 792 douars**, one site per commune, **480 eligible sites** after protected-area/100-year-flood exclusions.
 
 One factor at a time, 14 scenarios × 3 objectives = 42 optimizer runs:
 
@@ -138,7 +138,7 @@ A ±20% cost change flips the portfolio between one and two facilities. That is 
 
 ### 3.3 Summer improves access, so the gain is smaller
 
-In summer the existing network already covers more people. The best plan adds **+0.99 pp / 3,458 people**, and balanced and equity-first coincide (+0.68 pp / 2,360, 1,252 vulnerable). The equity direction still holds, but the case for new construction is stronger in winter — which is the planning season.
+In summer the existing network already covers more people. The best plan adds **+0.77 pp / 2,678 people**; equity-first adds +0.47 pp / 1,642 (801 equity-group people). The equity direction still holds, but the case for new construction is stronger in winter — which is the planning season.
 
 ---
 

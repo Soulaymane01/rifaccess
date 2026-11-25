@@ -13,14 +13,18 @@
 | Distance to a drivable road ≤ 2 km | filter |
 | Population within 5 km ≥ 1,000 | filter |
 | **Feasible candidate sites** | **523** |
+| Excluded: protected area / JRC 100-year flood | 26 / 17 |
+| **Eligible for R2** | **480** |
 
 The candidate table includes elevation, slope, distance to road, distance to
 paved road, population within 5/10/15 km, distance to the nearest douar,
 distance to the nearest existing health centre, commune, and a
-`near_existing_health` flag.
+`near_existing_health` flag. Stage 05c adds protected-area, forest, river and
+JRC flood flags plus `eligible_for_r2` and `constraint_status`.
 
-Flood and protected-area layers are **not yet included**. Land tenure is not
-modelled. These are stated limitations, not hidden assumptions.
+Protected area and the 100-year flood are **excluded** for R2; forest, river
+proximity and 500-year flood are flags. Legal forest domain and land tenure are
+still not modelled.
 
 Files:
 
