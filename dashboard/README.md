@@ -6,6 +6,9 @@ planner can use: where people are isolated, why, and where to invest.
 **Pilot:** Chefchaouen province — 792 douars, 27 rural communes, 349,519 people.
 **Owner:** Rim (product / frontend).
 
+> The dashboard must work without its author. Everything it shows comes from versioned files or
+> from the platform API — no notebook, no manual step.
+
 ---
 
 ## Quick start
