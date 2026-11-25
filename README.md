@@ -111,6 +111,7 @@ make db-check       # verify table row counts
 | Handoff package | Stable CSV/JSON contract for the dashboard/API in `output/handoff/` (schema v1.2.0, health + school) |
 | Platform API | PostGIS + FastAPI, 13 endpoints, 27 health plans, regional M1; Docker stack documented in `docs/platform-handoff.md` |
 | Final report draft | `docs/final-report.md`: findings, trade-off, limits and 10-minute pitch outline |
+| System report | `docs/system-report.md`: data flow, both ML models, decision layer, validation and improvement roadmap |
 
 The two data facts that matter most:
 
