@@ -102,6 +102,16 @@ def list_douars(
             v.rai_time_winter,
             v.reasons_winter,
             v.isolation_rank,
+            v.eari,
+            v.eari_rank,
+            v.eari_top20,
+            v.equity_intersection,
+            v.service_bundle,
+            v.access_deficit,
+            v.seasonal_penalty,
+            v.capacity_gap,
+            v.abi_total,
+            v.abi_per_capita,
             CASE
                 WHEN v.douar_code IS NOT NULL THEN 'stage05_gis'
                 WHEN t.douar_code IS NOT NULL THEN 'regional_m1_surrogate'
@@ -167,6 +177,16 @@ def list_douars(
             rai_time_winter=r.rai_time_winter,
             reasons_winter=r.reasons_winter,
             isolation_rank=r.isolation_rank,
+            eari=r.eari,
+            eari_rank=r.eari_rank,
+            eari_top20=r.eari_top20,
+            equity_intersection=r.equity_intersection,
+            service_bundle=r.service_bundle,
+            access_deficit=r.access_deficit,
+            seasonal_penalty=r.seasonal_penalty,
+            capacity_gap=r.capacity_gap,
+            abi_total=r.abi_total,
+            abi_per_capita=r.abi_per_capita,
             r1=r1_metrics,
         )
 
@@ -234,6 +254,16 @@ def get_douar(
             v.rai_time_winter,
             v.reasons_winter,
             v.isolation_rank,
+            v.eari,
+            v.eari_rank,
+            v.eari_top20,
+            v.equity_intersection,
+            v.service_bundle,
+            v.access_deficit,
+            v.seasonal_penalty,
+            v.capacity_gap,
+            v.abi_total,
+            v.abi_per_capita,
             CASE
                 WHEN v.douar_code IS NOT NULL THEN 'stage05_gis'
                 WHEN t.douar_code IS NOT NULL THEN 'regional_m1_surrogate'
@@ -301,6 +331,16 @@ def get_douar(
         rai_time_winter=row.rai_time_winter,
         reasons_winter=row.reasons_winter,
         isolation_rank=row.isolation_rank,
+        eari=row.eari,
+        eari_rank=row.eari_rank,
+        eari_top20=row.eari_top20,
+        equity_intersection=row.equity_intersection,
+        service_bundle=row.service_bundle,
+        access_deficit=row.access_deficit,
+        seasonal_penalty=row.seasonal_penalty,
+        capacity_gap=row.capacity_gap,
+        abi_total=row.abi_total,
+        abi_per_capita=row.abi_per_capita,
         r1=r1_metrics,
     )
 

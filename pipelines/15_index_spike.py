@@ -44,31 +44,14 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
+from rifaccess.index import (  # noqa: E402
+    EARI_WEIGHTS,
+    SERVICE_COLS,
+    TRIP_FREQUENCY,
+    add_access_burden,
+    add_eari,
+)
 from rifaccess.optimize import solve_mclp  # noqa: E402
-
-SERVICE_COLS = {
-    "road": "time_road_winter_moderate_min",
-    "primary_school": "time_primary_school_winter_moderate_min",
-    "college": "time_college_winter_moderate_min",
-    "health_centre": "time_health_centre_winter_moderate_min",
-    "hospital": "time_hospital_winter_moderate_min",
-}
-
-# Access deficit is the base. Seasonality and capacity are additive penalties;
-# vulnerability is an amplifier (old R1 logic). An accessible village cannot
-# become "isolated" just because it is vulnerable.
-EARI_WEIGHTS = {
-    "access_deficit": 1.00,
-    "seasonal_penalty": 0.20,
-    "capacity_gap": 0.10,
-}
-
-TRIP_FREQUENCY = {
-    "primary_school": 180,  # school days / year [ASSUMPTION]
-    "college": 180,
-    "health_centre": 2,     # trips / year [ASSUMPTION]
-    "hospital": 1,
-}
 
 NAVY = "#0B1F33"
 TEAL = "#0F766E"
@@ -79,78 +62,18 @@ GREEN = "#059669"
 RED = "#DC2626"
 
 
-def weighted_deficit(df: pd.DataFrame, params: dict) -> pd.Series:
-    thresholds = params["thresholds_min"]
-    weights = params["isolation"]["weights"]
-    deficit = np.zeros(len(df), dtype=float)
-    for service, col in SERVICE_COLS.items():
-        deficit += float(weights[service]) * np.clip(
-            (df[col].to_numpy(dtype=float) - float(thresholds[service]))
-            / float(thresholds[service]),
-            0.0,
-            1.0,
-        )
-    return pd.Series(deficit, index=df.index)
-
-
-def child_population(df: pd.DataFrame) -> pd.Series:
-    share = df["share_under_15"] / 100.0
-    commune_median = df.groupby("commune_code")["share_under_15"].transform("median") / 100.0
-    province_median = df["share_under_15"].median() / 100.0
-    share = share.fillna(commune_median).fillna(province_median)
-    return df["population"].fillna(0.0) * share
-
-
 def build_metrics(df: pd.DataFrame, params: dict) -> pd.DataFrame:
-    out = df.copy()
-    thresholds = params["thresholds_min"]
-    beta = float(params["isolation"]["beta_vulnerability"])
-
-    out["access_deficit"] = weighted_deficit(out, params)
-    out["service_bundle"] = sum(
-        (out[col] <= float(thresholds[service])).astype(int)
-        for service, col in SERVICE_COLS.items()
-    )
+    """Add the shared EARI/ABI metrics and the comparison ranks."""
+    out = add_eari(df, params)
+    out = add_access_burden(out, params)
     out["service_bundle_gap"] = 1.0 - out["service_bundle"] / 5.0
 
-    out["seasonal_gap_min"] = (
-        out["time_health_centre_winter_moderate_min"]
-        - out["time_health_centre_summer_min"]
-    ).clip(lower=0.0)
-    out["seasonal_penalty"] = np.clip(
-        out["seasonal_gap_min"] / float(thresholds["health_centre"]), 0.0, 1.0
-    )
-
-    e2sfca = out["e2sfca_health_winter_moderate"].fillna(0.0)
-    out["capacity_gap"] = 1.0 - e2sfca.rank(pct=True)
-
-    out["need"] = out["vulnerability_pct"].fillna(out["vulnerability_pct"].median())
-    out["access_core"] = np.clip(
-        EARI_WEIGHTS["access_deficit"] * out["access_deficit"]
-        + EARI_WEIGHTS["seasonal_penalty"] * out["seasonal_penalty"]
-        + EARI_WEIGHTS["capacity_gap"] * out["capacity_gap"],
-        0.0,
-        1.0,
-    )
-    out["eari"] = (
-        100.0 * out["access_core"] * (1.0 + beta * out["need"]) / (1.0 + beta)
-    )
-
-    # Old index: use the published R1 value and verify the formula.
+    beta = float(params["isolation"]["beta_vulnerability"])
     out["old_score"] = out["isolation_score_winter_moderate"]
-    out["old_recomputed"] = 100.0 * out["access_deficit"] * (1.0 + beta * out["need"]) / (1.0 + beta)
+    out["old_recomputed"] = (
+        100.0 * out["access_deficit"] * (1.0 + beta * out["need"]) / (1.0 + beta)
+    )
     out["old_flag"] = (out["old_score"] >= 60.0).astype(int)
-
-    out["children"] = child_population(out)
-    abi_components = {}
-    for service in ("primary_school", "college", "health_centre", "hospital"):
-        extra_hours = (out[SERVICE_COLS[service]] - float(thresholds[service])).clip(lower=0.0) / 60.0
-        affected = out["children"] if service in ("primary_school", "college") else out["population"]
-        abi_components[service] = TRIP_FREQUENCY[service] * affected.fillna(0.0) * extra_hours
-    out["abi_school"] = abi_components["primary_school"] + abi_components["college"]
-    out["abi_health"] = abi_components["health_centre"] + abi_components["hospital"]
-    out["abi_total"] = out["abi_school"] + out["abi_health"]
-    out["abi_per_capita"] = out["abi_total"] / out["population"].replace(0, np.nan)
 
     # Ranks: 1 = most isolated; percentile 0–100, higher = more isolated.
     out["rank_old"] = out["old_score"].rank(ascending=False, method="min").astype(int)
@@ -159,12 +82,7 @@ def build_metrics(df: pd.DataFrame, params: dict) -> pd.DataFrame:
     out["pct_old"] = out["old_score"].rank(pct=True) * 100.0
     out["pct_eari"] = out["eari"].rank(pct=True) * 100.0
     out["pct_change"] = out["pct_eari"] - out["pct_old"]
-
-    out["vuln_q5"] = out["need"] >= out["need"].quantile(0.8)
-    out["eari_top20"] = out["eari"] >= out["eari"].quantile(0.8)
-    out["equity_intersection"] = out["vuln_q5"] & out["eari_top20"]
     out["old_top20"] = out["old_score"] >= out["old_score"].quantile(0.8)
-
     return out
 
 

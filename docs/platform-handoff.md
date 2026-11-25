@@ -58,11 +58,11 @@ All geometries are stored in **`EPSG:4326`** (`D-005`) with GIST spatial indices
 | `douars_geolocated` | `data/interim/douars_geolocated.parquet` | 3,017 | All TTH douars with `confidence` (`high`/`medium`/`low`) |
 | `r1_m1` | `output/tables/m1_predictions.csv` | 792 | Chefchaouen M1 CV predictions |
 | `r1_m1_tth` | `output/tables/m1_predictions_tth.csv` | 3,017 | Stage 14 regional M1 predictions across all 8 provinces |
-| `r1_villages` | `output/handoff/r1_villages.csv` | 792 | Chefchaouen R1 diagnosis (GIS times, isolation, RAI, reasons) |
+| `r1_villages` | `output/handoff/r1_villages.csv` | 792 | Chefchaouen R1 diagnosis: GIS times, old score, **EARI**, service bundle, ABI, equity flag |
 | `r1_communes` | `output/handoff/r1_communes.csv` | 27 | Chefchaouen commune-level R1 summary & priority rank |
-| `r2_plans` | `output/handoff/r2_plans.csv` | 27 | Precomputed R2 investment scenarios (`demand_confidence = all`) |
+| `r2_plans` | `output/handoff/r2_plans.csv` | 27 | Precomputed R2 plans (`demand_confidence = all`, `equity_group = vulnerability_intersection_eari`) |
 | `r2_sites` | `output/handoff/r2_sites.csv` | 54 | Selected candidate sites for the 27 precomputed plans |
-| `school_plans` | `output/handoff/school_plans.csv` | 27 | Primary-school scenarios (schema 1.2.0) |
+| `school_plans` | `output/handoff/school_plans.csv` | 27 | Primary-school scenarios (schema 1.3.0) |
 | `school_sites` | `output/handoff/school_sites.csv` | 54 | Selected primary-school sites |
 
 ### Key Design Rule: Regional Scope Preserved (`D-021`)
@@ -83,7 +83,7 @@ All endpoints are served under `/api/v1` (with `/villages` also exposed at root 
 ### Villages / Douars (R1)
 - **`GET /api/v1/douars`** (alias: **`GET /api/v1/villages`**)
   - Query params: `province`, `commune_code`, `confidence` (`high`/`medium`/`low`), `has_r1` (`true`/`false`), `limit` (1–3500), `offset`.
-  - Returns a GeoJSON `FeatureCollection` of Point features.
+  - Returns a GeoJSON `FeatureCollection` of Point features. Each property includes the old `isolation_score_winter`, the display/priority `eari`, `service_bundle` (0–5), `equity_intersection`, and `abi_total`.
   - Always preserves `confidence` and `confidence_score` so the frontend can style low-confidence douars distinctly.
 - **`GET /api/v1/douars/{douar_code}`** (alias: **`GET /api/v1/villages/{douar_code}`**)
   - Accepts padded (`0115103031001`) or unpadded codes; returns full GeoJSON `Feature` + `r1` block.
@@ -95,7 +95,7 @@ All endpoints are served under `/api/v1` (with `/villages` also exposed at root 
 - **`GET /api/v1/facilities/{facility_id}`** — Single facility GeoJSON `Feature`.
 
 ### Scenarios & Optimization (R2)
-- **`GET /api/v1/scenarios`** — Query params: `budget_mad`, `threshold_min` (`60`, `90`, `120`), `objective` (`efficient`, `balanced`, `equity_first`), `province`. Returns the 27 precomputed R2 plans.
+- **`GET /api/v1/scenarios`** — Query params: `budget_mad`, `threshold_min` (`60`, `90`, `120`), `objective` (`efficient`, `balanced`, `equity_first`), `province`. Returns the 27 precomputed R2 plans; each includes `demand_confidence` and `equity_group`. The `most_vulnerable_*` metrics refer to the **vulnerability ∩ EARI** group.
 - **`GET /api/v1/scenarios/{plan_id}`** — Returns plan metrics + GeoJSON `Point` features for all selected facility sites (e.g. `balanced_8M_60min`).
 - **`GET /api/v1/school-scenarios`** — Returns the 27 primary-school plans; filters: `budget_mad` (`2/4/6M`), `threshold_min` (`15/30/45`), `objective`, `province`, `demand_confidence`.
 - **`GET /api/v1/school-scenarios/{plan_id}`** — School plan metrics + GeoJSON selected sites (e.g. `balanced_4M_30min`).
@@ -146,6 +146,7 @@ Since the frontend dashboard is still being integrated, follow these rules when 
    - When `properties.time_health_winter_min !== null` (Chefchaouen pilot), display it as **GIS-observed travel time** alongside `isolation_score_winter` and `reasons_winter`.
    - When `properties.time_health_winter_min === null` (other 7 TTH provinces), fall back to `properties.r1.m1_pred_cv` and label it clearly as **Model-predicted (M1 surrogate)** with its 80% uncertainty interval (`[r1.m1_q10_cv, r1.m1_q90_cv]`).
    - Use `properties.r1.prediction_source`: `stage05_gis` is observed network access; `regional_m1_surrogate` is screening-only extrapolation (R² 0.038 outside the pilot). Never style them the same.
+   - Show `properties.eari` as the **priority/display index** and keep `properties.isolation_score_winter` as the old reference. Show `properties.service_bundle` (0–5) and `properties.equity_intersection` for targeting. `properties.abi_total` is an illustrative burden, not a measurement.
 5. **Scenario Explorer (`R2`) & `503` handling:**
    - Use `GET /api/v1/scenarios` and `GET /api/v1/scenarios/{plan_id}` for the **27 precomputed health plans**; use `/api/v1/school-scenarios` for the 27 school plans.
    - If you connect a custom budget/threshold control to `POST /api/v1/scenarios/solve`, handle **HTTP 503** gracefully (show a notice that live solving needs the Stage 05b travel-time matrix) and fall back to the nearest precomputed plan.
@@ -154,8 +155,8 @@ Since the frontend dashboard is still being integrated, follow these rules when 
 7. **Pagination & Filtering:** `/api/v1/douars` supports `limit` up to `3500` (so you can load all 3,017 TTH douars in one call if needed) or filter by `province`, `commune_code`, `confidence`, and `has_r1`.
 
 ### For Soulaymane (ML & Team Lead)
-1. **Handoff Schema Stability (`D-021`):** Keep column names in `output/handoff/` frozen at schema **`v1.2.0`** (`r1_villages.csv`, `r1_communes.csv`, `r2_plans.csv`, `r2_sites.csv`, plus `school_plans.csv`, `school_sites.csv`), or coordinate any bump before running `make db-reload`. The school files are loaded by `make db-load` and exposed at `/api/v1/school-scenarios`.
-2. **Schema reload:** `v1.2.0` adds `demand_confidence` to `r2_plans` / `school_plans`. Run `make db-reload` after pulling the handoff; the API selects the new column.
+1. **Handoff Schema Stability (`D-021`):** Keep column names in `output/handoff/` frozen at schema **`v1.3.0`** (`r1_villages.csv`, `r1_communes.csv`, `r2_plans.csv`, `r2_sites.csv`, plus `school_plans.csv`, `school_sites.csv`), or coordinate any bump before running `make db-reload`. The school files are loaded by `make db-load` and exposed at `/api/v1/school-scenarios`.
+2. **Schema reload:** `v1.3.0` adds EARI/equity fields to `r1_villages`, `mean_eari`/equity counts to `r1_communes`, and `equity_group` to `r2_plans`. Run `make db-reload` after pulling the handoff; the API selects the new columns.
 3. **Regional M1 Separation:** `scripts/14_m1_regional_predict.py` writes to `output/tables/m1_predictions_tth.csv` and PostGIS table `r1_m1_tth` without modifying `r1_m1` or `r1_villages`.
 4. **No Euclidean Fallback (`D-017`):** `POST /api/v1/scenarios/solve` strictly reads `chefchaouen_site_douar_times.parquet` (`site_id`, `douar_code`, `time_winter_min`) and calls `rifaccess.optimize.solve_mclp` directly.
 

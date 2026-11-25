@@ -36,6 +36,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
+from rifaccess.index import add_eari  # noqa: E402
 from rifaccess.optimize import solve_mclp  # noqa: E402
 
 DEFAULT_MATRIX = INTERIM_DIR / "chefchaouen_site_douar_times.parquet"
@@ -109,12 +110,18 @@ def run_scenario(
     demand_mode: str,
     time_limit: float,
     confidence: str = "all",
+    equity_group: str = "intersection",
 ) -> list[dict]:
     if confidence == "high":
         demand = demand[demand["confidence"].astype(str).str.lower() == "high"].reset_index(drop=True)
+    if equity_group == "vulnerability_q5":
+        equity_mask = demand["vuln_q5"].to_numpy(dtype=bool)
+    elif equity_group == "eari_top20":
+        equity_mask = demand["eari_top20"].to_numpy(dtype=bool)
+    else:
+        equity_mask = demand["equity_intersection"].to_numpy(dtype=bool)
     pop = demand["population"].fillna(0).to_numpy(dtype=float)
     vuln = demand["vulnerability_pct"].fillna(demand["vulnerability_pct"].median()).to_numpy(dtype=float)
-    equity_mask = vuln >= np.quantile(vuln, 0.8)
     base = pop if demand_mode == "population" else np.ones_like(pop)
     weights = base * (1.0 + vuln_weight * vuln)
     existing = demand[f"time_health_centre_{'winter_moderate' if time_col == 'time_winter_min' else 'summer'}_min"].to_numpy(dtype=float)
@@ -154,6 +161,7 @@ def run_scenario(
         out.update({
             "scenario": name, "factor": factor, "value": value,
             "objective": objective, "demand_confidence": confidence,
+            "equity_group": equity_group,
         })
         rows.append(out)
     return rows
@@ -178,6 +186,7 @@ def main() -> None:
     demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     demand["commune_code"] = demand["commune_code"].astype(str)
+    demand = add_eari(demand, params)
     demand = demand.sort_values("douar_code").reset_index(drop=True)
 
     mat = pd.read_parquet(matrix_path)
@@ -201,6 +210,8 @@ def main() -> None:
         ("equal_douar_weights", "demand_mode", "equal", dict(demand_mode="equal")),
         ("summer_season", "season", "summer", dict(time_col="time_summer_min")),
         ("confidence_high", "demand_confidence", "high", dict(confidence="high")),
+        ("equity_vulnerability_q5", "equity_group", "vulnerability_q5", dict(equity_group="vulnerability_q5")),
+        ("equity_eari_top20", "equity_group", "eari_top20", dict(equity_group="eari_top20")),
     ]
 
     rows: list[dict] = []
@@ -208,7 +219,7 @@ def main() -> None:
         cfg = dict(
             budget=8_000_000.0, threshold=60.0, time_col="time_winter_min",
             vuln_weight=0.5, cost_per_site=cost, demand_mode="population",
-            confidence="all",
+            confidence="all", equity_group="intersection",
         )
         cfg.update(override)
         if cfg["time_col"] not in mat.columns:

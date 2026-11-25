@@ -126,6 +126,9 @@ def test_douar_detail_and_r1_metrics():
     assert data["properties"]["r1"]["m1_pred_cv"] is not None
     assert data["properties"]["r1"]["m1_interval_width"] is not None
     assert data["properties"]["r1"]["prediction_source"] == "stage05_gis"
+    assert data["properties"]["eari"] is not None
+    assert data["properties"]["equity_intersection"] in (0, 1)
+    assert data["properties"]["service_bundle"] is not None
 
 
 def test_douar_detail_not_found():
@@ -224,6 +227,8 @@ def test_villages_alias():
     assert props["time_health_winter_min"] is not None
     assert props["isolation_score_winter"] is not None
     assert props["r1"]["prediction_source"] == "stage05_gis"
+    assert props["eari"] is not None
+    assert props["equity_intersection"] in (0, 1)
 
 
 def test_scenarios_list():
@@ -252,6 +257,7 @@ def test_scenario_detail_and_selected_sites():
     assert data["budget_mad"] == 8_000_000
     assert data["threshold_min"] == 60
     assert data["coverage_gain_pp"] > 0
+    assert data["equity_group"] == "vulnerability_intersection_eari"
     assert len(data["sites"]) == 2
     
     # Check site GeoJSON point feature
@@ -281,6 +287,7 @@ def test_school_scenarios_list():
     assert data["total_count"] == 27
     assert len(data["plans"]) == 27
     assert all(p["demand_confidence"] == "all" for p in data["plans"])
+    assert all(p["equity_group"] == "vulnerability_intersection_eari" for p in data["plans"])
 
 
 def test_school_scenarios_filter():

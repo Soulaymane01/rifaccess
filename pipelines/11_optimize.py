@@ -34,6 +34,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
+from rifaccess.index import add_eari  # noqa: E402
 from rifaccess.optimize import solve_mclp  # noqa: E402
 
 DEFAULT_MATRIX = INTERIM_DIR / "chefchaouen_site_douar_times.parquet"
@@ -79,6 +80,7 @@ def main() -> None:
     demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     demand["commune_code"] = demand["commune_code"].astype(str)
+    demand = add_eari(demand, params)
     n_all = len(demand)
     if args.confidence == "high":
         demand = demand[demand["confidence"].astype(str).str.lower() == "high"].copy()
@@ -88,8 +90,10 @@ def main() -> None:
     vuln = demand["vulnerability_pct"].fillna(demand["vulnerability_pct"].median()).to_numpy(dtype=float)
     weights = pop * (1.0 + 0.5 * vuln)
     existing = demand["time_health_centre_winter_moderate_min"].to_numpy(dtype=float)
-    equity_mask = vuln >= np.quantile(vuln, 0.8)
+    equity_mask = demand["equity_intersection"].to_numpy(dtype=bool)
     equity_idx = np.where(equity_mask)[0].tolist()
+    print(f"equity group (vulnerability ∩ EARI): {equity_idx.__len__()} douars, "
+          f"{int(pop[equity_mask].sum()):,} people")
 
     mat = pd.read_parquet(matrix_path)
     if "time_winter_min" not in mat.columns and "time_min" in mat.columns:
@@ -153,6 +157,7 @@ def main() -> None:
                 plan_rows.append({
                     "plan_id": plan_id,
                     "objective": plan_name,
+                    "equity_group": "vulnerability_intersection_eari",
                     "demand_confidence": args.confidence,
                     "budget_mad": budget,
                     "threshold_min": threshold,

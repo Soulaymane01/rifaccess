@@ -1,0 +1,118 @@
+"""Effective Access & Resilience Index (EARI).
+
+Shared implementation for R1, R2 and the handoff.
+
+EARI keeps the old R1 access deficit as its base and adds two penalties:
+
+- seasonal penalty: winter − summer health time, normalised by the threshold;
+- capacity gap: relative E2SFCA capacity disadvantage.
+
+Vulnerability is an amplifier, not an additive component: a village with zero
+access deficit remains at zero even if it is vulnerable. The service bundle
+(0–5) and Access Burden (ABI) are companion metrics, not composite components.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+SERVICE_COLS = {
+    "road": "time_road_winter_moderate_min",
+    "primary_school": "time_primary_school_winter_moderate_min",
+    "college": "time_college_winter_moderate_min",
+    "health_centre": "time_health_centre_winter_moderate_min",
+    "hospital": "time_hospital_winter_moderate_min",
+}
+
+EARI_WEIGHTS = {
+    "access_deficit": 1.00,
+    "seasonal_penalty": 0.20,
+    "capacity_gap": 0.10,
+}
+
+TRIP_FREQUENCY = {
+    "primary_school": 180,  # school days / year [ASSUMPTION]
+    "college": 180,
+    "health_centre": 2,     # trips / year [ASSUMPTION]
+    "hospital": 1,
+}
+
+
+def add_eari(df: pd.DataFrame, params: dict) -> pd.DataFrame:
+    """Return a copy of *df* with EARI components, score and equity flags."""
+    out = df.copy()
+    thresholds = params["thresholds_min"]
+    weights = params["isolation"]["weights"]
+    beta = float(params["isolation"]["beta_vulnerability"])
+
+    deficit = np.zeros(len(out), dtype=float)
+    for service, col in SERVICE_COLS.items():
+        deficit += float(weights[service]) * np.clip(
+            (out[col].to_numpy(dtype=float) - float(thresholds[service]))
+            / float(thresholds[service]),
+            0.0,
+            1.0,
+        )
+    out["access_deficit"] = deficit
+    out["service_bundle"] = sum(
+        (out[col] <= float(thresholds[service])).astype(int)
+        for service, col in SERVICE_COLS.items()
+    )
+
+    out["seasonal_gap_min"] = (
+        out["time_health_centre_winter_moderate_min"]
+        - out["time_health_centre_summer_min"]
+    ).clip(lower=0.0)
+    out["seasonal_penalty"] = np.clip(
+        out["seasonal_gap_min"] / float(thresholds["health_centre"]), 0.0, 1.0
+    )
+
+    e2sfca = out["e2sfca_health_winter_moderate"].fillna(0.0)
+    out["capacity_gap"] = 1.0 - e2sfca.rank(pct=True)
+
+    out["need"] = out["vulnerability_pct"].fillna(out["vulnerability_pct"].median())
+    out["access_core"] = np.clip(
+        EARI_WEIGHTS["access_deficit"] * out["access_deficit"]
+        + EARI_WEIGHTS["seasonal_penalty"] * out["seasonal_penalty"]
+        + EARI_WEIGHTS["capacity_gap"] * out["capacity_gap"],
+        0.0,
+        1.0,
+    )
+    out["eari"] = 100.0 * out["access_core"] * (1.0 + beta * out["need"]) / (1.0 + beta)
+    out["eari_rank"] = out["eari"].rank(ascending=False, method="min").astype(int)
+
+    out["vuln_q5"] = out["need"] >= out["need"].quantile(0.8)
+    out["eari_top20"] = out["eari"] >= out["eari"].quantile(0.8)
+    out["equity_intersection"] = out["vuln_q5"] & out["eari_top20"]
+    return out
+
+
+def child_population(df: pd.DataFrame) -> pd.Series:
+    """Under-15 population, imputed from commune then province medians."""
+    share = df["share_under_15"] / 100.0
+    commune_median = df.groupby("commune_code")["share_under_15"].transform("median") / 100.0
+    province_median = df["share_under_15"].median() / 100.0
+    share = share.fillna(commune_median).fillna(province_median)
+    return df["population"].fillna(0.0) * share
+
+
+def add_access_burden(df: pd.DataFrame, params: dict) -> pd.DataFrame:
+    """Add school/health Access Burden (person-hours per year) [ASSUMPTION]."""
+    out = df.copy()
+    thresholds = params["thresholds_min"]
+    out["children"] = child_population(out)
+
+    components = {}
+    for service, frequency in TRIP_FREQUENCY.items():
+        extra_hours = (
+            out[SERVICE_COLS[service]] - float(thresholds[service])
+        ).clip(lower=0.0) / 60.0
+        affected = out["children"] if service in ("primary_school", "college") else out["population"]
+        components[service] = frequency * affected.fillna(0.0) * extra_hours
+
+    out["abi_school"] = components["primary_school"] + components["college"]
+    out["abi_health"] = components["health_centre"] + components["hospital"]
+    out["abi_total"] = out["abi_school"] + out["abi_health"]
+    out["abi_per_capita"] = out["abi_total"] / out["population"].replace(0, np.nan)
+    return out
