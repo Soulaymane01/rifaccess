@@ -53,11 +53,11 @@ site pair is unchanged (Tizgane, Bni Smih), so the equity result is robust; the
 efficiency result is not.
 
 The same method extends to **primary schools**, using the same tier-agnostic
-travel-time matrix and the official 151-school inventory. At **30 min** in
-winter, **58.5%** of under-15 children are covered; **43,842** are beyond. At
-4 M MAD / 30 min, the efficient plan reaches **2,555 children**, balanced
-**2,239**, and equity-first **1,398** — but equity-first covers **418
-equity-group children** vs 348 for balanced and 0 for efficient.
+travel-time matrix, the official 151-school inventory and the HCP **7–12**
+cohort. At **30 min** in winter, **58.6%** of school-age children are covered;
+**19,532** are beyond. At 4 M MAD / 30 min, the efficient plan reaches **1,235
+children**, balanced **906**, and equity-first **404** — but equity-first
+covers **179 equity-group children** vs 98 for balanced and 0 for efficient.
 
 ---
 
@@ -235,24 +235,24 @@ Full detail: `sensitivity.md`.
 
 ### 5.6 School extension — a large gap
 
-Primary-school access at **30 min** winter, under-15 demand:
+Primary-school access at **30 min** winter, HCP 7–12 demand:
 
 | Threshold | Children within | Share | Children beyond |
 |---|---:|---:|---:|
-| 15 min | 28,465 | 27.0% | 77,116 |
-| **30 min** | **61,739** | **58.5%** | **43,842** |
-| 45 min | 82,549 | 78.2% | 23,032 |
+| 15 min | 12,727 | 27.0% | 34,483 |
+| **30 min** | **27,678** | **58.6%** | **19,532** |
+| 45 min | 36,975 | 78.3% | 10,235 |
 
 4 M MAD / 30 min portfolios:
 
 | Plan | Gain | Children reached | MAD/child | Equity children newly covered |
 |---|---:|---:|---:|---:|
-| Efficient | **+2.42 pp** | **2,555** | 1,566 | 0 |
-| Balanced | +2.12 pp | 2,239 | 1,787 | 348 |
-| Equity-first | +1.32 pp | 1,398 | 2,862 | **418** |
+| Efficient | **+2.62 pp** | **1,235** | 3,238 | 0 |
+| Balanced | +1.92 pp | 906 | 4,413 | 98 |
+| Equity-first | +0.86 pp | 404 | 9,900 | **179** |
 
 Schools are more dispersed than health centres, and the 30-min walking
-threshold is stricter. Even 6 M MAD efficient leaves **40,274 children** beyond
+threshold is stricter. Even 6 M MAD efficient leaves **17,861 children** beyond
 30 min. Full detail: `school-siting.md`.
 
 ---
@@ -264,7 +264,9 @@ threshold is stricter. Even 6 M MAD efficient leaves **40,274 children** beyond
 - a transparent access diagnosis with confidence tiers;
 - a scenario generator that exposes efficiency–equity trade-offs;
 - a prioritisation aid for planners;
-- reproducible: every table comes from a script in `pipelines/`.
+- reproducible: every table comes from a script in `pipelines/`; the
+  CP-SAT portfolios use one worker and seed 42, so the selected sites are
+  repeatable.
 
 **It is not:**
 
@@ -287,13 +289,15 @@ threshold is stricter. Even 6 M MAD efficient leaves **40,274 children** beyond
    benchmark: efficient.
 4. **Use EARI as the R1 priority/display index** and **vulnerability ∩ EARI** as the health R2 equity group; keep the old isolation score as the reference.
 5. **Treat sites as options.** State the threshold and cost with every map.
-6. **Use 30 min as the school policy line.** 58.5% of children are within it;
-   43,842 are still beyond, comparable to the health gap at a stricter threshold.
+6. **Use 30 min as the school policy line.** 58.6% of the HCP 7–12 cohort is
+   within it; 19,532 are still beyond, at a stricter threshold than health.
 7. **Collect the missing constraints before construction:** capacity/staffing/
    classrooms, legal land/forest tenure, and a field check of the selected
    sites. Flood and protected areas are already constrained.
 8. **Do not overclaim.** The model is a surrogate; the matrix is network-based,
-   not field-observed; school demand is under-15, not primary-age.
+   not field-observed; school demand is the HCP 7–12 cohort, allocated by
+   under-15 share. School times correlate only weakly with HCP self-reported
+   distance (Spearman **0.081**), so school access is not externally validated.
 
 ---
 
@@ -360,7 +364,7 @@ from terrain and roads to village diagnosis, a suitability model and a
 budget-constrained optimizer. At 8 M MAD, the efficient plan reaches 8,440
 people but no extra equity-group people; the equity-first plan reaches 1,519
 equity-group people but only 2,397 in total. The same method shows that only
-58.5% of children are within 30 min of a primary school. The tool makes the
+58.6% of school-age children are within 30 min of a primary school. The tool makes the
 efficiency–equity choice visible. It is desk-validated, not field-validated,
 and the selected sites are options under a scenario.
 
@@ -373,7 +377,9 @@ and the selected sites are options under a scenario.
   decision-grade for location. R2 primary siting still uses all demand points
   (D-015); high-confidence-only is a sensitivity and understates the need.
 - **No capacity constraint.** A facility covers all demand within the threshold;
-  staffing and beds are not modelled. Flood/protected areas are included.
+  staffing and beds are not modelled. A relative capacity-pressure diagnostic is
+  in `docs/capacity.md`; it is not a hard constraint. Flood/protected areas are
+  included.
 - **No legal land-tenure or forest-domain layer.** Flood (JRC 100/500-year)
   and protected areas are now included; forest/river are proxies.
 - **Cost is an assumption** (4 M MAD capital per health centre), and the result
@@ -381,6 +387,6 @@ and the selected sites are options under a scenario.
 - **One site per commune**, 1 km candidate grid — a modelling choice.
 - **M1 is a surrogate**, and its 80% interval is wide (43.7 min).
 - **The matrix is network-validated, not field-observed.**
-- **School demand is under-15**, not primary-age (6–11); 164 douars have
+- **School demand is the HCP 7–12 cohort**, allocated by under-15 share; 164 douars have
   imputed age shares.
 - **One-factor-at-a-time sensitivity**; interactions are not explored.

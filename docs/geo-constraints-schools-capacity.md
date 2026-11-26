@@ -69,10 +69,12 @@
 | Threshold | 99 OSM schools | 151 official schools |
 |---|---:|---:|
 | 15 min | 12.4% | 27.0% |
-| 30 min | 42.5% | 58.5% |
-| 45 min | 71.0% | 78.2% |
+| 30 min | 42.5% | 58.6% |
+| 45 min | 71.0% | 78.3% |
 
-  The official list changes the school headline. `14_school_siting.py` was rerun on this table, so the baseline and the siting now use the same 151 schools.
+  The 151-school column uses the HCP 7–12 cohort (not under-15).
+
+  The official list changes the school headline. `14_school_siting.py` was rerun on this table and on the HCP 7–12 cohort, so the baseline and the siting use the same schools and demand.
 
 ---
 
@@ -86,7 +88,7 @@
 | `stage05_supply_weight` | The relative weight already used by Stage 05 E2SFCA (DR 0.2, other centres 0.5, hospital 1.0). This is an **assumption**, not an MSPS figure. |
 | `possible_duplicate_of` | 8 OSM/Healthsites points that are the same facility as an official one: 4 extra "Hôpital Mohamed V" points, and 2 points each for "Al Haouta" and "Ain el Haouzi". |
 
-`health_capacity_category_mapping.csv` gives the official label for each category, taken from the legend inside `essp_2025.xlsx`. Its `beds_norm`/`staff_norm` columns are blank: MSPS normative staffing figures are not in the repo. To use bed or staff numbers, take them from an official MSPS document and record the source.
+`health_capacity_category_mapping.csv` gives the official label for each category, taken from the legend inside `essp_2025.xlsx`. The relative pressure diagnostic is in [capacity.md](capacity.md); it is not a capacity constraint. Its `beds_norm`/`staff_norm` columns are blank: MSPS normative staffing figures are not in the repo. To use bed or staff numbers, take them from an official MSPS document and record the source.
 
 > [!WARNING]
 > **Known issue in the Stage 05 baseline:** the 8 duplicate points also exist in `facilities_tth.parquet`. They do not change the nearest-facility travel times, because they sit at the same locations. They do inflate supply in Chefchaouen city for E2SFCA. They are flagged here, not removed, so the published headline numbers stay unchanged.

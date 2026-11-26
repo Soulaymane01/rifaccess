@@ -58,11 +58,11 @@ All geometries are stored in **`EPSG:4326`** (`D-005`) with GIST spatial indices
 | `douars_geolocated` | `data/interim/douars_geolocated.parquet` | 3,017 | All TTH douars with `confidence` (`high`/`medium`/`low`) |
 | `r1_m1` | `output/tables/m1_predictions.csv` | 792 | Chefchaouen M1 CV predictions |
 | `r1_m1_tth` | `output/tables/m1_predictions_tth.csv` | 3,017 | Stage 14 regional M1 predictions across all 8 provinces |
-| `r1_villages` | `output/handoff/r1_villages.csv` | 792 | Chefchaouen R1 diagnosis: GIS times, old score, **EARI**, service bundle, ABI, health + school equity flags |
+| `r1_villages` | `output/handoff/r1_villages.csv` | 792 | Chefchaouen R1 diagnosis: GIS times, old score, **EARI**, service bundle, ABI, primary-age demand, health + school equity flags |
 | `r1_communes` | `output/handoff/r1_communes.csv` | 27 | Chefchaouen commune-level R1 summary & priority rank |
 | `r2_plans` | `output/handoff/r2_plans.csv` | 27 | Precomputed R2 plans (`demand_confidence = all`, `equity_group = vulnerability_intersection_eari`) |
 | `r2_sites` | `output/handoff/r2_sites.csv` | 54 | Selected sites + Stage 05c constraint audit flags |
-| `school_plans` | `output/handoff/school_plans.csv` | 27 | Primary-school scenarios (`equity_group = under15_intersection_school_eari`) |
+| `school_plans` | `output/handoff/school_plans.csv` | 27 | Primary-school scenarios (`equity_group = primary_age_intersection_school_eari`) |
 | `school_sites` | `output/handoff/school_sites.csv` | 54 | Selected school sites + constraint audit flags |
 
 ### Key Design Rule: Regional Scope Preserved (`D-021`)
@@ -157,8 +157,8 @@ Since the frontend dashboard is still being integrated, follow these rules when 
 7. **Pagination & Filtering:** `/api/v1/douars` supports `limit` up to `3500` (so you can load all 3,017 TTH douars in one call if needed) or filter by `province`, `commune_code`, `confidence`, and `has_r1`.
 
 ### For Soulaymane (ML & Team Lead)
-1. **Handoff Schema Stability (`D-021`):** Keep column names in `output/handoff/` frozen at schema **`v1.4.0`** (`r1_villages.csv`, `r1_communes.csv`, `r2_plans.csv`, `r2_sites.csv`, plus `school_plans.csv`, `school_sites.csv`), or coordinate any bump before running `make db-reload`. The school files are loaded by `make db-load` and exposed at `/api/v1/school-scenarios`.
-2. **Schema reload:** `v1.4.0` adds constraint flags to `r2_sites`/`school_sites`, `equity_group` to `school_plans`, and the official-school baseline / school EARI. Run `make db-reload` after pulling the handoff; the API selects the new columns. **Data revision (same schema, 2026-11-26):** EARI/ABI now use the official 151-school access table, so `eari`, `abi_*`, `equity_intersection` and `most_vulnerable_*` values changed; reload again.
+1. **Handoff Schema Stability (`D-021`):** Keep column names in `output/handoff/` frozen at schema **`v1.5.0`** (`r1_villages.csv`, `r1_communes.csv`, `r2_plans.csv`, `r2_sites.csv`, plus `school_plans.csv`, `school_sites.csv`), or coordinate any bump before running `make db-reload`. The school files are loaded by `make db-load` and exposed at `/api/v1/school-scenarios`.
+2. **Schema reload:** `v1.5.0` adds the HCP 7–12 school-demand fields and school-equity fields; it also carries the constraint flags to `r2_sites`/`school_sites`, `equity_group` to `school_plans`, the official-school baseline / school EARI, and primary-age demand. `school_plans.equity_group` is now `primary_age_intersection_school_eari`. Run `make db-reload` after pulling the handoff; the API selects the new columns. **Data revision (in 1.5.0):** EARI/ABI now use the official 151-school access table, so `eari`, `abi_*`, `equity_intersection` and `most_vulnerable_*` values changed; reload again.
 3. **Regional M1 Separation:** `scripts/14_m1_regional_predict.py` writes to `output/tables/m1_predictions_tth.csv` and PostGIS table `r1_m1_tth` without modifying `r1_m1` or `r1_villages`.
 4. **No Euclidean Fallback (`D-017`):** `POST /api/v1/scenarios/solve` strictly reads `chefchaouen_site_douar_times.parquet` (`site_id`, `douar_code`, `time_winter_min`) and calls `rifaccess.optimize.solve_mclp` directly.
 

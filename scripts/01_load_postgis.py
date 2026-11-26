@@ -6,7 +6,7 @@ the Geo and ML pipelines (stages 02–07) and loads them into PostGIS tables
 with spatial indices, standard coordinate reference systems (EPSG:4326),
 and string primary keys.
 
-Tables loaded (handoff schema 1.4.0):
+Tables loaded (handoff schema 1.5.0):
 1. tth_communes           <- data/interim/osm/tth_communes.gpkg (or .geojson)
 2. facilities_tth         <- data/interim/facilities_tth.parquet (or .geojson)
 3. douars_geolocated      <- data/interim/douars_geolocated.parquet (or .geojson)

@@ -68,9 +68,12 @@ def list_communes(
             rc.mean_eari,
             rc.equity_intersection_douars,
             rc.equity_intersection_population,
+            rc.primary_age_population,
+            rc.mean_primary_enrollment_pct,
             rc.mean_school_eari,
             rc.school_equity_intersection_douars,
             rc.school_equity_intersection_population,
+            rc.school_equity_intersection_children,
             rc.r1_priority_rank,
             CASE WHEN :include_geom THEN ST_AsGeoJSON(c.geometry) ELSE NULL END AS geom_json
         FROM tth_communes c
@@ -110,9 +113,12 @@ def list_communes(
             mean_eari=r.mean_eari,
             equity_intersection_douars=r.equity_intersection_douars,
             equity_intersection_population=r.equity_intersection_population,
+            primary_age_population=r.primary_age_population,
+            mean_primary_enrollment_pct=r.mean_primary_enrollment_pct,
             mean_school_eari=r.mean_school_eari,
             school_equity_intersection_douars=r.school_equity_intersection_douars,
             school_equity_intersection_population=r.school_equity_intersection_population,
+            school_equity_intersection_children=r.school_equity_intersection_children,
             r1_priority_rank=r.r1_priority_rank,
         )
         features.append(
@@ -156,9 +162,12 @@ def get_commune(
             rc.mean_eari,
             rc.equity_intersection_douars,
             rc.equity_intersection_population,
+            rc.primary_age_population,
+            rc.mean_primary_enrollment_pct,
             rc.mean_school_eari,
             rc.school_equity_intersection_douars,
             rc.school_equity_intersection_population,
+            rc.school_equity_intersection_children,
             rc.r1_priority_rank,
             ST_AsGeoJSON(c.geometry) AS geom_json
         FROM tth_communes c
@@ -200,9 +209,12 @@ def get_commune(
         mean_eari=row.mean_eari,
         equity_intersection_douars=row.equity_intersection_douars,
         equity_intersection_population=row.equity_intersection_population,
+        primary_age_population=row.primary_age_population,
+        mean_primary_enrollment_pct=row.mean_primary_enrollment_pct,
         mean_school_eari=row.mean_school_eari,
         school_equity_intersection_douars=row.school_equity_intersection_douars,
         school_equity_intersection_population=row.school_equity_intersection_population,
+        school_equity_intersection_children=row.school_equity_intersection_children,
         r1_priority_rank=row.r1_priority_rank,
     )
 

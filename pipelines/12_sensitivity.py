@@ -138,7 +138,7 @@ def run_scenario(
     probe = solve_mclp(
         weights_thr.tolist(), coverage_sets, [cost_per_site] * len(sites),
         budget, equity_indices=equity_idx_thr, equity_first=True,
-        site_groups=groups, max_per_group=1, time_limit_s=time_limit,
+        site_groups=groups, max_per_group=1, time_limit_s=time_limit, deterministic=True,
     )
     eq_frac = (0.5 * probe.equity_weight / eq_total) if eq_total > 0 else 0.0
 
@@ -152,7 +152,7 @@ def run_scenario(
             weights_thr.tolist(), coverage_sets, [cost_per_site] * len(sites),
             budget, equity_indices=equity_idx_thr,
             site_groups=groups, max_per_group=1,
-            time_limit_s=time_limit, **kwargs,
+            time_limit_s=time_limit, deterministic=True, **kwargs,
         )
         out = evaluate_plan(
             res, sites, mat, demand, time_col=time_col, threshold=threshold,

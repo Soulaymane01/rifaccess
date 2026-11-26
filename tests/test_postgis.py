@@ -128,7 +128,7 @@ def test_school_tables(db_engine):
 
 
 def test_handoff_schema_1_4_columns(db_engine):
-    """The PostGIS tables expose the 1.4.0 EARI, school and constraint fields."""
+    """The PostGIS tables expose the 1.5.0 EARI, primary-age and constraint fields."""
     with db_engine.connect() as conn:
         village_cols = {
             r[0]
@@ -139,7 +139,7 @@ def test_handoff_schema_1_4_columns(db_engine):
                 )
             ).fetchall()
         }
-        assert {"school_eari", "school_equity_intersection", "share_under_15"} <= village_cols
+        assert {"school_eari", "school_equity_intersection", "share_under_15", "primary_age_population"} <= village_cols
 
         commune_cols = {
             r[0]
@@ -150,7 +150,7 @@ def test_handoff_schema_1_4_columns(db_engine):
                 )
             ).fetchall()
         }
-        assert {"mean_eari", "mean_school_eari", "school_equity_intersection_douars"} <= commune_cols
+        assert {"mean_eari", "mean_school_eari", "school_equity_intersection_douars", "primary_age_population"} <= commune_cols
 
         site_cols = {
             r[0]

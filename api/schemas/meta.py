@@ -12,7 +12,7 @@ class HealthResponse(BaseModel):
     database: str
     postgis_version: Optional[str] = None
     tables: Dict[str, int] = Field(..., description="Row counts for key tables")
-    version: str = "0.4.0"
+    version: str = "0.5.0"
     timestamp: str
 
 

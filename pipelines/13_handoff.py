@@ -28,6 +28,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
+from rifaccess.demographics import allocate_primary_age, load_primary_age_by_commune  # noqa: E402
 from rifaccess.index import (  # noqa: E402
     add_access_burden,
     add_eari,
@@ -36,7 +37,7 @@ from rifaccess.index import (  # noqa: E402
 )
 
 HANDOFF = OUTPUT_DIR / "handoff"
-SCHEMA_VERSION = "1.4.0"
+SCHEMA_VERSION = "1.5.0"
 
 
 def clean_columns(df: pd.DataFrame) -> pd.DataFrame:
@@ -66,10 +67,18 @@ def main() -> None:
     else:
         print("WARNING: official school access missing; EARI/ABI use old Stage 05 school times")
 
+    primary = load_primary_age_by_commune(set(villages["commune_code"]))
+    villages = allocate_primary_age(villages, primary)
+    print(f"primary-age demand: {villages['primary_age_population'].sum():,.0f} children (HCP 7-12)")
+
     villages = add_eari(villages, params)
-    villages = add_access_burden(villages, params)
+    villages = add_access_burden(
+        villages, params, primary_children=villages["primary_age_population"]
+    )
     if has_official_access:
-        villages = add_school_eari(villages, params)
+        villages = add_school_eari(
+            villages, params, need_share=villages["primary_age_share"]
+        )
     else:
         print("WARNING: official school access missing; school EARI not added to handoff")
 
@@ -90,6 +99,9 @@ def main() -> None:
         "vulnerability_pct": villages["vulnerability_pct"],
         "share_under_15": villages["share_under_15"],
         "share_60_plus": villages["share_60_plus"],
+        "primary_age_population": villages["primary_age_population"],
+        "primary_age_share": villages["primary_age_share"],
+        "primary_enrollment_pct": villages["primary_enrollment_pct"],
         "time_health_winter_min": villages["time_health_centre_winter_moderate_min"],
         "time_health_summer_min": villages["time_health_centre_summer_min"],
         "time_primary_school_winter_min": villages["time_primary_school_winter_moderate_min"],
@@ -152,9 +164,12 @@ def main() -> None:
             "mean_eari": float(np.average(g["eari"], weights=p)) if p.sum() else np.nan,
             "equity_intersection_douars": int(g["equity_intersection"].sum()),
             "equity_intersection_population": int(p[g["equity_intersection"] == 1].sum()),
+            "primary_age_population": float(g["primary_age_population"].sum()),
+            "mean_primary_enrollment_pct": float(np.average(g["primary_enrollment_pct"], weights=p)) if p.sum() else np.nan,
             "mean_school_eari": float(np.average(g["school_eari"], weights=p)) if "school_eari" in g and p.sum() else np.nan,
             "school_equity_intersection_douars": int(g["school_equity_intersection"].sum()) if "school_equity_intersection" in g else 0,
             "school_equity_intersection_population": int(p[g["school_equity_intersection"] == 1].sum()) if "school_equity_intersection" in g else 0,
+            "school_equity_intersection_children": float(g.loc[g["school_equity_intersection"] == 1, "primary_age_population"].sum()) if "school_equity_intersection" in g else 0.0,
         })
 
     c = (
@@ -229,7 +244,7 @@ def main() -> None:
             "top20_douars": int(v["school_eari_top20"].sum()) if "school_eari_top20" in v else 0,
             "equity_intersection_douars": int(v["school_equity_intersection"].sum()) if "school_equity_intersection" in v else 0,
             "equity_intersection_population": int(v.loc[v["school_equity_intersection"] == 1, "population"].sum()) if "school_equity_intersection" in v else 0,
-            "equity_intersection_children": int(villages.loc[villages["school_equity_intersection"] == 1, "children"].sum()) if "school_equity_intersection" in villages else 0,
+            "equity_intersection_children": int(villages.loc[villages["school_equity_intersection"] == 1, "primary_age_population"].sum()) if "school_equity_intersection" in villages else 0,
         },
         "r1_eari": {
             "mean": round(float(v["eari"].mean()), 2),
@@ -256,13 +271,13 @@ def main() -> None:
         scv = pd.read_csv(OUTPUT_DIR / "tables" / "school_m2_cv.csv")
         sbase = school_plans[(school_plans["budget_mad"] == 4_000_000) & (school_plans["threshold_min"] == 30)]
         headline["school"] = {
-            "baseline_under15_coverage_30min_pct": round(float(sbase["coverage_before_pct"].iloc[0]), 1),
+            "baseline_primary_age_coverage_30min_pct": round(float(sbase["coverage_before_pct"].iloc[0]), 1),
             "children_beyond_30min": int(sbase["uncovered_children_before"].iloc[0]),
             "m2_spatial_auc": round(float(scv["auc"].iloc[0]), 3),
             "binding_threshold_min": 30,
             "demand_confidence": str(school_plans["demand_confidence"].iloc[0]) if "demand_confidence" in school_plans else "all",
-            "equity_group": str(school_plans["equity_group"].iloc[0]) if "equity_group" in school_plans else "under15_intersection_school_eari",
-            "equity_group_children": int(villages.loc[villages["school_equity_intersection"] == 1, "children"].sum()) if "school_equity_intersection" in villages else 0,
+            "equity_group": str(school_plans["equity_group"].iloc[0]) if "equity_group" in school_plans else "primary_age_intersection_school_eari",
+            "equity_group_children": int(villages.loc[villages["school_equity_intersection"] == 1, "primary_age_population"].sum()) if "school_equity_intersection" in villages else 0,
             "base_4m_30min": {
                 row["objective"]: {
                     "sites": int(row["sites_selected"]),
@@ -293,9 +308,9 @@ def main() -> None:
             "R2 excludes protected areas and the JRC 100-year flood zone; forest, river proximity and the 500-year flood are flags",
             "costs and thresholds are scenario inputs, not measurements",
             "2,000,000 MAD per primary school (capital cost only) [ASSUMPTION]",
-            "School equity group is under-15 need ∩ school EARI (47 douars / 6,060 children)",
+            "School equity group is primary-age need ∩ school EARI",
             "30 min winter primary-school time is the policy threshold",
-            "school demand is the under-15 population (proxy for primary-age)",
+            "school demand is the HCP 7-12 population, allocated from commune to douar by under-15 share",
         ],
         "caveats": [
             "desk validation only; no field visits or interviews",
