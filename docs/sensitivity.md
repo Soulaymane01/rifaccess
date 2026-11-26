@@ -181,7 +181,9 @@ The high-confidence headline (22.7 pp gap) and the all-douar figure (29.9 pp) ar
 - One-factor-at-a-time; interactions (e.g. threshold × cost) are not explored.
 - Costs are assumptions; no staffing, equipment, recurrent costs or land.
 - No capacity constraint: a facility covers all demand within the threshold.
-- No flood, protected-area or land-tenure constraints.
+- Protected areas and the JRC 100-year flood are excluded; forest, river
+  proximity and the 500-year flood are flags. Legal land/forest tenure is not
+  modelled.
 - The matrix is validated against Stage 05, not field observations.
 - Desk validation only.
 

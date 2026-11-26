@@ -125,3 +125,49 @@ def test_school_tables(db_engine):
         sites = conn.execute(text("SELECT COUNT(*) FROM school_sites;")).scalar()
         assert plans == 27
         assert sites == 54
+
+
+def test_handoff_schema_1_4_columns(db_engine):
+    """The PostGIS tables expose the 1.4.0 EARI, school and constraint fields."""
+    with db_engine.connect() as conn:
+        village_cols = {
+            r[0]
+            for r in conn.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_name = 'r1_villages';"
+                )
+            ).fetchall()
+        }
+        assert {"school_eari", "school_equity_intersection", "share_under_15"} <= village_cols
+
+        commune_cols = {
+            r[0]
+            for r in conn.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_name = 'r1_communes';"
+                )
+            ).fetchall()
+        }
+        assert {"mean_eari", "mean_school_eari", "school_equity_intersection_douars"} <= commune_cols
+
+        site_cols = {
+            r[0]
+            for r in conn.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_name = 'r2_sites';"
+                )
+            ).fetchall()
+        }
+        assert {"constraint_status", "flood_zone_100yr_jrc", "dist_river_m"} <= site_cols
+
+        # Selected sites must pass the hard constraints.
+        bad = conn.execute(
+            text(
+                "SELECT COUNT(*) FROM r2_sites "
+                "WHERE in_protected_area_osm = 1 OR flood_zone_100yr_jrc = 1;"
+            )
+        ).scalar()
+        assert bad == 0

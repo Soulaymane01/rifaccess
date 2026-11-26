@@ -63,7 +63,14 @@ def list_communes(
             rc.pct_covered_60_summer,
             rc.population_beyond_60_winter,
             rc.mean_time_health_winter_min,
+            rc.mean_vulnerability_pct,
             rc.mean_isolation_score_winter,
+            rc.mean_eari,
+            rc.equity_intersection_douars,
+            rc.equity_intersection_population,
+            rc.mean_school_eari,
+            rc.school_equity_intersection_douars,
+            rc.school_equity_intersection_population,
             rc.r1_priority_rank,
             CASE WHEN :include_geom THEN ST_AsGeoJSON(c.geometry) ELSE NULL END AS geom_json
         FROM tth_communes c
@@ -98,7 +105,14 @@ def list_communes(
             pct_covered_60_summer=r.pct_covered_60_summer,
             population_beyond_60_winter=r.population_beyond_60_winter,
             mean_time_health_winter_min=r.mean_time_health_winter_min,
+            mean_vulnerability_pct=r.mean_vulnerability_pct,
             mean_isolation_score_winter=r.mean_isolation_score_winter,
+            mean_eari=r.mean_eari,
+            equity_intersection_douars=r.equity_intersection_douars,
+            equity_intersection_population=r.equity_intersection_population,
+            mean_school_eari=r.mean_school_eari,
+            school_equity_intersection_douars=r.school_equity_intersection_douars,
+            school_equity_intersection_population=r.school_equity_intersection_population,
             r1_priority_rank=r.r1_priority_rank,
         )
         features.append(
@@ -137,7 +151,14 @@ def get_commune(
             rc.pct_covered_60_summer,
             rc.population_beyond_60_winter,
             rc.mean_time_health_winter_min,
+            rc.mean_vulnerability_pct,
             rc.mean_isolation_score_winter,
+            rc.mean_eari,
+            rc.equity_intersection_douars,
+            rc.equity_intersection_population,
+            rc.mean_school_eari,
+            rc.school_equity_intersection_douars,
+            rc.school_equity_intersection_population,
             rc.r1_priority_rank,
             ST_AsGeoJSON(c.geometry) AS geom_json
         FROM tth_communes c
@@ -174,7 +195,14 @@ def get_commune(
         pct_covered_60_summer=row.pct_covered_60_summer,
         population_beyond_60_winter=row.population_beyond_60_winter,
         mean_time_health_winter_min=row.mean_time_health_winter_min,
+        mean_vulnerability_pct=row.mean_vulnerability_pct,
         mean_isolation_score_winter=row.mean_isolation_score_winter,
+        mean_eari=row.mean_eari,
+        equity_intersection_douars=row.equity_intersection_douars,
+        equity_intersection_population=row.equity_intersection_population,
+        mean_school_eari=row.mean_school_eari,
+        school_equity_intersection_douars=row.school_equity_intersection_douars,
+        school_equity_intersection_population=row.school_equity_intersection_population,
         r1_priority_rank=row.r1_priority_rank,
     )
 

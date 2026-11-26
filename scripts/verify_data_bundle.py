@@ -13,6 +13,7 @@ metrics and raster grid, then compares them with the local `data/` copy.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -22,7 +23,7 @@ import pandas as pd
 import rasterio
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_BUNDLE = Path("/home/soulaymane/Downloads/data")
+DEFAULT_BUNDLE = Path(os.getenv("RIFACCESS_BUNDLE", str(ROOT / "data")))
 OUT = ROOT / "output" / "tables"
 TARGET = "time_health_centre_winter_moderate_min"
 
@@ -131,8 +132,8 @@ def main() -> int:
             "PASS" if abs(len(fb) - len(fr)) <= 2 else "WARN")
         add("facility types", "4 types", str(fb["type"].value_counts().to_dict()),
             str(fr["type"].value_counts().to_dict()),
-            "PASS" if set(fb["type"]) == set(fr["type"]) else "FAIL",
-            "Type counts differ by run; see docs/data-verification.md")
+            "PASS" if fb["type"].value_counts().to_dict() == fr["type"].value_counts().to_dict() else "FAIL",
+            "Exact type counts must match; a difference means a stale inventory")
     except Exception as exc:  # noqa: BLE001
         add("facilities readable", "yes", "no", "yes", "FAIL", str(exc))
 
@@ -168,7 +169,8 @@ def main() -> int:
     try:
         mb = pd.read_csv(B / "raw/MANIFEST.csv")
         mr = pd.read_csv(R / "raw/MANIFEST.csv")
-        add("manifest rows", 26, len(mb), len(mr), "PASS" if len(mb) == 26 else "FAIL")
+        add("manifest rows", len(mr), len(mb), len(mr),
+            "PASS" if len(mb) == len(mr) else "FAIL")
         add("manifest keys", "same", len(set(mb.key) ^ set(mr.key)), 0,
             "PASS" if set(mb.key) == set(mr.key) else "FAIL")
     except Exception as exc:  # noqa: BLE001

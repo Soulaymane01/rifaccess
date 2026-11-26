@@ -25,7 +25,7 @@
 | School siting | **Done** | Official 151 schools; 58.5% within 30 min; school EARI; `../school-siting.md` |
 | API / PostGIS | **Health + school endpoints done** | schema v1.4.0; EARI/equity/constraint fields; `/school-scenarios`; `prediction_source`; reload required |
 | Dashboard | **In progress** | Rim; school endpoints and `prediction_source` are ready |
-| Tests | **23 passed** (36 API/PostGIS integration tests skip without a DB) | smoke + optimizer + code normalization + handoff + school API + index |
+| Tests | **30 passed** (37 API/PostGIS integration tests skip without a DB) | smoke + optimizer + code normalization + handoff + school API + live solver + constraints + index |
 | Field validation | **Impossible** | replaced by desk validation |
 
 **Known blockers / caveats**

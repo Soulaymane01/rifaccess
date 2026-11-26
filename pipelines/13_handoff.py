@@ -220,6 +220,7 @@ def main() -> None:
             "top20_douars": int(v["school_eari_top20"].sum()) if "school_eari_top20" in v else 0,
             "equity_intersection_douars": int(v["school_equity_intersection"].sum()) if "school_equity_intersection" in v else 0,
             "equity_intersection_population": int(v.loc[v["school_equity_intersection"] == 1, "population"].sum()) if "school_equity_intersection" in v else 0,
+            "equity_intersection_children": int(villages.loc[villages["school_equity_intersection"] == 1, "children"].sum()) if "school_equity_intersection" in villages else 0,
         },
         "r1_eari": {
             "mean": round(float(v["eari"].mean()), 2),
@@ -252,6 +253,7 @@ def main() -> None:
             "binding_threshold_min": 30,
             "demand_confidence": str(school_plans["demand_confidence"].iloc[0]) if "demand_confidence" in school_plans else "all",
             "equity_group": str(school_plans["equity_group"].iloc[0]) if "equity_group" in school_plans else "under15_intersection_school_eari",
+            "equity_group_children": int(villages.loc[villages["school_equity_intersection"] == 1, "children"].sum()) if "school_equity_intersection" in villages else 0,
             "base_4m_30min": {
                 row["objective"]: {
                     "sites": int(row["sites_selected"]),
@@ -279,6 +281,7 @@ def main() -> None:
             "R1 keeps the old isolation score as the reference; EARI is the priority/display index",
             "R2 equity group is vulnerability ∩ EARI (not the vulnerability quintile alone)",
             "R2 primary siting uses all demand points; high-confidence-only is a sensitivity",
+            "R2 excludes protected areas and the JRC 100-year flood zone; forest, river proximity and the 500-year flood are flags",
             "costs and thresholds are scenario inputs, not measurements",
             "2,000,000 MAD per primary school (capital cost only) [ASSUMPTION]",
             "School equity group is under-15 need ∩ school EARI (47 douars / 6,060 children)",
@@ -288,7 +291,10 @@ def main() -> None:
         "caveats": [
             "desk validation only; no field visits or interviews",
             "M1 is a GIS surrogate, not ground truth; low-confidence geolocation is not decision-grade",
-            "no land tenure, flood, protected-area, staffing or equipment constraints",
+            "protected areas and the JRC 100-year flood zone are excluded for new sites; "
+            "the 500-year flood, forest and river proximity are flags",
+            "no legal land-tenure or forest-domain layer; forest and river proximity are OSM proxies",
+            "no staffing, bed or classroom capacity constraint",
             "selected sites are options under a stated scenario, not a fixed recommendation",
             "the site×douar matrix is validated against Stage 05, not against field observations",
             "the matrix is tier-agnostic; it is reused for schools but validated on health trips",

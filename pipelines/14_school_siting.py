@@ -10,11 +10,14 @@ What differs from health siting:
 
 - demand is the under-15 population (proxy for school-age; HCP only publishes
   under-15 and 60+ shares);
-- schools are 99 primary schools in the bundle inventory;
-- candidate sites within 1 km of an existing primary school are excluded;
+- schools are the **151 official MENPS primary schools**, with the official
+  school-access table for all 792 douars;
+- candidate sites within 1 km of an official primary school are excluded;
+- protected areas and the JRC 100-year flood are excluded; forest, river
+  proximity and the 500-year flood are flags;
 - policy threshold is **30 min** (analysis: 15/30/45);
 - budget is 2/4/6 M MAD at **2 M MAD per primary school [ASSUMPTION]**;
-- equity is the same top-vulnerability quintile;
+- equity is **under-15 need ∩ school EARI** (47 douars / 6,060 children);
 - balanced is the midpoint of the equity coverage achieved by the efficient and
   equity-first portfolios (a fixed 50% floor is non-binding for schools).
 

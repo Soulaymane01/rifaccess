@@ -3,6 +3,8 @@
 
 Generates a 1 km grid inside Chefchaouen, filters by terrain and road access,
 and attaches population context, existing facility proximity, and commune.
+When the Stage 05c constraints are present, it applies the R2 exclusion policy
+(protected area + JRC 100-year flood by default) and keeps the flags for audit.
 
 The output is the input to the M2 suitability model and the placement optimizer.
 It does **not** yet contain a site×douar travel-time matrix; that is a separate
@@ -36,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, RAW_DIR, load_parameters  # noqa: E402
+from rifaccess.constraints import apply_constraint_policy  # noqa: E402
 
 METRIC = "EPSG:32630"
 DRIVABLE = {
@@ -211,36 +214,7 @@ def main() -> None:
         cons = pd.read_csv(constraints_path, dtype={"site_id": str, "commune_code": str})
         cons["site_id"] = cons["site_id"].astype(str)
         cand = cand.merge(cons, on="site_id", how="left", suffixes=("", "_constraint"))
-        for col in ("in_protected_area_osm", "in_forest_osm", "near_river_100m", "near_river_200m",
-                    "flood_zone_100yr_jrc", "flood_zone_500yr_jrc"):
-            if col in cand.columns:
-                cand[col] = pd.to_numeric(cand[col], errors="coerce").fillna(0).astype(int)
-        exclude_500 = bool(policy.get("exclude_flood_500yr", False))
-        cand["eligible_for_r2"] = (
-            (cand["in_protected_area_osm"] == 0)
-            & (cand["flood_zone_100yr_jrc"] == 0)
-            & ((cand["flood_zone_500yr_jrc"] == 0) if exclude_500 else True)
-            & ((cand["in_forest_osm"] == 0) if policy.get("exclude_forest", False) else True)
-        ).astype(int)
-        cand["constraint_status"] = np.select(
-            [
-                cand["in_protected_area_osm"] == 1,
-                cand["flood_zone_100yr_jrc"] == 1,
-                exclude_500 & (cand["flood_zone_500yr_jrc"] == 1),
-                cand["in_forest_osm"] == 1,
-                cand["flood_zone_500yr_jrc"] == 1,
-                cand["near_river_100m"] == 1,
-            ],
-            [
-                "excluded_protected_area",
-                "excluded_flood_100yr",
-                "excluded_flood_500yr",
-                "flagged_forest",
-                "flagged_flood_500yr",
-                "flagged_near_river_100m",
-            ],
-            default="eligible",
-        )
+        cand = apply_constraint_policy(cand, policy)
         constraint_cols = [
             "in_protected_area_osm", "protected_area_name_osm", "dist_protected_area_m",
             "in_forest_osm", "forest_type_osm", "dist_forest_m",
@@ -255,8 +229,11 @@ def main() -> None:
             f"forest {int((cand['in_forest_osm'] == 1).sum())}"
         )
     else:
+        # Keep the absence visible downstream instead of silently dropping the
+        # columns; R2 still runs, but the handoff will show the status.
         cand["eligible_for_r2"] = 1
         cand["constraint_status"] = "constraints_not_available"
+        constraint_cols = ["eligible_for_r2", "constraint_status"]
 
     keep = [
         "site_id", "commune_code", "commune_name_fr", "province", "lon", "lat",

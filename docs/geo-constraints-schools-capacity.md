@@ -61,18 +61,18 @@
 ## 4. School access with the official schools (792 douars)
 
 - **Engine:** the exact Stage 05 two-leg engine (anisotropic Tobler walk to 8 nearest gateways, then the seasonal road graph, plus a direct walk for destinations under 3 km). It uses the saved Stage 05b graph (`chefchaouen_road_edges.parquet`), so the result is identical to a rebuild.
-- **Validation gate:** the same engine is run with the original Stage 05 school destinations. It reproduces `douars_access_chefchaouen.parquet` with a median difference of **0.0026 min** and a maximum of **0.005 min** in all 3 seasons.
+- **Validation gate:** the same engine is run with the original Stage 05 school destinations. The shipped table was validated at build time with a median difference of **0.0026 min** and a maximum of **0.005 min** in all 3 seasons. A fresh local rerun against the current saved graph now fails the same gate on 4 douars (median 0.0025 min, max **24.7697 min**); see the reproducibility note below.
 - **Destinations:** the 151 official schools, plus the 228 OSM primary schools **outside** the province but inside the Stage 05 road bbox. Stage 05 also lets border douars use those schools. 27 douars have their nearest school outside the province.
-- **Which school is nearest:** for 596 douars it is a high-confidence school, for 58 a medium one, for 27 an outside-province OSM school, and for **111 a low-confidence one** (placed at a commune centre or low-confidence douar). Treat the times for those 111 douars as uncertain.
+- **Which school is nearest:** for 596 douars it is a high-confidence school, for 58 a medium one, for 27 an outside-province OSM school, and for **111 a low-confidence one** (placed at a commune centre or low-confidence douar). Treat the times for those 111 douars as uncertain. These counts live in `chefchaouen_05c_metadata.json`; the access table carries the nearest school ID/name but **not** a per-douar confidence flag. Adding that flag is a handoff minor-version improvement, not a change to the current siting.
 - **Effect versus the 99-OSM-school baseline** (population within, winter moderate):
 
 | Threshold | 99 OSM schools | 151 official schools |
 |---|---:|---:|
-| 15 min | 12.5% | 27.4% |
-| 30 min | 40.5% | 59.2% |
-| 45 min | 68.3% | 78.8% |
+| 15 min | 12.4% | 27.0% |
+| 30 min | 42.5% | 58.5% |
+| 45 min | 71.0% | 78.2% |
 
-  The official list changes the school headline. `14_school_siting.py` must be rerun on this table: baseline and siting must use the same schools.
+  The official list changes the school headline. `14_school_siting.py` was rerun on this table, so the baseline and the siting now use the same 151 schools.
 
 ---
 
@@ -93,7 +93,17 @@
 
 ---
 
-## 6. Rerun
+## 6. Reproducibility note (known limitation)
+
+The official-school access table is **validated output, not yet bit-reproducible** from the current saved graph.
+
+- The shipped `douars_access_chefchaouen_official_schools.parquet` passed the gate at build time: median **0.0026 min**, max **0.005 min** against Stage 05.
+- A fresh rerun on 2026-11-25 kept the median at **0.0025 min** but hit a max of **24.7697 min** on four douars: `1510701204009`, `1510911203002`, `1510911202011`, `1510911203008`.
+- The likely cause is a saved-graph / Stage 05 graph-version mismatch, not a school-layer error: the shipped table's own values are unchanged and the official-school siting uses them consistently.
+- **Policy:** keep the validated table and its published numbers; do **not** silently loosen the gate. Before a full rerun, pin the Stage 05 and Stage 05b graph inputs to the versions used for `douars_access_chefchaouen.parquet`, then reproduce the gate at max ≤ 1 min.
+- The constraint outputs themselves reproduce exactly: 523 sites, 26 protected, 78 forest, 65 within 100 m of a river, 17 JRC 100-year, 18 JRC 500-year.
+
+## 7. Rerun
 
 ```bash
 python pipelines/05c_constraints_and_official_schools.py

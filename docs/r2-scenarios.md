@@ -56,7 +56,8 @@ At 90 and 120 minutes, Chefchaouen is close to saturated: the best plans add les
 
 Protected areas and the JRC 100-year flood zone are **hard exclusions** for new
 construction. Forest, river proximity and the 500-year flood are **flags**; the
-selected sites are all `constraint_status = eligible`. The full flags travel in
+selected sites pass the hard constraints; 16 carry a near-river warning flag.
+The full flags travel in
 `r2_sites.csv` for audit.
 
 ## 4. 60-minute scenarios

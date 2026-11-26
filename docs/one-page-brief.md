@@ -98,12 +98,14 @@ stated scenario**, not as a fixed answer.
 
 1. **Capacity and staffing data** — the model currently assumes a facility
    covers all demand within the threshold.
-2. **Land tenure, flood and protected-area layers** — before any site is
-   treated as buildable.
+2. **Legal land tenure and forest-domain layers** — before any site is
+   treated as buildable. Flood (JRC 100-year) and protected areas are already
+   applied; forest and river proximity are flags.
 3. **A field check of the shortlisted sites** — the current validation is
    desk-based only.
-4. **A school-tier travel matrix** — to extend the same method to primary
-   schools and collèges.
+4. **School capacity and teacher data** — the tier-agnostic matrix already
+   covers primary schools; capacity is the missing layer. Collèges can reuse
+   the same method next.
 
 ---
 
@@ -123,4 +125,4 @@ certainty.*
 ---
 
 **Evidence:** `docs/final-report.md`, `docs/r2-scenarios.md`,
-`docs/sensitivity.md`, `output/handoff/` (schema v1.3.0).
+`docs/sensitivity.md`, `output/handoff/` (schema v1.4.0).

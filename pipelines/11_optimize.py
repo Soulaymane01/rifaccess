@@ -9,7 +9,8 @@ Stage 05 road graph:
     columns: site_id, douar_code, time_winter_min[, time_summer_min]
 
 If the matrix is missing, the script stops with the exact request. It does not
-invent travel times.
+invent travel times. Candidate sites are restricted to Stage 05c
+``eligible_for_r2`` when that column is present.
 
 Outputs
 -------

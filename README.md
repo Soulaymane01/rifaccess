@@ -180,6 +180,6 @@ See **`docs/plan/rifaccess-plan.md`** and **`docs/visuals/rifaccess-plan.png`**.
 
 ## Status
 
-**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2 + R2:** done for Chefchaouen. **Sensitivity + handoff:** done. **School siting:** done with the official 151 schools and school EARI (same tier-agnostic matrix). **Next:** dashboard integration of EARI, the school scenarios and `prediction_source`; capacity constraints (needs data); final report/pitch.
+**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2 + R2:** done for Chefchaouen. **Sensitivity + handoff:** done. **School siting:** done with the official 151 schools and school EARI (same tier-agnostic matrix). **Constraints:** protected area + JRC 100-year flood excluded; forest/river/500-year flood flagged. **Next:** dashboard polish (Rim), capacity data (beds/staff/classrooms), legal land/forest layer, field validation, final pitch.
 
-The research core is complete for the pilot. What remains is integration and the missing constraint layers — not more model tuning.
+The research core is complete for the pilot. What remains is integration, capacity/tenure data and field validation — not more model tuning.

@@ -166,7 +166,8 @@ At **2M** there is only one school, so balanced and equity-first coincide. At
 | Equity-first | M2-0460 | Tizgane | −5.0737 | 35.3854 |
 
 The communes repeat across plans; **within** a plan each commune appears once.
-All selected sites are constraint-eligible (`constraint_status = eligible`).
+All selected sites pass the hard constraints. Eight school sites carry a
+near-river warning (`constraint_status = flagged_near_river_100m`).
 
 ---
 
@@ -195,6 +196,8 @@ All selected sites are constraint-eligible (`constraint_status = eligible`).
 - 164 douars have imputed age shares.
 - Official school coordinates: 132 high, 8 medium, 11 low confidence; 111 douars
   have a low-confidence nearest school. Times for those douars are uncertain.
+  The access table carries the nearest school ID/name but not a per-douar
+  confidence flag; that flag is a handoff minor-version improvement.
 - No classroom capacity, teachers or students in the MENPS file. School EARI
   omits capacity.
 - Protected area uses the OSM Talassemtane boundary, not WDPA; flood uses JRC
@@ -204,6 +207,10 @@ All selected sites are constraint-eligible (`constraint_status = eligible`).
   lumpy around it.
 - The matrix is tier-agnostic but its validation gate is health-based; it is
   not validated against school trips.
+- The official school-access table is validated output, but a fresh Stage 05c
+  rerun currently fails its strict graph gate on 4 douars (max 24.77 min); see
+  `geo-constraints-schools-capacity.md` §6. The shipped table is unchanged and
+  used consistently by this pipeline.
 - The M2 score is a presence prior, not an optimality label.
 - One school per commune; 1 km candidate grid.
 - Desk validation only.

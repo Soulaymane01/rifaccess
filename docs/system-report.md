@@ -79,7 +79,7 @@ flowchart TD
     H --> I
     E --> I
     I --> J[27 scenarios<br/>plans, sites, trade-offs]
-    J --> K[Handoff schema 1.3.0<br/>CSV / JSON]
+    J --> K[Handoff schema 1.4.0<br/>CSV / JSON]
     K --> L[PostGIS + FastAPI<br/>dashboard]
 ```
 
@@ -363,11 +363,11 @@ A 1 km grid inside Chefchaouen (**3,881 cells**) is filtered by:
 - distance to a drivable road ≤ 2 km,
 - population within 5 km ≥ 1,000.
 
-Result: **523 feasible sites**. Sites within 1 km of an existing health centre
-are excluded from new builds: **495 new sites**. Stage 05c then excludes
-**26 protected-area** and **17 JRC 100-year flood** sites, leaving **480
-eligible** sites (**456 new** after the existing-centre exclusion). Forest,
-river-proximity and 500-year flood are flags.
+Result: **523 feasible sites**. **495** are new builds (28 are within 1 km of
+an existing health centre). Stage 05c then excludes **26 protected-area** and
+**17 JRC 100-year flood** sites, leaving **480 eligible** sites overall and
+**456 eligible new** sites. Forest, river-proximity and 500-year flood are
+flags.
 
 ### 7.2 Health-centre presence model
 
@@ -575,16 +575,16 @@ selected sites.
 ## 10. Handoff and product interface
 
 The decision layer exports a stable contract in `output/handoff/` (schema
-**1.3.0**):
+**1.4.0**):
 
 | File | Rows | Content |
 |---|---:|---|
-| `r1_villages.csv` | 792 | access times, M1 interval, isolation, reasons, confidence |
-| `r1_communes.csv` | 27 | coverage, population beyond 60 min, priority rank |
-| `r2_plans.csv` | 27 | health scenarios with `demand_confidence` |
-| `r2_sites.csv` | 54 | selected health sites |
-| `school_plans.csv` | 27 | school scenarios |
-| `school_sites.csv` | 54 | selected school sites |
+| `r1_villages.csv` | 792 | access times, M1 interval, EARI/school EARI, confidence |
+| `r1_communes.csv` | 27 | coverage, population beyond 60 min, EARI, priority rank |
+| `r2_plans.csv` | 27 | health scenarios with `demand_confidence` and `equity_group` |
+| `r2_sites.csv` | 54 | selected health sites + constraint audit flags |
+| `school_plans.csv` | 27 | primary-school scenarios and school equity group |
+| `school_sites.csv` | 54 | selected school sites + constraint audit flags |
 | `manifest.json` | — | schema, counts, headline, assumptions, caveats |
 
 The platform layer loads these into PostGIS and serves them through FastAPI
@@ -699,7 +699,7 @@ Even a partial upgrade of the low tier would improve both R1 and siting.
 ### 11.9 Engineering
 
 - CI with a PostGIS service so the integration tests run, not skip.
-- Schema-version tests for `output/handoff/` (already at 1.3.0).
+- Schema-version tests for `output/handoff/` (already at 1.4.0).
 - Cache the 414k-row matrix; run live solves as background jobs.
 - Model registry and deterministic seeds.
 - Monitor data drift when HCP/OSM layers are refreshed.
@@ -724,16 +724,16 @@ equity group is defined by vulnerability rather than access need.
 **What is decision-grade today:** R1 diagnosis, the 60-min prioritisation, and
 the R2 scenario comparison, with confidence and assumptions stated.
 
-**What is not decision-grade yet:** construction siting without capacity, land,
-legal land/forest and field checks; regional M1 ranking outside Chefchaouen; treating the
-selected coordinates as fixed. The old vulnerability-only equity group is no
-longer the primary definition.
+**What is not decision-grade yet:** construction siting without capacity,
+legal land/forest and field checks; regional M1 ranking outside Chefchaouen;
+treating the selected coordinates as fixed. The old vulnerability-only equity
+group is no longer the primary definition.
 
 **Next three moves:**
 
-1. Add capacity and legal land/forest constraints.
-2. Fix the equity definition and report multiple equity metrics.
-3. Validate the shortlist with the directorates and wire the school scenarios
+1. Add capacity and legal land/forest data.
+2. Keep reporting multiple equity metrics; review them with the directorates.
+3. Validate the shortlist and wire the school scenarios
    into the dashboard.
 
 ---
