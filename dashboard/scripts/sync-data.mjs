@@ -1,6 +1,7 @@
 // Copies the data the dashboard reads into public/data/ (run automatically before dev and build).
 //   ../output/handoff/   -> public/data/handoff/   (team contract, schema 1.x)
 //   ../output/tables/    -> public/data/tables/    (validation tables for the Method page)
+//   ../output/maps/      -> public/data/maps/      (team maps shown on the Method page)
 //   ./data/              -> public/data/layers/    (layers derived from data/interim, see README)
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -12,6 +13,7 @@ const out = join(root, "public", "data");
 const jobs = [
   [join(root, "..", "output", "handoff"), join(out, "handoff")],
   [join(root, "..", "output", "tables"), join(out, "tables")],
+  [join(root, "..", "output", "maps"), join(out, "maps")],
   [join(root, "data"), join(out, "layers")],
 ];
 mkdirSync(out, { recursive: true });

@@ -2,7 +2,7 @@
 export const CAVEATS = [
   "Validation sur données uniquement : pas de visite terrain ni d'entretiens.",
   "Temps de trajet calculés par SIG (marche + route, hiver modéré) ; les douars à géolocalisation peu fiable ne suffisent pas pour décider.",
-  "Non pris en compte : personnel et équipement, foncier, zones inondables, aires protégées.",
+  "Non pris en compte : personnel, équipement, foncier. Contraintes de terrain vérifiées sur carte seulement.",
   "Les sites proposés sont des options sous un scénario donné, pas une recommandation fixe.",
 ];
 

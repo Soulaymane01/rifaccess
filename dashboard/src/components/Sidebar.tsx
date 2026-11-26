@@ -39,7 +39,7 @@ export default function Sidebar() {
     + `Douars à géolocalisation haute confiance seulement (hiver) : ${fmt(hiPct, 1)} %. `
     + "Validé sur données (desk), pas sur le terrain. "
     + `Sources : HCP RGPH 2024, OpenStreetMap, Copernicus DEM, WorldPop. Contrat de données v${data.manifest.schema_version} (${String(data.manifest.generated_at).slice(0, 10)}). `
-    + (data.source === "api" ? "Données servies par l'API RifAccess (PostGIS)." : "Données lues dans output/handoff (API non détectée).");
+    + (data.source === "api" ? `Données servies par l'API RifAccess${data.apiHealth?.version ? ` v${data.apiHealth.version}` : ""} (PostGIS).` : "Données lues dans output/handoff (API non détectée).");
 
   return (
     <aside className="side glass-strong">

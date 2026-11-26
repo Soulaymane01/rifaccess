@@ -1,7 +1,7 @@
 import type { Row } from "./types";
 
-/** Minimal RFC 4180 CSV parser (quotes, escaped quotes, CRLF, BOM). */
-export function parseCSV(input: string): Row[] {
+/** Minimal RFC 4180 CSV parser (quotes, escaped quotes, CRLF, BOM): raw rows of strings. */
+export function parseRows(input: string): string[][] {
   const text = input.replace(/^﻿/, "");
   const rows: string[][] = [];
   let row: string[] = [], field = "", q = false;
@@ -21,6 +21,12 @@ export function parseCSV(input: string): Row[] {
     } else field += c;
   }
   if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+/** CSV with a header line -> records. */
+export function parseCSV(input: string): Row[] {
+  const rows = parseRows(input);
   const head = rows.shift() || [];
   return rows.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i]])));
 }
@@ -29,6 +35,8 @@ export function parseCSV(input: string): Row[] {
 const STRING_COLS = new Set([
   "douar_code", "douar_name_ar", "commune_code", "commune_name_fr", "province", "geolocation_confidence", "reasons_winter",
   "plan_id", "objective", "selected_site_ids", "selected_communes", "status", "display_name", "site_id",
+  "equity_group", "demand_confidence", "protected_area_name_osm", "constraint_status",
+  "nearest_primary_school_id", "nearest_primary_school_name",
 ]);
 
 /** Convert numeric-looking cells to numbers, empty cells to null; keep identifiers and text as strings. */

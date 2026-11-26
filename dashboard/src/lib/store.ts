@@ -13,7 +13,7 @@ export interface UIState {
   indicator: IndicatorKey;
   conf: Confidence[];
   scope: "pilot" | "region";
-  layers: { access: boolean; communes: boolean; health: boolean; hospital: boolean; schools: boolean };
+  layers: { access: boolean; communes: boolean; health: boolean; hospital: boolean; schools: boolean; park: boolean; forest: boolean; rivers: boolean; flood: boolean };
   legendOpen: boolean;
   distOpen: boolean;
   cardOpen: boolean;              // douar / commune card expanded (otherwise a small chip)
@@ -21,13 +21,14 @@ export interface UIState {
   commune: string | null;         // commune_code
   pin: string | null;             // douar_code with a search pin
   fly: { center?: [number, number]; bounds?: [[number, number], [number, number]]; zoom?: number; padding?: number | { top: number; bottom: number; left: number; right: number }; pitch?: number; maxZoom?: number; n: number } | null;
-  list: { commune: string; level: string; conf: Confidence[]; q: string; sort: string; dir: 1 | -1 };
+  list: { commune: string; level: string; conf: Confidence[]; q: string; sort: string; dir: 1 | -1; equity: boolean };
   scen: {
     type: ScenType; budget: number; threshold: number; objective: Objective;
     data: Partial<Record<ScenType, ScenData>>;
     mode: "pre" | "live"; live: (ScenData & { budget: number; threshold: number; hc: boolean }) | null;
     liveOpen: boolean; liveMsg: string; loading: boolean;
     planOpen: boolean;              // the selected plan's tile is unfolded
+    showCandidates: boolean;        // show the 523 candidate sites (screening colours, never the suitability score)
   };
   sites: Site[];                  // sites currently drawn on the map (scenarios view)
   brief: { commune: string };
@@ -36,10 +37,10 @@ export interface UIState {
 const ALL_CONF: Confidence[] = ["high", "medium", "low"];
 
 let state: UIState = {
-  data: null, loadError: null, view: "map", season: "winter", indicator: "score", conf: ALL_CONF, scope: "pilot",
+  data: null, loadError: null, view: "map", season: "winter", indicator: "eari", conf: ALL_CONF, scope: "pilot",
   layers: { ...CONFIG.layers }, legendOpen: false, distOpen: false, cardOpen: false, selected: null, commune: null, pin: null, fly: null,
-  list: { commune: "", level: "", conf: ALL_CONF, q: "", sort: "isolation_rank", dir: 1 },
-  scen: { type: "health", ...CONFIG.scenarios.health.defaults, objective: "balanced", data: {}, mode: "pre", live: null, liveOpen: false, liveMsg: "", loading: false, planOpen: true },
+  list: { commune: "", level: "", conf: ALL_CONF, q: "", sort: "eari_rank", dir: 1, equity: false },
+  scen: { type: "health", ...CONFIG.scenarios.health.defaults, objective: "balanced", data: {}, mode: "pre", live: null, liveOpen: false, liveMsg: "", loading: false, planOpen: true, showCandidates: false },
   sites: [], brief: { commune: "" },
 };
 

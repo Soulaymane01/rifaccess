@@ -1,6 +1,6 @@
 // Data access: Taha's API first (docs/platform-handoff.md), handoff files as fallback.
 import { CONFIG, type ScenType } from "./config";
-import { coerce, parseCSV } from "./csv";
+import { coerce, parseCSV, parseRows } from "./csv";
 import type { Commune, DataBundle, FeatureCollection, Manifest, Plan, Row, ScenData, Site, Village } from "./types";
 
 export class HttpError extends Error {
@@ -55,6 +55,14 @@ function douarFromApi(f: Row): Row {
     isolation_score_winter: p.isolation_score_winter, isolated_flag_winter: p.isolated_flag_winter,
     reasons_winter: p.reasons_winter || "", isolation_rank: p.isolation_rank,
     m1_pred_winter_min: r1.m1_pred_cv, m1_p10_winter_min: r1.m1_q10_cv, m1_q90_winter_min: r1.m1_q90_cv,
+    eari: p.eari, eari_rank: p.eari_rank, eari_top20: p.eari_top20, equity_intersection: p.equity_intersection,
+    service_bundle: p.service_bundle, access_deficit: p.access_deficit, seasonal_penalty: p.seasonal_penalty,
+    capacity_gap: p.capacity_gap, abi_total: p.abi_total, abi_per_capita: p.abi_per_capita,
+    prediction_source: p.prediction_source ?? null, // API 0.3: stage05_gis | regional_m1_surrogate | m1_cv
+    school_eari: p.school_eari ?? null, school_eari_rank: p.school_eari_rank ?? null, school_eari_top20: p.school_eari_top20 ?? null,
+    school_equity_intersection: p.school_equity_intersection ?? null, school_access_deficit: p.school_access_deficit ?? null,
+    school_seasonal_penalty: p.school_seasonal_penalty ?? null,
+    nearest_primary_school_id: p.nearest_primary_school_id ?? null, nearest_primary_school_name: p.nearest_primary_school_name ?? null,
   };
 }
 
@@ -70,8 +78,9 @@ async function loadFromApi(apiHealth: Row): Promise<Partial0> {
   ]);
   const all = (dj.features as Row[]).map(douarFromApi);
   // Pilot douars have Stage 05 GIS times (D-021); the others only carry the regional M1 surrogate.
-  const villages = all.filter((v) => v.time_health_winter_min != null);
-  const region = all.filter((v) => v.time_health_winter_min == null);
+  const pilotRow = (v: Row) => (v.prediction_source ? v.prediction_source === "stage05_gis" : v.time_health_winter_min != null);
+  const villages = all.filter(pilotRow);
+  const region = all.filter((v) => !pilotRow(v));
   const byC: Record<string, Row[]> = {};
   for (const v of villages) (byC[v.commune_code] = byC[v.commune_code] || []).push(v);
   const communes: Commune[] = (cj.features as Row[]).map((f) => f.properties).filter((p) => p.r1_priority_rank != null).map((p) => {
@@ -82,7 +91,11 @@ async function loadFromApi(apiHealth: Row): Promise<Partial0> {
       pct_douars_high_confidence: vs.length ? (100 * vs.filter((v) => v.geolocation_confidence === "high").length) / vs.length : null,
       pct_covered_60_winter: p.pct_covered_60_winter, pct_covered_60_summer: p.pct_covered_60_summer,
       population_beyond_60_winter: p.population_beyond_60_winter, mean_time_health_winter_min: p.mean_time_health_winter_min,
-      mean_isolation_score_winter: p.mean_isolation_score_winter, r1_priority_rank: p.r1_priority_rank,
+      mean_isolation_score_winter: p.mean_isolation_score_winter, mean_eari: p.mean_eari,
+      equity_intersection_douars: p.equity_intersection_douars, equity_intersection_population: p.equity_intersection_population,
+      mean_school_eari: p.mean_school_eari ?? null, mean_vulnerability_pct: p.mean_vulnerability_pct ?? null, school_equity_intersection_douars: p.school_equity_intersection_douars ?? null,
+      school_equity_intersection_population: p.school_equity_intersection_population ?? null,
+      r1_priority_rank: p.r1_priority_rank,
     };
   });
   const pilot = new Set(communes.map((c) => c.commune_code));
@@ -135,11 +148,12 @@ function cleanPolygons(fc: FeatureCollection | null): FeatureCollection | null {
 
 /** Load everything the dashboard needs. Never throws for optional layers; throws only if the contract is missing. */
 export async function loadAll(): Promise<DataBundle> {
-  const [access, severeSummary, seasonRows, legRows] = await Promise.all([
+  const [access, severeSummary, seasonRows, legRows, constraintRows] = await Promise.all([
     optionalJSON<DataBundle["access"]>(CONFIG.layersBase + "access_health.json"),
     optionalJSON<DataBundle["severeSummary"]>(CONFIG.layersBase + "severe_summary.json"),
     optionalCSV(CONFIG.layersBase + "season_times.csv"),
     optionalCSV(CONFIG.layersBase + "health_legs.csv"),
+    optionalCSV(CONFIG.layersBase + "site_constraints.csv"),
   ]);
   const apiHealth = await detectApi();
   let base: Partial0, source: DataBundle["source"] = apiHealth ? "api" : "files";
@@ -186,6 +200,7 @@ export async function loadAll(): Promise<DataBundle> {
   return {
     source, apiHealth, manifest: base.manifest, villages, region, communes: base.communes,
     communeGeo: base.communeGeo, facilities: base.facilities, access, severeSummary, legs,
+    siteConstraints: new Map(constraintRows.map((x) => [String(x.site_id), x])),
     methodology: base.methodology, byCode, communeByCode, warning,
   };
 }
@@ -193,23 +208,29 @@ export async function loadAll(): Promise<DataBundle> {
 // ---------- Scenarios ----------
 const scenCache: Partial<Record<ScenType, ScenData>> = {};
 
+/** Primary plans only: the high-confidence demand run is a sensitivity (handoff 1.2.0+). */
+const primary = (plans: Plan[]) => plans.filter((p) => p.demand_confidence !== "high");
+
 export async function loadScenarios(type: ScenType, source: DataBundle["source"]): Promise<ScenData> {
   const cached = scenCache[type];
   if (cached) return cached;
   const cfg = CONFIG.scenarios[type];
-  if (source === "api" && type === "health") {
+  if (source === "api") {
+    // Health: /scenarios ; schools: /school-scenarios (Taha's API, same shapes).
+    const route = type === "health" ? "scenarios" : "school-scenarios";
     try {
-      const list = await fetchJSON<{ plans: Plan[] }>(`${CONFIG.api.base}/scenarios`);
-      const details = await Promise.all(list.plans.map((p) => fetchJSON<Row>(`${CONFIG.api.base}/scenarios/${encodeURIComponent(p.plan_id)}`)));
+      const list = await fetchJSON<{ plans: Plan[] }>(`${CONFIG.api.base}/${route}`);
+      const plans = primary(list.plans);
+      const details = await Promise.all(plans.map((p) => fetchJSON<Row>(`${CONFIG.api.base}/${route}/${encodeURIComponent(p.plan_id)}`)));
       const sites = details.flatMap((d) => ((d.sites || []) as Row[]).map((f) => ({
         ...f.properties, plan_id: d.plan_id, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1],
       }) as Site));
-      return (scenCache[type] = { plans: list.plans, sites, source: "api" });
-    } catch (err) { console.warn("Scénarios API indisponibles, fichiers utilisés :", err); }
+      return (scenCache[type] = { plans, sites, source: "api" });
+    } catch (err) { console.warn(`Scénarios API (${route}) indisponibles, fichiers utilisés :`, err); }
   }
   const [pt, st] = await Promise.all([fetchText(CONFIG.dataBase + cfg.plans), fetchText(CONFIG.dataBase + cfg.sites)]);
   return (scenCache[type] = {
-    plans: parseCSV(pt).map((r) => coerce<Plan>(r)),
+    plans: primary(parseCSV(pt).map((r) => coerce<Plan>(r))),
     sites: parseCSV(st).map((r) => coerce<Site>(r)),
     source: "files",
   });
@@ -230,13 +251,33 @@ export async function solveLive(budget: number, threshold: number, highConfidenc
 }
 
 // ---------- Method tables ----------
-export interface MethodTables { m1: Row[]; rai: Row[]; thr: Row[]; rank: Row[]; cv: Row[]; eq: Row[]; imp: Row[]; dict: Row[] }
+export interface SensRow { scenario: string; factor: string; value: string; gain: Record<string, number>; vul: Record<string, number>; reached: Record<string, number> }
+export interface MethodTables { m1: Row[]; rai: Row[]; thr: Row[]; rank: Row[]; cv: Row[]; eq: Row[]; imp: Row[]; dict: Row[]; eariGroups: Row[]; eari: Row | null; top20: Row[]; sens: SensRow[] }
+
+/** output/tables/r2_sensitivity_summary.csv has a 3-line pandas header (metric / objective / index). */
+function parseSensitivity(text: string): SensRow[] {
+  const rows = parseRows(text);
+  if (rows.length < 4) return [];
+  const metric = rows[0], obj = rows[1];
+  return rows.slice(3).filter((r) => r[0]).map((r) => {
+    const out: SensRow = { scenario: r[0], factor: r[1], value: r[2], gain: {}, vul: {}, reached: {} };
+    for (let i = 3; i < r.length; i++) {
+      const bucket = metric[i] === "coverage_gain_pp" ? out.gain : metric[i] === "most_vulnerable_newly_covered" ? out.vul : out.reached;
+      bucket[obj[i]] = Number(r[i]);
+    }
+    return out;
+  });
+}
 let tablesCache: MethodTables | null = null;
 
 export async function loadTables(): Promise<MethodTables> {
   if (tablesCache) return tablesCache;
   const names = ["desk_m1_by_confidence", "desk_rai_by_confidence", "desk_threshold_sensitivity", "desk_rank_stability",
     "m1_cv_metrics", "desk_equity", "m1_feature_importance", "feature_dictionary"];
-  const [m1, rai, thr, rank, cv, eq, imp, dict] = await Promise.all(names.map((n) => optionalCSV(`${CONFIG.tablesBase}${n}.csv`)));
-  return (tablesCache = { m1, rai, thr, rank, cv, eq, imp, dict });
+  const [[m1, rai, thr, rank, cv, eq, imp, dict, eariGroups, top20], eari, sensText] = await Promise.all([
+    Promise.all([...names, "index_equity_groups", "index_top20_changes"].map((n) => optionalCSV(`${CONFIG.tablesBase}${n}.csv`))),
+    optionalJSON<Row>(`${CONFIG.tablesBase}index_spike_summary.json`),
+    fetch(`${CONFIG.tablesBase}r2_sensitivity_summary.csv`).then((r) => (r.ok ? r.text() : "")).catch(() => ""),
+  ]);
+  return (tablesCache = { m1, rai, thr, rank, cv, eq, imp, dict, eariGroups, eari, top20, sens: sensText ? parseSensitivity(sensText) : [] });
 }

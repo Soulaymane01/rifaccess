@@ -30,6 +30,27 @@ export interface Village {
   m1_pred_winter_min?: number | null;
   m1_p10_winter_min?: number | null;
   m1_q90_winter_min?: number | null;
+  // Contract 1.3.0 (EARI spike, D-026)
+  eari?: number | null;
+  eari_rank?: number | null;
+  eari_top20?: number | null;
+  equity_intersection?: number | null;
+  service_bundle?: number | null;
+  access_deficit?: number | null;
+  seasonal_penalty?: number | null;
+  capacity_gap?: number | null;
+  abi_total?: number | null;
+  abi_per_capita?: number | null;
+  prediction_source?: string | null;
+  // Contract 1.4.0 (D-028): school EARI from the 151 official MENPS schools.
+  school_eari?: number | null;
+  school_eari_rank?: number | null;
+  school_eari_top20?: number | null;
+  school_equity_intersection?: number | null;
+  school_access_deficit?: number | null;
+  school_seasonal_penalty?: number | null;
+  nearest_primary_school_id?: string | null;
+  nearest_primary_school_name?: string | null;
   // travel times: time_<service>_<season>_min (winter from the contract; summer/severe from Stage 05 when consistent)
   [key: string]: unknown;
   level: Level;
@@ -47,6 +68,13 @@ export interface Commune {
   population_beyond_60_winter: number | null;
   mean_time_health_winter_min: number | null;
   mean_isolation_score_winter?: number | null;
+  mean_eari?: number | null;
+  mean_school_eari?: number | null;
+  mean_vulnerability_pct?: number | null;
+  school_equity_intersection_douars?: number | null;
+  school_equity_intersection_population?: number | null;
+  equity_intersection_douars?: number | null;
+  equity_intersection_population?: number | null;
   r1_priority_rank: number;
 }
 
@@ -116,6 +144,7 @@ export interface DataBundle {
   access: AccessOverlay | null;
   severeSummary: SevereSummary | null;
   legs: Map<string, Row>;
+  siteConstraints: Map<string, Row>;   // Stage 05c screening flags per candidate site (Mohamed)
   methodology: Row | null;
   byCode: Map<string, Village>;
   communeByCode: Map<string, Commune>;

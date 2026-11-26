@@ -4,7 +4,7 @@
 import type { Level, Village } from "./types";
 
 export type Season = "summer" | "winter" | "severe";
-export type IndicatorKey = "score" | "health" | "hospital" | "school" | "road";
+export type IndicatorKey = "eari" | "school_eari" | "score" | "health" | "hospital" | "school" | "road";
 export type ScenType = "health" | "school";
 export type Objective = "efficient" | "balanced" | "equity_first";
 
@@ -28,11 +28,12 @@ export const CONFIG = {
   dataBase: "/data/handoff/",
   layersBase: "/data/layers/",
   tablesBase: "/data/tables/",
+  mapsBase: "/data/maps/",
 
   // Taha's backend (api/, docker compose). Used automatically when /health answers;
   // otherwise the dashboard reads the handoff files. Port 5173 is in the API CORS list.
   api: { enabled: true, base: "http://localhost:8000/api/v1", timeoutMs: 1500 },
-  expectedSchemaMajor: 1,
+  expectedSchemaMajor: 1, // contract 1.3.0 adds EARI, service bundle and equity fields
 
   thresholdMin: 60,
 
@@ -46,16 +47,22 @@ export const CONFIG = {
     exaggeration: 1.6,
   },
 
-  // Display levels — product choice, to validate with Soulaymane (not part of the contract).
+  // Display levels, read from the EARI (the team's priority index) so labels, colours and ranks agree.
+  // Very isolated = EARI ≥ 50; isolated = rest of the EARI top 20 %; to watch = EARI ≥ 20.
+  // Falls back to the old score when a douar has no EARI. Product choice, not part of the contract.
   levels: [
-    { id: "very", label: "Très isolé", color: "#c81e32", test: (v: Village) => v.isolated_flag_winter === 1 && (v.isolation_score_winter ?? 0) >= 50 },
-    { id: "iso", label: "Isolé", color: "#e8692e", test: (v: Village) => v.isolated_flag_winter === 1 },
-    { id: "watch", label: "À surveiller", color: "#f0b429", test: (v: Village) => (v.isolation_score_winter ?? 0) >= 15 },
+    { id: "very", label: "Très isolé", color: "#c81e32", test: (v: Village) => (v.eari ?? v.isolation_score_winter ?? 0) >= 50 },
+    { id: "iso", label: "Isolé", color: "#e8692e", test: (v: Village) => (v.eari != null ? v.eari_top20 === 1 : v.isolated_flag_winter === 1) },
+    { id: "watch", label: "À surveiller", color: "#f0b429", test: (v: Village) => (v.eari ?? v.isolation_score_winter ?? 0) >= 20 },
     { id: "ok", label: "Accessible", color: "#2ea078", test: () => true },
   ] as Level[],
 
   indicators: {
-    score: { label: "Score d'isolement", field: "isolation_score_winter", unit: "/100", stops: [0, 15, 40, 70], winterOnly: true },
+    // EARI is the team's priority/display index (decision D-026); the old score stays as the reference.
+    eari: { label: "Indice EARI (priorité)", field: "eari", unit: "/100", stops: [0, 20, 40, 70], winterOnly: true },
+    // Contract 1.4.0 (D-028): school EARI from the 151 official MENPS schools.
+    school_eari: { label: "Indice EARI école", field: "school_eari", unit: "/100", stops: [0, 20, 40, 70], winterOnly: true },
+    score: { label: "Ancien score d'isolement (référence)", field: "isolation_score_winter", unit: "/100", stops: [0, 15, 40, 70], winterOnly: true },
     health: { label: "Temps au centre de santé", field: { winter: "time_health_winter_min", summer: "time_health_summer_min", severe: "time_health_severe_min" }, unit: "min", stops: [0, 30, 60, 120] },
     hospital: { label: "Temps à l'hôpital", field: { winter: "time_hospital_winter_min", summer: "time_hospital_summer_min", severe: "time_hospital_severe_min" }, unit: "min", stops: [0, 60, 120, 240] },
     school: { label: "Temps à l'école primaire", field: { winter: "time_primary_school_winter_min", summer: "time_primary_school_summer_min", severe: "time_primary_school_severe_min" }, unit: "min", stops: [0, 30, 60, 120] },
@@ -63,7 +70,14 @@ export const CONFIG = {
   } as Record<IndicatorKey, Indicator>,
   rampColors: ["#2ea078", "#f0b429", "#e8692e", "#c81e32"],
 
-  layers: { access: true, communes: true, health: true, hospital: true, schools: false },
+  layers: { access: true, communes: true, health: true, hospital: true, schools: false, park: false, forest: false, rivers: false, flood: false },
+  // Stage 05c constraint layers, loaded on first use. Protected areas and the 100-year flood zone exclude sites (D-027).
+  constraintLayers: {
+    park: { label: "Parc national Talassemtane", file: "constraints_protected_areas.geojson", color: "#15803d", source: "OSM" },
+    forest: { label: "Forêts", file: "constraints_forest.geojson", color: "#65a30d", source: "OSM (pas le cadastre forestier)" },
+    rivers: { label: "Rivières", file: "constraints_rivers.geojson", color: "#0ea5e9", source: "OSM" },
+    flood: { label: "Zones inondables", file: "flood_zones.png", color: "#2563eb", source: "JRC, crues de 100 et 500 ans" },
+  } as Record<"park" | "forest" | "rivers" | "flood", { label: string; file: string; color: string; source: string }>,
   facilityTypes: {
     health_centre: { label: "Centre de santé", color: "#1f6feb", group: "health" },
     hospital: { label: "Hôpital", color: "#1e3a8a", group: "hospital" },

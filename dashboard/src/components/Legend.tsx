@@ -89,6 +89,23 @@ export default function Legend() {
       )}
 
       <div className="lg-sec">
+        <div className="lg-st">Contraintes pour construire</div>
+        {(Object.keys(CONFIG.constraintLayers) as Array<keyof typeof CONFIG.constraintLayers>).map((k) => {
+          const c = CONFIG.constraintLayers[k];
+          const sw = k === "rivers" ? <span className="lg-line" style={{ background: c.color }} />
+            : k === "flood" ? <span className="lg-sq" style={{ background: "linear-gradient(90deg,#60a5fa,#1e40af)" }} />
+            : <span className="lg-sq" style={{ background: `${c.color}55`, borderColor: c.color }} />;
+          return (
+            <div key={k} className="lg-row" title={`Source : ${c.source}. Signal à vérifier sur le terrain, pas une interdiction.`}>
+              {sw}<span className="n">{c.label}</span>
+              <Switch on={layers[k]} label={`Afficher : ${c.label}`} onChange={(on) => setLayer(k, on)} />
+            </div>
+          );
+        })}
+        {layers.flood && <div className="lg-small">bleu foncé = crue de 100 ans · bleu clair = crue de 500 ans seulement</div>}
+      </div>
+
+      <div className="lg-sec">
         {rows.filter((r) => r.show).map((r) => (
           <div key={r.k} className="lg-row">
             {r.icon}<span className="n">{r.label}</span>

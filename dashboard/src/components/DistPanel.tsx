@@ -19,8 +19,9 @@ export default function DistPanel() {
   if (!open) {
     return (
       <section className="glass dist map-only mini" id="dist">
-        <button className="mini-btn" aria-expanded={false} onClick={() => setState({ distOpen: true })}>
-          <b className="big">{fmt((100 * iso) / total)} %</b> isolés<span className="chev">▴</span>
+        <button className="mini-btn" aria-expanded={false} onClick={() => setState({ distOpen: true })}
+          title="Part de la population dans les douars isolés ou très isolés (top 20 % de l'indice EARI, calculé pour l'hiver). Ne change pas avec la saison.">
+          <b className="big">{fmt((100 * iso) / total)} %</b> isolés ❄<span className="chev">▴</span>
         </button>
       </section>
     );
@@ -40,7 +41,7 @@ export default function DistPanel() {
           <span key={r.id} title={`${fmt(r.n)} douars · ${fmt(r.pop)} hab.`}><i style={{ background: r.color }} />{r.label} <b>{fmt((100 * r.pop) / total)} %</b></span>
         ))}
       </div>
-      <div className="note">Hiver{conf.length < 3 ? ` · confiance ${conf.map((c) => CONFIG.confidenceLabels[c].toLowerCase()).join(", ")}` : ""}</div>
+      <div className="note">Niveaux selon l&apos;indice EARI, calculé pour l&apos;hiver (ne change pas avec la saison){conf.length < 3 ? ` · confiance ${conf.map((c) => CONFIG.confidenceLabels[c].toLowerCase()).join(", ")}` : ""}</div>
     </section>
   );
 }

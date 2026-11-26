@@ -8,10 +8,10 @@
   "scripts": {
     "sync-data": "node scripts/sync-data.mjs",
     "predev": "node scripts/sync-data.mjs",
-    "dev": "next dev -p 5174",
+    "dev": "next dev -p 5175",
     "prebuild": "node scripts/sync-data.mjs",
     "build": "next build",
-    "start": "npx serve out -l 5174",
+    "start": "npx serve out -l 5175",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -7,6 +7,7 @@ import type { GeoJSONSource, ImageSource, Map as MLMap, Marker } from "maplibre-
 import { CONFIG } from "@/lib/config";
 import { facilityIcon } from "@/lib/facilityIcon";
 import { fmt } from "@/lib/format";
+import { SITE_COLORS, siteClass, siteFlags } from "@/lib/sites";
 import { getState, selectCommune, selectDouar, useUI, type UIState } from "@/lib/store";
 import type { DataBundle, Row, Village } from "@/lib/types";
 
@@ -69,11 +70,22 @@ function Tooltip({ f, data, s }: { f: { layer: string; props: Row }; data: DataB
       </>
     );
   }
+  if (f.layer === "candidates") {
+    const k = data.siteConstraints.get(String(f.props.site_id));
+    const flags = siteFlags(k);
+    const commune = k ? data.communeByCode.get(String(k.commune_code))?.commune_name_fr : undefined;
+    return (
+      <>
+        <div className="tt-k">Site candidat</div><b>{String(f.props.site_id)}</b>{commune && <div>{commune}</div>}
+        <div className="s">{flags.length ? flags.map((x) => x.text).join(" · ") : "✓ aucune contrainte repérée"}</div>
+      </>
+    );
+  }
   if (f.layer === "facilities") {
     const p = f.props, t = CONFIG.facilityTypes[p.type];
     return (
       <>
-        <div style={{ fontWeight: 700 }}>{p.name || t?.label || p.type}</div><div>{t?.label || p.type}</div>
+        <div style={{ fontWeight: 700 }}>{p.name || t?.label || p.type}</div><div>{p.category_label || t?.label || p.type}{p.category && !String(p.category).includes("_") ? ` (${p.category})` : ""}</div>
         <div style={{ color: "#94a3b8", fontSize: 11 }}>Source : {p.source || "–"}{p.confidence != null ? ` · confiance ${fmt(100 * p.confidence)} %` : ""}</div>
       </>
     );
@@ -110,6 +122,7 @@ export default function MapView() {
   const commune = useUI((s) => s.commune);
   const listCommune = useUI((s) => s.list.commune);
   const scenType = useUI((s) => s.scen.type);
+  const showCandidates = useUI((s) => s.scen.showCandidates);
   const pin = useUI((s) => s.pin);
   const sites = useUI((s) => s.sites);
   const fly = useUI((s) => s.fly);
@@ -231,6 +244,27 @@ export default function MapView() {
     map.addLayer({ id: "douars-commune", type: "circle", source: "douars", filter: ["==", ["get", "commune"], ""], paint: { "circle-radius": radiusExpr(), "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#2563eb", "circle-stroke-width": 2.5 } });
     map.addLayer({ id: "douars-selected", type: "circle", source: "douars", filter: ["==", ["get", "code"], ""], paint: { "circle-radius": radiusExpr(6), "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": "#0f172a", "circle-stroke-width": 3 } });
 
+    // Candidate sites (Stage 05c screening colours) — scenarios view only, behind the ★ markers.
+    if (data.siteConstraints.size) {
+      map.addSource("candidates", {
+        type: "geojson",
+        data: {
+          type: "FeatureCollection",
+          features: [...data.siteConstraints.values()].filter((k) => k.lon != null && k.lat != null).map((k) => ({
+            type: "Feature", geometry: { type: "Point", coordinates: [k.lon, k.lat] }, properties: { site_id: String(k.site_id), cls: siteClass(k) },
+          })),
+        } as Expr,
+      });
+      map.addLayer({
+        id: "candidates", type: "circle", source: "candidates", layout: { visibility: "none" },
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 3, 12, 6],
+          "circle-color": ["match", ["get", "cls"], "r", SITE_COLORS.r, "o", SITE_COLORS.o, SITE_COLORS.g] as Expr,
+          "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.2, "circle-opacity": 0.95,
+        },
+      });
+    }
+
     // Nearest visible douar within 12 px: fallback when the 3D terrain makes queryRenderedFeatures miss the circles.
     const nearest = (pt: { x: number; y: number }) => {
       const st = getState();
@@ -245,6 +279,12 @@ export default function MapView() {
     };
     const pick = (pt: { x: number; y: number }) => {
       const st = getState();
+      if (st.view === "scen") {
+        // Scenarios: only the candidate sites are interactive.
+        if (!(st.scen.showCandidates && map.getLayer("candidates"))) return null;
+        const c = map.queryRenderedFeatures([pt.x, pt.y], { layers: ["candidates"] })[0];
+        return c ? { layer: "candidates", props: c.properties as Row } : null;
+      }
       const ids = ["douars", "region-douars", "facilities", "communes-fill"].filter((l) => map.getLayer(l) && !(l === "region-douars" && st.scope !== "region"));
       const hits = map.queryRenderedFeatures([pt.x, pt.y], { layers: ids }).map((f) => ({ layer: f.layer.id, props: f.properties as Row }));
       const d = hits.find((f) => f.layer === "douars") || nearest(pt) || hits.find((f) => f.layer === "region-douars");
@@ -255,7 +295,7 @@ export default function MapView() {
     map.on("mousemove", (e) => {
       if (getState().view === "brief" || getState().view === "method") return;
       const f = pick(e.point);
-      map.getCanvas().style.cursor = f ? (f.layer === "facilities" ? "default" : "pointer") : "";
+      map.getCanvas().style.cursor = f ? (f.layer === "facilities" || f.layer === "candidates" ? "default" : "pointer") : "";
       setTip(f ? { x: e.originalEvent.clientX, y: e.originalEvent.clientY, f } : null);
     });
     map.on("mouseout", () => setTip(null));
@@ -306,6 +346,44 @@ export default function MapView() {
       : ["case", ["==", ["get", "conf"], "low"], 0.35, 0.95] as Expr);
     setTip(null);
   }, [ready, view, layers, scenType]);
+
+  // Stage 05c constraint layers (park, forests, rivers, flood zones): loaded the first time they are switched on.
+  useEffect(() => {
+    const m = mapRef.current; if (!ready || !m) return;
+    const C = CONFIG.constraintLayers;
+    const before = m.getLayer("facilities") ? "facilities" : "douars";
+    const show = (id: string, on: boolean) => { if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", on ? "visible" : "none"); };
+    const ensure = async (key: keyof typeof C) => {
+      const id = `c-${key}`;
+      if (m.getSource(id)) return;
+      if (key === "flood") {
+        const meta = await fetch(CONFIG.layersBase + "flood_zones.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (!meta || m.getSource(id)) return;
+        m.addSource(id, { type: "image", url: CONFIG.layersBase + C.flood.file, coordinates: meta.coordinates });
+        m.addLayer({ id, type: "raster", source: id, paint: { "raster-opacity": 0.85, "raster-fade-duration": 0 } }, before);
+        return;
+      }
+      const data = await fetch(CONFIG.layersBase + C[key].file).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (!data || m.getSource(id)) return;
+      m.addSource(id, { type: "geojson", data });
+      if (key === "rivers") {
+        m.addLayer({ id, type: "line", source: id, paint: { "line-color": C.rivers.color, "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1, 12, 2.5] as Expr, "line-opacity": 0.9 } }, before);
+      } else {
+        m.addLayer({ id, type: "fill", source: id, paint: { "fill-color": C[key].color, "fill-opacity": key === "park" ? 0.25 : 0.35 } }, before);
+        m.addLayer({ id: `${id}-line`, type: "line", source: id, paint: { "line-color": C[key].color, "line-width": key === "park" ? 2.5 : 0.8, "line-dasharray": key === "park" ? [3, 2] : [1, 0] } }, before);
+      }
+    };
+    (Object.keys(C) as Array<keyof typeof C>).forEach((key) => {
+      const on = layers[key];
+      if (on) ensure(key).then(() => { show(`c-${key}`, getState().layers[key]); show(`c-${key}-line`, getState().layers[key]); });
+      else { show(`c-${key}`, false); show(`c-${key}-line`, false); }
+    });
+  }, [ready, layers.park, layers.forest, layers.rivers, layers.flood]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const m = mapRef.current; if (!ready || !m) return;
+    if (m.getLayer("candidates")) m.setLayoutProperty("candidates", "visibility", view === "scen" && showCandidates ? "visible" : "none");
+  }, [ready, view, showCandidates]);
 
   useEffect(() => {
     const m = mapRef.current; if (!ready || !m) return;

@@ -27,9 +27,9 @@ export default function Dashboard() {
     loading = loadAll()
       .then((d) => {
         setState({ data: d });
-        // Select the most isolated high-confidence douar; its card starts folded (small chip).
+        // Select the most isolated high-confidence douar (EARI rank, same as the list); its card starts folded (small chip).
         const first = d.villages.filter((v) => v.geolocation_confidence === "high")
-          .sort((a, b) => (a.isolation_rank ?? 1e9) - (b.isolation_rank ?? 1e9))[0];
+          .sort((a, b) => (a.eari_rank ?? a.isolation_rank ?? 1e9) - (b.eari_rank ?? b.isolation_rank ?? 1e9))[0];
         if (first) selectDouar(first.douar_code, { open: false });
       })
       .catch((err: Error) => { console.error(err); setState({ loadError: err.message }); });
