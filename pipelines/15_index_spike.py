@@ -50,6 +50,7 @@ from rifaccess.index import (  # noqa: E402
     TRIP_FREQUENCY,
     add_access_burden,
     add_eari,
+    attach_official_school_access,
 )
 from rifaccess.optimize import solve_mclp  # noqa: E402
 
@@ -273,6 +274,13 @@ def main() -> None:
     demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     demand["commune_code"] = demand["commune_code"].astype(str)
+    official_access = INTERIM_DIR / "douars_access_chefchaouen_official_schools.parquet"
+    if official_access.exists():
+        access = pd.read_parquet(official_access)
+        access["douar_code"] = normalize_douar_code(access["douar_code"])
+        demand = attach_official_school_access(demand, access)
+    else:
+        print("WARNING: official school access missing; EARI/ABI use old Stage 05 school times")
     demand = demand.sort_values("douar_code").reset_index(drop=True)
 
     df = build_metrics(demand, params)

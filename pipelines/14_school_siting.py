@@ -58,7 +58,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, MODELS_DIR, OUTPUT_DIR, RAW_DIR, load_parameters  # noqa: E402
-from rifaccess.index import add_school_eari  # noqa: E402
+from rifaccess.index import add_school_eari, attach_official_school_access  # noqa: E402
 from rifaccess.optimize import solve_mclp  # noqa: E402
 
 METRIC = "EPSG:32630"
@@ -138,12 +138,7 @@ def main() -> None:
     if OFFICIAL_SCHOOL_ACCESS.exists():
         access = pd.read_parquet(OFFICIAL_SCHOOL_ACCESS)
         access["douar_code"] = normalize_douar_code(access["douar_code"])
-        demand = demand.drop(columns=[
-            "time_primary_school_summer_min",
-            "time_primary_school_winter_moderate_min",
-            "time_primary_school_winter_severe_min",
-        ], errors="ignore")
-        demand = demand.merge(access, on="douar_code", how="left", validate="one_to_one")
+        demand = attach_official_school_access(demand, access)
         print(f"official school access: {len(access)} douars")
     else:
         print("WARNING: official school access table missing; using the old Stage 05 school times")
@@ -504,7 +499,7 @@ The M2 score is descriptive, not a gate.
 commune (5 folds): **AUC {auc:.3f} / AP {ap:.3f}**.
 
 **Baseline.** At **30 min** winter, **{weighted_pct(existing <= 30, children):.1f}%**
-of children are covered; **{int(round(children[existing > 30].sum())):,}** are beyond.
+of children are covered; **{int(children[existing > 30].sum()):,}** are beyond.
 
 **School EARI.** Primary access deficit + 0.20 × seasonal penalty, amplified
 by under-15 need. Equity group: high under-15 need ∩ high school EARI

@@ -38,6 +38,27 @@ TRIP_FREQUENCY = {
     "hospital": 1,
 }
 
+SCHOOL_TIME_COLUMNS = (
+    "time_primary_school_summer_min",
+    "time_primary_school_winter_moderate_min",
+    "time_primary_school_winter_severe_min",
+)
+
+
+def attach_official_school_access(
+    df: pd.DataFrame,
+    access: pd.DataFrame,
+) -> pd.DataFrame:
+    """Replace the Stage 05 school times with the official-school access table.
+
+    The official table carries the same seasonal columns plus the nearest
+    school ID/name. Both frames must already have normalized ``douar_code``.
+    EARI and ABI depend on primary-school time, so this must run **before**
+    ``add_eari`` / ``add_access_burden``.
+    """
+    out = df.drop(columns=[c for c in SCHOOL_TIME_COLUMNS if c in df.columns], errors="ignore")
+    return out.merge(access, on="douar_code", how="left", validate="one_to_one")
+
 
 def add_eari(df: pd.DataFrame, params: dict) -> pd.DataFrame:
     """Return a copy of *df* with EARI components, score and equity flags."""

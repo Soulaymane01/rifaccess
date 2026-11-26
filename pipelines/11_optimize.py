@@ -35,7 +35,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
-from rifaccess.index import add_eari  # noqa: E402
+from rifaccess.index import add_eari, attach_official_school_access  # noqa: E402
 from rifaccess.optimize import solve_mclp  # noqa: E402
 
 DEFAULT_MATRIX = INTERIM_DIR / "chefchaouen_site_douar_times.parquet"
@@ -85,6 +85,14 @@ def main() -> None:
     demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     demand["commune_code"] = demand["commune_code"].astype(str)
+    official_access = INTERIM_DIR / "douars_access_chefchaouen_official_schools.parquet"
+    if official_access.exists():
+        access = pd.read_parquet(official_access)
+        access["douar_code"] = normalize_douar_code(access["douar_code"])
+        demand = attach_official_school_access(demand, access)
+        print(f"official school access: {len(access)} douars (EARI/ABI use official school times)")
+    else:
+        print("WARNING: official school access missing; EARI/ABI use old Stage 05 school times")
     demand = add_eari(demand, params)
     n_all = len(demand)
     if args.confidence == "high":

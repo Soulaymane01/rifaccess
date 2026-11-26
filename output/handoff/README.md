@@ -286,6 +286,10 @@ def scenario(plan_id: str):
 - **1.4.0** — added constraint flags to `r2_sites.csv` / `school_sites.csv`,
   `equity_group` to `school_plans.csv`, and updated the official 151-school
   baseline and school EARI equity group.
+- **Data revision (same schema, 2026-11-26)** — EARI/ABI and the health R2
+  equity metrics now use the official 151-school access table. This changes
+  `eari`, `abi_*`, `equity_intersection` and `most_vulnerable_*` values; the
+  health equity group is **38 douars / 13,295 people**. Reload the DB.
 - Regenerate with:
 
 ```bash

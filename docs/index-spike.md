@@ -1,8 +1,9 @@
 # Isolation index spike — old R1 score vs EARI
 
 **Status:** spike complete 2026-11-25; **adopted** for R1 display and R2 health equity (D-026).
+**Updated:** 2026-11-26 — the official 151-school access table is attached before EARI/ABI.
 **Pilot:** Chefchaouen, 792 douars, 349,519 people.
-**Visual report:** `../datathon-docs/index-comparison-report.html`.
+**Visual report:** `../datathon-docs/index-comparison-report.html` (pre-official-school correction; this page is current).
 
 ---
 
@@ -63,9 +64,9 @@ including both would double-count.
 
 | Statistic | EARI |
 |---|---:|
-| Mean / median | 20.2 / 9.9 |
+| Mean / median | 19.3 / 8.6 |
 | P90 | 56.3 |
-| Top-20% threshold | 34.9 |
+| Top-20% threshold | 33.6 |
 
 ---
 
@@ -73,23 +74,18 @@ including both would double-count.
 
 | Check | Result |
 |---|---:|
-| Spearman, old vs EARI | **0.964** |
-| Pearson | 0.988 |
-| Top-20% overlap | **156 / 159** |
+| Spearman, old vs EARI | **0.927** |
+| Pearson | 0.982 |
+| Top-20% overlap | **152 / 159** |
 | Top-50 list overlap | **48 / 50** |
-| Top-20 list overlap | 12 / 20 |
-| Old score recomputation error | 0.005 max |
+| Top-20 list overlap | 11 / 20 |
+| Old score vs EARI access core | 13.55 max |
 
-The broad geography is stable. The individual top-20 list changes for a few
-seasonal/capacity cases:
-
-- **Entered:** Tizgane (winter gap 17.3), Bni Selmane (27.7), Bni Ahmed Cherqia
-  (15.9).
-- **Left:** Tamorot, Tanaqoub, Talambote.
-
-Talambote is a good example: old score 34.0, EARI 34.0, but many villages gain
-seasonal/capacity penalties, pushing it just below the top-20% line. This is a
-refinement, not a revolution.
+The broad geography is stable. Seven douars enter and seven leave the top 20%;
+the marginal changes are seasonal/capacity cases. Examples: Fifi and Bni Bouzra
+enter; Ouaouzgane and Laghdir leave. The old score remains the reference; the
+official-school correction changes the access inputs, so an exact recomputation
+of the old score is not expected.
 
 ---
 
@@ -97,19 +93,19 @@ refinement, not a revolution.
 
 | Services within threshold | Douars | Population |
 |---|---:|---:|
-| 0 / 5 | 94 | 34,675 |
-| 1 / 5 | 57 | 21,466 |
-| 2 / 5 | 63 | 28,956 |
-| 3 / 5 | 139 | 57,814 |
-| 4 / 5 | 183 | 78,956 |
-| 5 / 5 | 256 | 127,652 |
+| 0 / 5 | 91 | 32,673 |
+| 1 / 5 | 57 | 22,959 |
+| 2 / 5 | 52 | 23,055 |
+| 3 / 5 | 126 | 53,616 |
+| 4 / 5 | 142 | 52,954 |
+| 5 / 5 | 324 | 164,262 |
 
-**214 douars / 85,097 people reach at most 2 of 5 services.**
+**200 douars / 78,687 people reach at most 2 of 5 services.**
 
 - Seasonal gap: median **8.1 min**, P90 **27.6 min**, max **171.8 min**;
   **8.2%** of douars have a >30 min gap.
-- ABI (school + health trips): **6.67M person-hours/year**, **19.1 per capita**;
-  school trips are 98.4% of the total because of the 180-day assumption.
+- ABI (school + health trips): **5.77M person-hours/year**, **16.5 per capita**;
+  school trips are 98.1% of the total because of the 180-day assumption.
 
 ABI is illustrative, not observed travel behaviour.
 
@@ -119,9 +115,9 @@ ABI is illustrative, not observed travel behaviour.
 
 | Group | Douars | Population | 60-min baseline | Mean old | Mean EARI |
 |---|---:|---:|---:|---:|---:|
-| Vulnerability Q5 (old) | 159 | 65,133 | **83.2%** | 14.0 | 22.4 |
-| EARI top 20% | 159 | 56,479 | **13.2%** | 45.4 | 58.8 |
-| Vulnerability ∩ EARI | **37** | **12,807** | **22.4%** | 43.2 | 59.4 |
+| Vulnerability Q5 (old) | 159 | 65,133 | **83.2%** | 14.0 | 21.8 |
+| EARI top 20% | 159 | 58,192 | **16.8%** | 45.3 | 58.4 |
+| Vulnerability ∩ EARI | **38** | **13,295** | **24.0%** | 42.4 | 58.7 |
 
 The old equity group is mostly already covered. EARI top 20% is the
 opposite; the intersection is the sharpest double-disadvantaged group.
@@ -131,13 +127,13 @@ opposite; the intersection is the sharpest double-disadvantaged group.
 | Equity group | Efficient | Balanced | Equity-first |
 |---|---:|---:|---:|
 | Vulnerability Q5 | 0 group newly covered | 985 | 1,519 |
-| EARI top 20% | 6,544 | 6,544 | 6,544 |
+| EARI top 20% | 6,198 | 6,198 | 6,198 |
 | Vulnerability ∩ EARI | 0 | 985 | 1,519 |
 
 - **EARI top 20% alone removes the trade-off** because it is defined by access;
   the efficient plan already covers it.
-- **The intersection preserves the trade-off** but focuses it on 37 douars /
-  12,807 people.
+- **The intersection preserves the trade-off** but focuses it on 38 douars /
+  13,295 people.
 - The plan itself does not change at 8M/60; the **equity claim** becomes much
   sharper.
 
@@ -153,6 +149,8 @@ is a place-based ranking, not the sole equity constraint.
 - Capacity gap is a relative percentile of E2SFCA with type-based supply proxies.
 - Seasonal penalty uses health only; other services may differ.
 - ABI uses frequency assumptions; it is an illustration, not a measurement.
+- EARI/ABI use the official 151-school access table; this is why the old score
+  and the EARI access core do not recompute to the same value.
 - Any composite has weight choices; EARI is shown with its components.
 - EARI is adopted as the R1 display/priority index; the old score remains the
   reference. The spike is the evaluation evidence, not the production code path.
