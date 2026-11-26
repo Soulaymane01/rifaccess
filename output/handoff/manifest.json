@@ -1,6 +1,6 @@
 {
   "schema_version": "1.4.0",
-  "generated_at": "2026-11-26T00:20:15+00:00",
+  "generated_at": "2026-11-26T00:37:28+00:00",
   "province": "Chefchaouen",
   "crs": "EPSG:4326 for lat/lon; times in minutes; costs in MAD",
   "files": {
@@ -201,11 +201,11 @@
       "equity_intersection_children": 6060
     },
     "r1_eari": {
-      "mean": 20.22,
-      "median": 9.92,
+      "mean": 19.34,
+      "median": 8.62,
       "top20_douars": 159,
-      "equity_intersection_douars": 37,
-      "equity_intersection_population": 12807
+      "equity_intersection_douars": 38,
+      "equity_intersection_population": 13295
     },
     "r2_plans_total": 27,
     "r2_base_8m_60min": {

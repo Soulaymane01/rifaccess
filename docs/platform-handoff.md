@@ -158,7 +158,7 @@ Since the frontend dashboard is still being integrated, follow these rules when 
 
 ### For Soulaymane (ML & Team Lead)
 1. **Handoff Schema Stability (`D-021`):** Keep column names in `output/handoff/` frozen at schema **`v1.4.0`** (`r1_villages.csv`, `r1_communes.csv`, `r2_plans.csv`, `r2_sites.csv`, plus `school_plans.csv`, `school_sites.csv`), or coordinate any bump before running `make db-reload`. The school files are loaded by `make db-load` and exposed at `/api/v1/school-scenarios`.
-2. **Schema reload:** `v1.4.0` adds constraint flags to `r2_sites`/`school_sites`, `equity_group` to `school_plans`, and the official-school baseline / school EARI. Run `make db-reload` after pulling the handoff; the API selects the new columns.
+2. **Schema reload:** `v1.4.0` adds constraint flags to `r2_sites`/`school_sites`, `equity_group` to `school_plans`, and the official-school baseline / school EARI. Run `make db-reload` after pulling the handoff; the API selects the new columns. **Data revision (same schema, 2026-11-26):** EARI/ABI now use the official 151-school access table, so `eari`, `abi_*`, `equity_intersection` and `most_vulnerable_*` values changed; reload again.
 3. **Regional M1 Separation:** `scripts/14_m1_regional_predict.py` writes to `output/tables/m1_predictions_tth.csv` and PostGIS table `r1_m1_tth` without modifying `r1_m1` or `r1_villages`.
 4. **No Euclidean Fallback (`D-017`):** `POST /api/v1/scenarios/solve` strictly reads `chefchaouen_site_douar_times.parquet` (`site_id`, `douar_code`, `time_winter_min`) and calls `rifaccess.optimize.solve_mclp` directly.
 

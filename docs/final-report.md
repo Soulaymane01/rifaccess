@@ -45,10 +45,10 @@ Sensitivity analysis shows the **direction** of these results is robust to
 therefore present sites as **options under a stated scenario**, not as a fixed
 recommendation.
 
-The R2 equity group is **vulnerability ∩ EARI**: 37 douars / 12,807 people, with a
-22.43% baseline 60-min coverage. R2 primary siting uses **all 792 douars**. A high-confidence-only sensitivity
+The R2 equity group is **vulnerability ∩ EARI**: 38 douars / 13,295 people, with a
+24.04% baseline 60-min coverage. R2 primary siting uses **all 792 douars**. A high-confidence-only sensitivity
 raises the 60-min baseline to 89.98% but removes **135,901 people (39%)**,
-including the most isolated villages; it understates the need. The equity-first
+including the most isolated villages; it understates the need. At 8M/60, the equity-first
 site pair is unchanged (Tizgane, Bni Smih), so the equity result is robust; the
 efficiency result is not.
 
@@ -158,7 +158,7 @@ Maximal covering location problem (MCLP) with:
 - budget: 4 / 8 / 12 M MAD;
 - cost: **4 M MAD per health centre [ASSUMPTION]**;
 - threshold: 60 / 90 / 120 min winter;
-- equity: vulnerability ∩ EARI (37 douars / 12,807 people), with balanced and equity-first variants;
+- equity: vulnerability ∩ EARI (38 douars / 13,295 people), with balanced and equity-first variants;
 - **one site per commune**;
 - candidate sites: 1 km grid, slope ≤15%, road ≤2 km, population within 5 km
   ≥1,000 → **523 feasible**. Stage 05c excludes 26 protected-area and 17
@@ -210,9 +210,9 @@ threshold.**
 
 | Plan | Sites | Coverage gain | People reached | MAD/person | Equity-group newly covered | Equity-group coverage |
 |---|---|---|---:|---:|---:|---:|
-| Efficient | Mansoura, Ouaouzgane | **+2.41 pp** | **8,440** | 948 | 0 | 22.43% |
-| Balanced | Mansoura, Tizgane | +1.77 pp | 6,192 | 1,292 | 985 | 30.12% |
-| Equity-first | Tizgane, Bni Smih | +0.69 pp | 2,397 | 3,338 | **1,519** | **34.29%** |
+| Efficient | Mansoura, Ouaouzgane | **+2.41 pp** | **8,440** | 948 | 0 | 24.04% |
+| Balanced | Mansoura, Tizgane | +1.77 pp | 6,192 | 1,292 | 985 | 31.45% |
+| Equity-first | Tizgane, Bni Smih | +0.69 pp | 2,397 | 3,338 | **1,519** | **35.46%** |
 
 Even 12 M MAD efficient reaches 9,708 and leaves **43,272** beyond 60 min. The
 gap needs a mix of facilities, upgrading existing ones, mobile services and
@@ -229,7 +229,7 @@ transport — not buildings alone.
 | Equal douar weights | Efficient sites move; **equity sites unchanged** |
 | Summer vs winter | Smaller gain; same direction |
 | High-confidence-only demand | Removes 135,901 people (39%); efficient +2.96 pp / 6,331; **equity sites unchanged** |
-| Equity group Q5 vs intersection | Same 8M/60 plan; intersection baseline **22.4%** vs Q5 **83.2%** |
+| Equity group Q5 vs intersection | Same 8M/60 plan; intersection baseline **24.0%** vs Q5 **83.2%** |
 
 Full detail: `sensitivity.md`.
 

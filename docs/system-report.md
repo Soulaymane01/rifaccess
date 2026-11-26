@@ -296,10 +296,10 @@ I(i)   = 100 * ( Σ_s w(s) * d(i,s) ) * (1 + β*v(i)) / (1 + β)
   60 min; reason codes explain which service and by how much.
 
 A second index, **EARI**, is now the R1 priority/display index. It keeps the old
-access deficit as the base, adds seasonal and capacity penalties, and lets
-vulnerability amplify the result. The old score remains the reference; EARI adds
-seasonality/capacity without overturning the geography (Spearman 0.964).
-Details: `index-spike.md`.
+five-service structure, uses the official 151-school access times, adds
+seasonal and capacity penalties, and lets vulnerability amplify the result. The
+old score remains the reference; EARI adds seasonality/capacity without
+overturning the geography (Spearman 0.927). Details: `index-spike.md`.
 
 ### 6.2 Results
 
@@ -339,8 +339,8 @@ Coverage at 60 min by vulnerability quintile:
 
 **Vulnerability is not the same as isolation.** Q3 has the worst access, not the
 highest-vulnerability quintile. The old optimizer used the top vulnerability
-quintile; the adopted EARI version uses **vulnerability ∩ EARI** (37 douars /
-12,807 people), which is much more access-deprived (22.4% baseline coverage).
+quintile; the adopted EARI version uses **vulnerability ∩ EARI** (38 douars /
+13,295 people), which is much more access-deprived (24.0% baseline coverage).
 
 ### 6.5 Rank stability
 
@@ -429,7 +429,7 @@ This is an extension, not a separate network. It is documented in
 | Existing access | Stage 05 | baseline coverage |
 | Costs / budget | `config/parameters.yml` | scenario inputs |
 | Threshold | policy | 60/90/120 min |
-| Equity rule | policy | vulnerability ∩ EARI (37 douars / 12,807 people) |
+| Equity rule | policy | vulnerability ∩ EARI (38 douars / 13,295 people) |
 | One site per commune | policy | avoids duplicate facilities |
 
 ### 8.2 Formulation
@@ -491,9 +491,9 @@ At 8 M MAD:
 
 | Plan | Sites | Coverage gain | People reached | MAD/person | Equity-group newly covered | Equity-group coverage |
 |---|---|---|---:|---:|---:|---:|
-| Efficient | Mansoura, Ouaouzgane | **+2.41 pp** | **8,440** | 948 | 0 | 22.43% |
-| Balanced | Mansoura, Tizgane | +1.77 pp | 6,192 | 1,292 | 985 | 30.12% |
-| Equity-first | Tizgane, Bni Smih | +0.69 pp | 2,397 | 3,338 | **1,519** | **34.29%** |
+| Efficient | Mansoura, Ouaouzgane | **+2.41 pp** | **8,440** | 948 | 0 | 24.04% |
+| Balanced | Mansoura, Tizgane | +1.77 pp | 6,192 | 1,292 | 985 | 31.45% |
+| Equity-first | Tizgane, Bni Smih | +0.69 pp | 2,397 | 3,338 | **1,519** | **35.46%** |
 
 The cheapest coverage is not the fairest coverage. The balanced plan gives up
 0.64 pp of total coverage to cover 985 more equity-group people; equity-first
@@ -602,7 +602,7 @@ dashboard is the planner-facing layer; it must show confidence, M1 intervals,
 |---|---|---|---|---|
 | **P0** | Capacity-aware siting | A facility with 2 staff cannot cover an unlimited population | M | Ministry capacity data or proxies |
 | **P0** | Land-tenure / legal forest mask | Flood and protected areas are now applied; legal land/forest is still missing | M | Cadastre / forest service |
-| **P0** | Better equity definition — **done** | Adopted vulnerability ∩ EARI; 37 douars / 12,807 people | S | existing data |
+| **P0** | Better equity definition — **done** | Adopted vulnerability ∩ EARI; 38 douars / 13,295 people | S | existing data |
 | **P0** | Remote expert / directorate review | Desk validation is not enough for a capital plan | S | 3–5 calls |
 | **P1** | Uncertainty-aware / robust optimization | Geolocation and travel times are uncertain | M–L | existing intervals |
 | **P1** | Improve low-confidence geolocation | 85,688 people sit on centroid fallbacks | M–L | imagery / local points |
@@ -629,8 +629,8 @@ E2SFCA supply proxies already provide a starting point.
 ### 11.3 A better equity definition
 
 The old equity group was the top vulnerability quintile; it was mostly already
-covered (83.2%). The adopted group is **vulnerability ∩ EARI** (37 douars /
-12,807 people, 22.4% baseline). It preserves the R2 trade-off while targeting a
+covered (83.2%). The adopted group is **vulnerability ∩ EARI** (38 douars /
+13,295 people, 24.0% baseline). It preserves the R2 trade-off while targeting a
 double-disadvantaged group.
 
 Further options:

@@ -28,7 +28,12 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
-from rifaccess.index import add_access_burden, add_eari, add_school_eari  # noqa: E402
+from rifaccess.index import (  # noqa: E402
+    add_access_burden,
+    add_eari,
+    add_school_eari,
+    attach_official_school_access,
+)
 
 HANDOFF = OUTPUT_DIR / "handoff"
 SCHEMA_VERSION = "1.4.0"
@@ -48,18 +53,22 @@ def main() -> None:
     preds = pd.read_csv(OUTPUT_DIR / "tables" / "m1_predictions.csv")
     for frame in (villages, preds):
         frame["douar_code"] = normalize_douar_code(frame["douar_code"])
-    villages = add_eari(villages, params)
-    villages = add_access_burden(villages, params)
+
+    # The official school times must be attached before EARI/ABI: both indices
+    # include primary-school access, and mixing old school times with official
+    # ones would make the handoff internally inconsistent.
     official_access = INTERIM_DIR / "douars_access_chefchaouen_official_schools.parquet"
-    if official_access.exists():
+    has_official_access = official_access.exists()
+    if has_official_access:
         access = pd.read_parquet(official_access)
         access["douar_code"] = normalize_douar_code(access["douar_code"])
-        villages = villages.drop(columns=[
-            "time_primary_school_summer_min",
-            "time_primary_school_winter_moderate_min",
-            "time_primary_school_winter_severe_min",
-        ], errors="ignore")
-        villages = villages.merge(access, on="douar_code", how="left", validate="one_to_one")
+        villages = attach_official_school_access(villages, access)
+    else:
+        print("WARNING: official school access missing; EARI/ABI use old Stage 05 school times")
+
+    villages = add_eari(villages, params)
+    villages = add_access_burden(villages, params)
+    if has_official_access:
         villages = add_school_eari(villages, params)
     else:
         print("WARNING: official school access missing; school EARI not added to handoff")

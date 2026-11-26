@@ -107,7 +107,7 @@ make db-check       # verify table row counts
 | Desk validation | Confidence-aware R1: high-confidence gap **22.7 pp** vs all **29.9 pp**; top-20 unstable; low tier not decision-grade |
 | M2 candidate sites + suitability | 523 feasible; **480 eligible** after protected-area/100-yr-flood exclusions; 65 health centres; AUC **0.954** / AP **0.814** |
 | R2 scenarios | 27 plans; 8M/60 balanced: **+1.77 pp**, 6,192 people, equity group **+985**; 60 min is the binding threshold; all-demand primary; equity group = vulnerability ∩ EARI; protected/flood-100 excluded |
-| Isolation index | **EARI** adopted as the R1 priority/display index; old R1 score kept as reference; R2 health equity group = **vulnerability ∩ EARI** (37 douars / 12,807 people) |
+| Isolation index | **EARI** adopted as the R1 priority/display index; old R1 score kept as reference; R2 health equity group = **vulnerability ∩ EARI** (38 douars / 13,295 people) |
 | Sensitivity | Direction robust to ±15 min, ±20% budget/cost and demand weights; exact sites are scenario-dependent |
 | School siting | Official **151 schools**; **58.5%** of under-15 children within 30 min; 4M/30 efficient **+2.42 pp / 2,555 children** vs equity-first **418 equity children**; school EARI group = 47 douars / 6,060 children |
 | Handoff package | Stable CSV/JSON contract for the dashboard/API in `output/handoff/` (schema v1.4.0, health + school, EARI/equity/constraints) |
