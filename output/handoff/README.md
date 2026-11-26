@@ -80,7 +80,7 @@ One row per douar. Key: `douar_code` (13-digit string).
 | `school_equity_intersection` | 0/1 | high under-15 need **and** high school EARI |
 | `school_access_deficit` | float 0–1 | primary-school access deficit |
 | `school_seasonal_penalty` | float 0–1 | winter−summer primary-school gap / 30 |
-| `nearest_primary_school_id/name` | string | nearest official MENPS school |
+| `nearest_primary_school_id/name` | string | nearest school (official MENPS, or outside-province OSM for 27 border douars) |
 
 **Important:** `m1_*` is a **GIS surrogate**, not ground truth. For decision
 copy, use the observed Stage 05 time and the confidence label. Show the M1
@@ -269,7 +269,8 @@ def scenario(plan_id: str):
 - School demand is under-15, not primary-age (6–11).
 - Capacity/staffing/classrooms are still missing; flood/protected-area constraints
   are now applied, and forest/river flags are retained for audit.
-- Legal forest domain and land tenure are still proxies, not cadastre.
+- Legal forest domain and land tenure are **not modelled**; forest and river
+  proximity are OSM proxies, not cadastre or a legal determination.
 
 ---
 

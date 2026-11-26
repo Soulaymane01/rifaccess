@@ -97,7 +97,9 @@ gate **0.0024 min** median difference vs Stage 05. The R2 scenarios are in
 
 ## 5. Limits
 
-- No flood/protected-area/land-tenure constraints.
+- Protected areas and the JRC 100-year flood are excluded for R2; forest,
+  river proximity and the 500-year flood are flags. Legal land/forest tenure is
+  not modelled.
 - Facility cost is an assumption, not a tender price.
 - The suitability model is a feasibility prior, not an optimality label.
 - No field verification; desk validation only.

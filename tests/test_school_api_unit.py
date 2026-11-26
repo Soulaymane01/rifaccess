@@ -18,6 +18,7 @@ def _plan_row():
         plan_id="balanced_4M_30min",
         objective="balanced",
         demand_confidence="all",
+        equity_group="under15_intersection_school_eari",
         display_name="Balanced",
         budget_mad=4_000_000.0,
         threshold_min=30,
@@ -52,6 +53,12 @@ def _site_row():
         school_suitability=0.000099,
         dist_nearest_primary_school_km=10.13,
         cost_mad=2_000_000.0,
+        constraint_status="eligible",
+        in_protected_area_osm=0,
+        in_forest_osm=0,
+        flood_zone_100yr_jrc=0,
+        flood_zone_500yr_jrc=0,
+        dist_river_m=3420.5,
         province="Chefchaouen",
         lon=-5.107923,
         lat=35.006167,
@@ -81,6 +88,7 @@ def test_school_scenario_list_without_db():
     assert response.total_count == 1
     assert response.plans[0].plan_id == "balanced_4M_30min"
     assert response.plans[0].children_reached == 6365.38
+    assert response.plans[0].equity_group == "under15_intersection_school_eari"
 
 
 def test_school_scenario_detail_geometry_without_db():
@@ -89,3 +97,16 @@ def test_school_scenario_detail_geometry_without_db():
     assert len(detail.sites) == 1
     assert detail.sites[0].geometry.coordinates == [-5.107923, 35.006167]
     assert detail.sites[0].properties.cost_mad == 2_000_000.0
+    assert detail.sites[0].properties.constraint_status == "eligible"
+
+
+def test_live_solver_candidates_respect_constraints():
+    from api.routers.scenarios import _load_candidate_sites
+
+    sites = _load_candidate_sites()
+    assert len(sites) > 0
+    assert "eligible_for_r2" in sites.columns
+    assert (sites["eligible_for_r2"] == 1).all()
+    assert not sites["constraint_status"].isin(
+        ["excluded_protected_area", "excluded_flood_100yr"]
+    ).any()

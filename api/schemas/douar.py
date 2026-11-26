@@ -62,6 +62,8 @@ class DouarProperties(BaseModel):
     lat: Optional[float] = None
     lon: Optional[float] = None
     vulnerability_pct: Optional[float] = Field(None, description="HCP vulnerability percentile")
+    share_under_15: Optional[float] = Field(None, description="Share of population under 15 (%)")
+    share_60_plus: Optional[float] = Field(None, description="Share of population aged 60+ (%)")
     time_health_winter_min: Optional[float] = Field(None, description="Winter travel time to health centre (min)")
     time_health_summer_min: Optional[float] = Field(None, description="Summer travel time to health centre (min)")
     time_primary_school_winter_min: Optional[float] = None

@@ -29,8 +29,8 @@ def health_check(db: Session = Depends(get_db)) -> HealthResponse:
         # Query core tables row count
         for table in [
             "tth_communes", "facilities_tth", "douars_geolocated",
-            "r1_m1", "r1_m1_tth", "r1_villages", "r2_plans",
-            "school_plans", "school_sites",
+            "r1_m1", "r1_m1_tth", "r1_villages", "r1_communes",
+            "r2_plans", "r2_sites", "school_plans", "school_sites",
         ]:
             try:
                 cnt = db.execute(text(f"SELECT COUNT(*) FROM {table}")).scalar()
@@ -79,6 +79,12 @@ def methodology() -> MethodologyResponse:
             "European Space Agency (ESA) Copernicus DEM GLO-30 30-metre digital elevation "
             "model, distributed under open and free access terms."
         ),
+        "JRC CEMS-GLOFAS": (
+            "Copernicus Emergency Management Service (CEMS) Global Flood Awareness "
+            "System (GLOFAS) river flood hazard layers, 100-year and 500-year return "
+            "periods, © European Union. Used as a screening constraint, not a "
+            "property-level flood determination."
+        ),
     }
 
     return MethodologyResponse(
@@ -86,6 +92,7 @@ def methodology() -> MethodologyResponse:
         thresholds_min=params.get("thresholds_min", {}),
         seasons=params.get("seasons", {}),
         isolation=params.get("isolation", {}),
+        constraints=params.get("constraints", {}),
         licensing_attributions=licensing_attributions,
         data_sources=sources,
     )

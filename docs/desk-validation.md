@@ -133,7 +133,8 @@ The model **under-predicts the most isolated douars** (target > 200 min). Keep t
 - HCP socio-economic fields are missing for 20.7% of douars.
 - Low-confidence geolocation has a negative correlation with HCP distances.
 - Facility capacity is a type-based proxy.
-- No land tenure, flood or protected-area constraints yet.
+- R2 now excludes protected areas and the JRC 100-year flood; legal land/forest
+  tenure is still not modelled. This section evaluates Stage 05/M1, not R2 siting.
 - The target is the GIS estimate; M1 is a surrogate, not ground truth.
 
 ---

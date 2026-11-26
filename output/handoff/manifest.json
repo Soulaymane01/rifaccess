@@ -1,6 +1,6 @@
 {
   "schema_version": "1.4.0",
-  "generated_at": "2026-11-25T22:10:13+00:00",
+  "generated_at": "2026-11-26T00:20:15+00:00",
   "province": "Chefchaouen",
   "crs": "EPSG:4326 for lat/lon; times in minutes; costs in MAD",
   "files": {
@@ -197,7 +197,8 @@
       "mean": 26.79,
       "top20_douars": 159,
       "equity_intersection_douars": 47,
-      "equity_intersection_population": 16683
+      "equity_intersection_population": 16683,
+      "equity_intersection_children": 6060
     },
     "r1_eari": {
       "mean": 20.22,
@@ -237,6 +238,7 @@
       "binding_threshold_min": 30,
       "demand_confidence": "all",
       "equity_group": "under15_intersection_school_eari",
+      "equity_group_children": 6060,
       "base_4m_30min": {
         "efficient": {
           "sites": 2,
@@ -270,6 +272,7 @@
     "R1 keeps the old isolation score as the reference; EARI is the priority/display index",
     "R2 equity group is vulnerability ∩ EARI (not the vulnerability quintile alone)",
     "R2 primary siting uses all demand points; high-confidence-only is a sensitivity",
+    "R2 excludes protected areas and the JRC 100-year flood zone; forest, river proximity and the 500-year flood are flags",
     "costs and thresholds are scenario inputs, not measurements",
     "2,000,000 MAD per primary school (capital cost only) [ASSUMPTION]",
     "School equity group is under-15 need ∩ school EARI (47 douars / 6,060 children)",
@@ -279,7 +282,9 @@
   "caveats": [
     "desk validation only; no field visits or interviews",
     "M1 is a GIS surrogate, not ground truth; low-confidence geolocation is not decision-grade",
-    "no land tenure, flood, protected-area, staffing or equipment constraints",
+    "protected areas and the JRC 100-year flood zone are excluded for new sites; the 500-year flood, forest and river proximity are flags",
+    "no legal land-tenure or forest-domain layer; forest and river proximity are OSM proxies",
+    "no staffing, bed or classroom capacity constraint",
     "selected sites are options under a stated scenario, not a fixed recommendation",
     "the site×douar matrix is validated against Stage 05, not against field observations",
     "the matrix is tier-agnostic; it is reused for schools but validated on health trips"

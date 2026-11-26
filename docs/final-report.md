@@ -76,9 +76,9 @@ Scope of this pilot:
 
 - **In:** health-centre placement (R2), village access diagnosis (R1), site
   suitability (M2), scenario trade-offs, desk validation.
-- **Out:** hospital planning, staffing and capacity, land acquisition, flood
-  and protected-area constraints, field validation, convoy routing (optional
-  R3 add-on).
+- **Out:** hospital planning, staffing and capacity, legal land acquisition and
+  forest tenure, field validation, convoy routing (optional R3 add-on).
+  Protected areas and the JRC 100-year flood are applied to new sites.
 
 ---
 
@@ -348,7 +348,7 @@ Key artifacts:
 | 7 | M2 | 523 feasible / 480 eligible sites; AUC 0.954; a prior, not a gate. |
 | 8 | R2 | 8M trade-off: **+8,440 people** vs **+1,519 vulnerable** — pick your value. |
 | 9 | Sensitivity | Direction is robust; coordinates are a scenario. |
-| 10 | Ask | Capacity, land, flood and field checks; then the dashboard turns scenarios into decisions. |
+| 10 | Ask | Capacity, legal land/forest and field checks; then the dashboard turns scenarios into decisions. |
 
 **Closing line:** *the trade-off is robust; the coordinates are a scenario, not a
 certainty.*

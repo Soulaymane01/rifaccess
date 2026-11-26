@@ -104,6 +104,11 @@ def test_handoff_contract():
     assert set(school_sites["plan_id"]).issubset(set(school_plans["plan_id"]))
     assert (school_plans["equity_group"] == "under15_intersection_school_eari").all()
     assert "school" in manifest["headline"]
+    assert manifest["headline"]["school"]["equity_group_children"] == 6060
+    assert manifest["headline"]["r1_school_eari"]["equity_intersection_children"] == 6060
+    caveats = " ".join(manifest["caveats"]).lower()
+    assert "protected areas" in caveats and "100-year flood" in caveats
+    assert "no land tenure, flood" not in caveats
 
 
 def test_school_siting_artifacts_exist():
