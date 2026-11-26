@@ -48,7 +48,7 @@ Cost assumption: **4 M MAD per health centre (capital only)**.
 | **Balanced** | Mansoura, Tizgane | 6,192 | 985 |
 | **Equity-first** | Tizgane, Bni Smih | 2,397 | **1,519** |
 
-Equity group: **vulnerability ∩ EARI** — 37 douars / 12,807 people (22.43% covered at 60 min before investment). The old vulnerability quintile is a sensitivity, not the primary equity group.
+Equity group: **vulnerability ∩ EARI** — 38 douars / 13,295 people (24.04% covered at 60 min before investment). The old vulnerability quintile is a sensitivity, not the primary equity group.
 
 The efficient plan maximises total coverage. The equity-first plan gives up
 total coverage to reach the most vulnerable. **The tool makes that trade-off
@@ -60,21 +60,21 @@ mobile services and transport must be part of the mix.
 
 ---
 
-## School extension: 58.5% within 30 min
+## School extension: 58.6% within 30 min
 
 The same method extends to primary schools, using the same tier-agnostic
-travel-time matrix and the official 151-school inventory. **43,842 children** are beyond 30 min in winter.
+travel-time matrix, the official 151-school inventory and the HCP 7–12 cohort. **19,532 children** are beyond 30 min in winter.
 
 At 4 M MAD / 30 min:
 
 | Plan | Children reached | Equity children newly covered |
 |---|---:|---:|
-| Efficient | **2,555** | 0 |
-| Balanced | 2,239 | 348 |
-| Equity-first | 1,398 | **418** |
+| Efficient | **1,235** | 0 |
+| Balanced | 906 | 98 |
+| Equity-first | 404 | **179** |
 
 The school gap is comparable to the health gap at a stricter threshold, and
-even 6 M MAD leaves 40,274 children beyond 30 min.
+even 6 M MAD leaves 17,861 children beyond 30 min.
 
 ---
 
@@ -98,12 +98,14 @@ stated scenario**, not as a fixed answer.
 
 1. **Capacity and staffing data** — the model currently assumes a facility
    covers all demand within the threshold.
-2. **Land tenure, flood and protected-area layers** — before any site is
-   treated as buildable.
+2. **Legal land tenure and forest-domain layers** — before any site is
+   treated as buildable. Flood (JRC 100-year) and protected areas are already
+   applied; forest and river proximity are flags.
 3. **A field check of the shortlisted sites** — the current validation is
    desk-based only.
-4. **A school-tier travel matrix** — to extend the same method to primary
-   schools and collèges.
+4. **School capacity and teacher data** — the tier-agnostic matrix already
+   covers primary schools; capacity is the missing layer. Collèges can reuse
+   the same method next.
 
 ---
 
@@ -123,4 +125,4 @@ certainty.*
 ---
 
 **Evidence:** `docs/final-report.md`, `docs/r2-scenarios.md`,
-`docs/sensitivity.md`, `output/handoff/` (schema v1.3.0).
+`docs/sensitivity.md`, `output/handoff/` (schema v1.5.0).

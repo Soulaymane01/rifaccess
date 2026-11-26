@@ -6,13 +6,20 @@ the Geo and ML pipelines (stages 02–07) and loads them into PostGIS tables
 with spatial indices, standard coordinate reference systems (EPSG:4326),
 and string primary keys.
 
-Tables loaded:
+Tables loaded (handoff schema 1.5.0):
 1. tth_communes           <- data/interim/osm/tth_communes.gpkg (or .geojson)
 2. facilities_tth         <- data/interim/facilities_tth.parquet (or .geojson)
 3. douars_geolocated      <- data/interim/douars_geolocated.parquet (or .geojson)
 4. douars_access          <- data/interim/douars_access_chefchaouen.parquet (or .csv)
 5. communes_access        <- data/interim/communes_access_chefchaouen.csv
 6. r1_m1                  <- data/interim/r1_m1_chefchaouen.parquet (optional)
+7. r1_m1_tth              <- output/tables/m1_predictions_tth.csv
+8. r1_villages            <- output/handoff/r1_villages.csv
+9. r1_communes            <- output/handoff/r1_communes.csv
+10. r2_plans              <- output/handoff/r2_plans.csv
+11. r2_sites              <- output/handoff/r2_sites.csv
+12. school_plans          <- output/handoff/school_plans.csv
+13. school_sites          <- output/handoff/school_sites.csv
 
 Usage:
     python scripts/01_load_postgis.py [--check] [--db URL]

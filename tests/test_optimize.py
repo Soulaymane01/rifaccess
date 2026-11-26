@@ -75,3 +75,17 @@ def test_mclp_large_weights_no_int64_overflow():
     assert res.status in {"OPTIMAL", "FEASIBLE"}
     assert res.selected == [0]
     assert res.coverage_weight == 10_000_000_000.0
+
+
+def test_mclp_deterministic_flag_is_repeatable():
+    weights = [10, 10, 10, 10]
+    coverage = [[0, 1], [0, 1], [2, 3], [2, 3]]
+    runs = [
+        solve_mclp(
+            weights, coverage, costs=[1, 1, 1, 1], budget=2, max_sites=2,
+            time_limit_s=5.0, deterministic=True,
+        )
+        for _ in range(2)
+    ]
+    assert runs[0].selected == runs[1].selected
+    assert runs[0].coverage_weight == runs[1].coverage_weight

@@ -107,10 +107,11 @@ make db-check       # verify table row counts
 | Desk validation | Confidence-aware R1: high-confidence gap **22.7 pp** vs all **29.9 pp**; top-20 unstable; low tier not decision-grade |
 | M2 candidate sites + suitability | 523 feasible; **480 eligible** after protected-area/100-yr-flood exclusions; 65 health centres; AUC **0.954** / AP **0.814** |
 | R2 scenarios | 27 plans; 8M/60 balanced: **+1.77 pp**, 6,192 people, equity group **+985**; 60 min is the binding threshold; all-demand primary; equity group = vulnerability ∩ EARI; protected/flood-100 excluded |
-| Isolation index | **EARI** adopted as the R1 priority/display index; old R1 score kept as reference; R2 health equity group = **vulnerability ∩ EARI** (37 douars / 12,807 people) |
+| Isolation index | **EARI** adopted as the R1 priority/display index; old R1 score kept as reference; R2 health equity group = **vulnerability ∩ EARI** (38 douars / 13,295 people) |
 | Sensitivity | Direction robust to ±15 min, ±20% budget/cost and demand weights; exact sites are scenario-dependent |
-| School siting | Official **151 schools**; **58.5%** of under-15 children within 30 min; 4M/30 efficient **+2.42 pp / 2,555 children** vs equity-first **418 equity children**; school EARI group = 47 douars / 6,060 children |
-| Handoff package | Stable CSV/JSON contract for the dashboard/API in `output/handoff/` (schema v1.4.0, health + school, EARI/equity/constraints) |
+| School siting | Official **151 schools**; HCP **7–12** demand; **58.6%** within 30 min, **19,532** beyond; 4M/30 efficient **+2.62 pp / 1,235 children** vs equity-first **179 equity children**; school EARI group = 40 douars / 2,216 children |
+| Capacity diagnostic | No beds/staff/classrooms; relative health pressure table + selected-site pressure (`docs/capacity.md`) |
+| Handoff package | Stable CSV/JSON contract for the dashboard/API in `output/handoff/` (schema v1.5.0, health + school, primary-age demand, EARI/equity/constraints) |
 | Platform API | PostGIS + FastAPI, 15 endpoints, 27 health + 27 school plans, regional M1; Docker stack documented in `docs/platform-handoff.md` |
 | Final report draft | `docs/final-report.md`: findings, trade-off, limits and 10-minute pitch outline |
 | System report | `docs/system-report.md`: data flow, both ML models, decision layer, validation and improvement roadmap |
@@ -180,6 +181,6 @@ See **`docs/plan/rifaccess-plan.md`** and **`docs/visuals/rifaccess-plan.png`**.
 
 ## Status
 
-**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2 + R2:** done for Chefchaouen. **Sensitivity + handoff:** done. **School siting:** done with the official 151 schools and school EARI (same tier-agnostic matrix). **Next:** dashboard integration of EARI, the school scenarios and `prediction_source`; capacity constraints (needs data); final report/pitch.
+**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2 + R2:** done for Chefchaouen. **Sensitivity + handoff:** done. **School siting:** done with the official 151 schools, HCP 7–12 demand and school EARI (same tier-agnostic matrix). **Constraints:** protected area + JRC 100-year flood excluded; forest/river/500-year flood flagged. **Capacity:** relative pressure diagnostic added; real beds/staff/classrooms are still missing. **Next:** dashboard polish (Rim), capacity data, legal land/forest layer, field validation, final pitch.
 
-The research core is complete for the pilot. What remains is integration and the missing constraint layers — not more model tuning.
+The research core is complete for the pilot. What remains is integration, capacity/tenure data and field validation — not more model tuning.

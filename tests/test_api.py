@@ -70,6 +70,8 @@ def test_methodology_endpoint():
     # Seasons check
     assert data["seasons"]["summer"] == 1.0
     assert data["seasons"]["winter_moderate"] == 1.5
+    assert data["constraints"]["exclude_protected_area"] is True
+    assert data["constraints"]["exclude_flood_100yr"] is True
 
     # O-08 licensing attributions check
     licensing = data["licensing_attributions"]
@@ -291,7 +293,7 @@ def test_school_scenarios_list():
     assert data["total_count"] == 27
     assert len(data["plans"]) == 27
     assert all(p["demand_confidence"] == "all" for p in data["plans"])
-    assert all(p["equity_group"] == "vulnerability_intersection_eari" for p in data["plans"])
+    assert all(p["equity_group"] == "primary_age_intersection_school_eari" for p in data["plans"])
 
 
 def test_school_scenarios_filter():
@@ -312,7 +314,7 @@ def test_school_scenario_detail():
     assert data["budget_mad"] == 4_000_000
     assert data["threshold_min"] == 30
     assert data["children_reached"] > 0
-    assert data["equity_group"] == "under15_intersection_school_eari"
+    assert data["equity_group"] == "primary_age_intersection_school_eari"
     assert len(data["sites"]) == 2
     site = data["sites"][0]
     assert site["type"] == "Feature"
@@ -384,6 +386,12 @@ def test_scenarios_solve_valid():
         # Chefchaouen province bounding box sanity check
         assert -6.5 <= lon <= -4.5, f"Site lon {lon} outside Chefchaouen range"
         assert 34.5 <= lat <= 35.5, f"Site lat {lat} outside Chefchaouen range"
+        # The live solver must expose the same constraint audit as the
+        # precomputed plans, and selected sites must not be excluded.
+        assert "constraint_status" in site["properties"]
+        assert site["properties"]["constraint_status"] not in (
+            "excluded_protected_area", "excluded_flood_100yr",
+        )
 
 
 def test_scenarios_solve_invalid_budget():
@@ -423,7 +431,10 @@ def test_communes_have_r1_enrichment():
         assert "r1_priority_rank" in props, "Missing r1_priority_rank in commune properties"
         assert "pct_covered_60_winter" in props, "Missing pct_covered_60_winter in commune properties"
         # At least one should be non-null for Chefchaouen (pilot area has R1 data)
-        # We only assert the field exists; nulls outside pilot area are acceptable
+        # We only assert the field exists; nulls outside pilot area are acceptable.
+        assert "mean_eari" in props, "Missing mean_eari in commune properties"
+        assert "equity_intersection_douars" in props, "Missing health equity count"
+        assert "school_equity_intersection_douars" in props, "Missing school equity count"
 
 
 def test_douar_full_r1_fields():
@@ -441,6 +452,10 @@ def test_douar_full_r1_fields():
         "isolation_score_winter",
         "isolated_flag_winter",
         "vulnerability_pct",
+        "share_under_15",
+        "share_60_plus",
+        "primary_age_population",
+        "primary_enrollment_pct",
         "rai_time_winter",
         "reasons_winter",
     ]

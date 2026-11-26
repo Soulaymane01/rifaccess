@@ -50,7 +50,7 @@ class SchoolPlanSummary(BaseModel):
         None, description="Demand universe used for primary siting: 'all' or 'high'"
     )
     equity_group: Optional[str] = Field(
-        None, description="School equity group, e.g. 'under15_intersection_school_eari'"
+        None, description="School equity group, e.g. 'primary_age_intersection_school_eari'"
     )
     display_name: Optional[str] = None
     budget_mad: float
@@ -60,7 +60,7 @@ class SchoolPlanSummary(BaseModel):
     coverage_before_pct: float
     coverage_after_pct: float
     coverage_gain_pp: float
-    children_reached: float = Field(..., description="Under-15 children newly within the threshold")
+    children_reached: float = Field(..., description="HCP 7–12 children newly within the threshold")
     people_reached: float = Field(..., description="Total people newly within the threshold")
     cost_per_child_mad: Optional[float] = None
     uncovered_children_before: Optional[int] = None

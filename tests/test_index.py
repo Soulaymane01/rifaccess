@@ -54,3 +54,25 @@ def test_school_eari_zero_access_stays_zero():
     out = add_school_eari(df, params)
     assert out.loc[0, "school_access_deficit"] == 0
     assert out.loc[0, "school_eari"] == 0
+
+
+def test_attach_official_school_access_replaces_old_times():
+    from rifaccess.index import attach_official_school_access
+
+    demand = pd.DataFrame([{
+        "douar_code": "1510303201001",
+        "time_primary_school_summer_min": 20.0,
+        "time_primary_school_winter_moderate_min": 25.0,
+        "time_primary_school_winter_severe_min": 30.0,
+    }])
+    access = pd.DataFrame([{
+        "douar_code": "1510303201001",
+        "time_primary_school_summer_min": 15.0,
+        "time_primary_school_winter_moderate_min": 18.0,
+        "time_primary_school_winter_severe_min": 20.0,
+        "nearest_primary_school_id": "MENPS-CH-001",
+        "nearest_primary_school_name": "Test school",
+    }])
+    out = attach_official_school_access(demand, access)
+    assert out.loc[0, "time_primary_school_winter_moderate_min"] == 18.0
+    assert out.loc[0, "nearest_primary_school_id"] == "MENPS-CH-001"

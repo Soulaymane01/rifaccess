@@ -62,6 +62,17 @@ class DouarProperties(BaseModel):
     lat: Optional[float] = None
     lon: Optional[float] = None
     vulnerability_pct: Optional[float] = Field(None, description="HCP vulnerability percentile")
+    share_under_15: Optional[float] = Field(None, description="Share of population under 15 (%)")
+    share_60_plus: Optional[float] = Field(None, description="Share of population aged 60+ (%)")
+    primary_age_population: Optional[float] = Field(
+        None, description="HCP 7–12 population allocated to the douar (primary-school cohort)"
+    )
+    primary_age_share: Optional[float] = Field(
+        None, description="Primary-school-age population / total population"
+    )
+    primary_enrollment_pct: Optional[float] = Field(
+        None, description="Commune 6–11 enrollment rate, 2023/2024 (%)"
+    )
     time_health_winter_min: Optional[float] = Field(None, description="Winter travel time to health centre (min)")
     time_health_summer_min: Optional[float] = Field(None, description="Summer travel time to health centre (min)")
     time_primary_school_winter_min: Optional[float] = None
@@ -90,7 +101,7 @@ class DouarProperties(BaseModel):
     school_eari_rank: Optional[int] = None
     school_eari_top20: Optional[int] = None
     school_equity_intersection: Optional[int] = Field(
-        None, description="1 if high under-15 need AND high school EARI"
+        None, description="1 if high primary-age need AND high school EARI"
     )
     school_access_deficit: Optional[float] = None
     school_seasonal_penalty: Optional[float] = None

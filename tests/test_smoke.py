@@ -77,7 +77,7 @@ def test_handoff_contract():
 
     handoff = OUTPUT_DIR / "handoff"
     manifest = json.loads((handoff / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["schema_version"] == "1.4.0"
+    assert manifest["schema_version"] == "1.5.0"
     assert manifest["province"] == "Chefchaouen"
 
     villages = pd.read_csv(handoff / "r1_villages.csv", dtype={"douar_code": str})
@@ -86,7 +86,7 @@ def test_handoff_contract():
     required = {"douar_code", "geolocation_confidence", "time_health_winter_min",
                 "isolation_score_winter", "m1_pred_winter_min", "eari",
                 "equity_intersection", "service_bundle", "school_eari",
-                "school_equity_intersection"}
+                "school_equity_intersection", "primary_age_population"}
     assert required <= set(villages.columns)
     assert villages["m1_pred_winter_min"].notna().all()
 
@@ -102,8 +102,13 @@ def test_handoff_contract():
     school_sites = pd.read_csv(handoff / "school_sites.csv")
     assert len(school_plans) == 27
     assert set(school_sites["plan_id"]).issubset(set(school_plans["plan_id"]))
-    assert (school_plans["equity_group"] == "under15_intersection_school_eari").all()
+    assert (school_plans["equity_group"] == "primary_age_intersection_school_eari").all()
     assert "school" in manifest["headline"]
+    assert manifest["headline"]["school"]["equity_group_children"] == 2216
+    assert manifest["headline"]["r1_school_eari"]["equity_intersection_children"] == 2216
+    caveats = " ".join(manifest["caveats"]).lower()
+    assert "protected areas" in caveats and "100-year flood" in caveats
+    assert "no land tenure, flood" not in caveats
 
 
 def test_school_siting_artifacts_exist():
@@ -120,7 +125,7 @@ def test_school_siting_artifacts_exist():
     assert len(plans) == 27
     assert (plans["sites_selected"] >= 1).all()
     assert (plans["demand_confidence"] == "all").all()
-    assert (plans["equity_group"] == "under15_intersection_school_eari").all()
+    assert (plans["equity_group"] == "primary_age_intersection_school_eari").all()
     assert cv.loc[0, "auc"] > 0.9
     assert not sites.groupby("plan_id")["commune_code"].apply(lambda s: s.duplicated().any()).any()
 
@@ -137,3 +142,23 @@ def test_index_spike_artifacts_exist():
     assert data["comparison"]["spearman"] > 0.9
     assert (OUTPUT_DIR / "maps" / "index_old.png").exists()
     assert (OUTPUT_DIR / "maps" / "index_eari.png").exists()
+
+
+def test_school_validation_and_capacity_artifacts_exist():
+    import json
+
+    from rifaccess.config import OUTPUT_DIR
+
+    validation = OUTPUT_DIR / "tables" / "school_access_validation_summary.json"
+    capacity = OUTPUT_DIR / "tables" / "capacity_pressure_summary.json"
+    assert validation.exists()
+    assert capacity.exists()
+
+    v = json.loads(validation.read_text(encoding="utf-8"))
+    assert v["n"] == 628
+    assert -1.0 <= v["spearman_all"] <= 1.0
+
+    c = json.loads(capacity.read_text(encoding="utf-8"))
+    assert c["existing_facilities"] > 0
+    assert c["selected_site_rows"] == 54
+    assert c["selected_overload_sites"] == 0

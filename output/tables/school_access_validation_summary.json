@@ -1,0 +1,62 @@
+{
+  "n": 628,
+  "spearman_all": 0.0814,
+  "pearson_all": 0.0125,
+  "groups": [
+    {
+      "group": "all",
+      "n": 628,
+      "spearman": 0.0814,
+      "pearson": 0.0125,
+      "hcp_distance_median_km": 1.408,
+      "official_time_median_min": 26.06,
+      "official_time_p90_min": 68.32
+    },
+    {
+      "group": "high",
+      "n": 372,
+      "spearman": 0.0585,
+      "pearson": 0.0457,
+      "hcp_distance_median_km": 1.39,
+      "official_time_median_min": 23.68,
+      "official_time_p90_min": 60.29
+    },
+    {
+      "group": "medium",
+      "n": 94,
+      "spearman": 0.3095,
+      "pearson": 0.2213,
+      "hcp_distance_median_km": 1.437,
+      "official_time_median_min": 20.2,
+      "official_time_p90_min": 57.08
+    },
+    {
+      "group": "low",
+      "n": 162,
+      "spearman": -0.0275,
+      "pearson": -0.0605,
+      "hcp_distance_median_km": 1.426,
+      "official_time_median_min": 34.72,
+      "official_time_p90_min": 91.58
+    },
+    {
+      "group": "nearest_official",
+      "n": 613,
+      "spearman": 0.096,
+      "pearson": 0.0145,
+      "hcp_distance_median_km": 1.425,
+      "official_time_median_min": 25.79,
+      "official_time_p90_min": 67.06
+    },
+    {
+      "group": "nearest_outside",
+      "n": 15,
+      "spearman": -0.0502,
+      "pearson": 0.2144,
+      "hcp_distance_median_km": 1.0,
+      "official_time_median_min": 44.61,
+      "official_time_p90_min": 85.75
+    }
+  ],
+  "note": "HCP distance is self-reported average distance in km; the official time is a routed winter time in minutes. They are different quantities, so a moderate correlation is expected. This validates direction, not absolute accuracy."
+}

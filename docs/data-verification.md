@@ -1,7 +1,7 @@
 # Data verification — geoinfo handoff bundle
 
-**Bundle:** `/home/soulaymane/Downloads/data/`
-**Verified:** 2026-11-24
+**Bundle:** `$RIFACCESS_BUNDLE` (defaults to the local `data/` directory)
+**Verified:** 2026-11-24; rechecked 2026-11-26 after the JRC flood layers were added.
 **Script:** `scripts/verify_data_bundle.py`
 **Result:** **33/33 structural checks pass.**
 
@@ -48,7 +48,7 @@ It does not contain the ML feature store or M1 outputs (those were created after
 | Raster CRS | EPSG:32630 | **EPSG:32630** | EPSG:32630 | PASS |
 | Raster resolution | 30 m | **30 m** | 30 m | PASS |
 | Raster shape | 2802 × 3607 | **2802 × 3607** | 2802 × 3607 | PASS |
-| Manifest keys | 26 | **26** | 26 | PASS |
+| Manifest keys | 28 | **28** | 28 | PASS |
 
 ---
 

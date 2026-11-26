@@ -38,6 +38,27 @@ TRIP_FREQUENCY = {
     "hospital": 1,
 }
 
+SCHOOL_TIME_COLUMNS = (
+    "time_primary_school_summer_min",
+    "time_primary_school_winter_moderate_min",
+    "time_primary_school_winter_severe_min",
+)
+
+
+def attach_official_school_access(
+    df: pd.DataFrame,
+    access: pd.DataFrame,
+) -> pd.DataFrame:
+    """Replace the Stage 05 school times with the official-school access table.
+
+    The official table carries the same seasonal columns plus the nearest
+    school ID/name. Both frames must already have normalized ``douar_code``.
+    EARI and ABI depend on primary-school time, so this must run **before**
+    ``add_eari`` / ``add_access_burden``.
+    """
+    out = df.drop(columns=[c for c in SCHOOL_TIME_COLUMNS if c in df.columns], errors="ignore")
+    return out.merge(access, on="douar_code", how="left", validate="one_to_one")
+
 
 def add_eari(df: pd.DataFrame, params: dict) -> pd.DataFrame:
     """Return a copy of *df* with EARI components, score and equity flags."""
@@ -97,20 +118,44 @@ def child_population(df: pd.DataFrame) -> pd.Series:
     return df["population"].fillna(0.0) * share
 
 
-def add_access_burden(df: pd.DataFrame, params: dict) -> pd.DataFrame:
-    """Add school/health Access Burden (person-hours per year) [ASSUMPTION]."""
+def add_access_burden(
+    df: pd.DataFrame,
+    params: dict,
+    primary_children: pd.Series | None = None,
+) -> pd.DataFrame:
+    """Add school/health Access Burden (person-hours per year) [ASSUMPTION].
+
+    ``primary_children`` should be the HCP 7–12 population when available.
+    College trips keep the under-15 proxy because HCP does not publish a
+    douar-level 12–17 count. The column ``children`` remains the under-15
+    population for backward compatibility; ``primary_age_population`` is added
+    when supplied.
+    """
     out = df.copy()
     thresholds = params["thresholds_min"]
     out["children"] = child_population(out)
+    if primary_children is None:
+        primary = out["children"]
+    else:
+        primary = pd.Series(primary_children, index=out.index, dtype=float)
+        primary = primary.fillna(out["children"])
+        out["primary_age_population"] = primary
 
     components = {}
     for service, frequency in TRIP_FREQUENCY.items():
         extra_hours = (
             out[SERVICE_COLS[service]] - float(thresholds[service])
         ).clip(lower=0.0) / 60.0
-        affected = out["children"] if service in ("primary_school", "college") else out["population"]
+        if service == "primary_school":
+            affected = primary
+        elif service == "college":
+            affected = out["children"]
+        else:
+            affected = out["population"]
         components[service] = frequency * affected.fillna(0.0) * extra_hours
 
+    out["abi_primary_school"] = components["primary_school"]
+    out["abi_college"] = components["college"]
     out["abi_school"] = components["primary_school"] + components["college"]
     out["abi_health"] = components["health_centre"] + components["hospital"]
     out["abi_total"] = out["abi_school"] + out["abi_health"]
@@ -118,12 +163,17 @@ def add_access_burden(df: pd.DataFrame, params: dict) -> pd.DataFrame:
     return out
 
 
-def add_school_eari(df: pd.DataFrame, params: dict) -> pd.DataFrame:
+def add_school_eari(
+    df: pd.DataFrame,
+    params: dict,
+    need_share: pd.Series | None = None,
+) -> pd.DataFrame:
     """School-specific EARI using the official primary-school access table.
 
     Capacity is intentionally omitted: the MENPS file has no classrooms,
     teachers or students. The index is access + seasonality, amplified by
-    under-15 need. The equity group is high under-15 need ∩ high school EARI.
+    primary-school-age need. ``need_share`` should be the HCP 7–12 share of
+    population when available; otherwise the under-15 share is used.
     """
     out = df.copy()
     threshold = float(params["thresholds_min"]["primary_school"])
@@ -144,10 +194,14 @@ def add_school_eari(df: pd.DataFrame, params: dict) -> pd.DataFrame:
         1.0,
     )
 
-    share = out["share_under_15"] / 100.0
-    commune_median = out.groupby("commune_code")["share_under_15"].transform("median") / 100.0
-    province_median = out["share_under_15"].median() / 100.0
-    share = share.fillna(commune_median).fillna(province_median)
+    if need_share is None:
+        share = out["share_under_15"] / 100.0
+        commune_median = out.groupby("commune_code")["share_under_15"].transform("median") / 100.0
+        province_median = out["share_under_15"].median() / 100.0
+        share = share.fillna(commune_median).fillna(province_median)
+    else:
+        share = pd.Series(need_share, index=out.index, dtype=float)
+        share = share.fillna(share.median())
     out["school_need"] = share.rank(pct=True)
 
     out["school_access_core"] = np.clip(

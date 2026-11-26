@@ -22,10 +22,10 @@
 | Desk validation | **Done** | `../desk-validation.md`, 22.7 pp high-confidence gap |
 | M2 site suitability | **Done** | 523 sites; spatial AUC 0.954 / AP 0.814; `../m2-siting.md` |
 | R2 optimizer | **Done** | 27 plans; `../r2-scenarios.md` |
-| School siting | **Done** | Official 151 schools; 58.5% within 30 min; school EARI; `../school-siting.md` |
-| API / PostGIS | **Health + school endpoints done** | schema v1.4.0; EARI/equity/constraint fields; `/school-scenarios`; `prediction_source`; reload required |
+| School siting | **Done** | Official 151 schools; HCP 7–12 demand; 58.6% within 30 min; 19,532 beyond; school EARI group 40 douars / 2,216 children; `../school-siting.md` |
+| API / PostGIS | **Health + school endpoints done** | schema v1.5.0; EARI/equity/constraint fields; `/school-scenarios`; `prediction_source`; reload required |
 | Dashboard | **In progress** | Rim; school endpoints and `prediction_source` are ready |
-| Tests | **23 passed** (36 API/PostGIS integration tests skip without a DB) | smoke + optimizer + code normalization + handoff + school API + index |
+| Tests | **36 passed** (37 API/PostGIS integration tests skip without a DB) | smoke + optimizer + code normalization + handoff + school API + live solver + constraints + index |
 | Field validation | **Impossible** | replaced by desk validation |
 
 **Known blockers / caveats**
@@ -133,8 +133,8 @@
 - Reuse the tier-agnostic site×douar matrix (no new matrix).
 - 151 official MENPS primary schools; 473 new candidate sites (>1 km), 435 eligible after constraints.
 - School presence model: spatial AUC 0.951 / AP 0.934.
-- Baseline: 58.5% of under-15 children within 30 min; 43,842 beyond.
-- School EARI equity group: 47 douars / 6,060 children.
+- Baseline: 58.6% of the HCP 7–12 cohort within 30 min; 19,532 beyond.
+- School EARI equity group: 40 douars / 2,216 children.
 - 27 scenarios at 2/4/6 M MAD × 15/30/45 min × efficient/balanced/equity-first.
 - See `../school-siting.md`.
 

@@ -16,7 +16,7 @@ We have enough to start the access engine:
 - **8 Copernicus DEM tiles** (30 m) covering TTH.
 - **WorldPop 2024** (100 m) for population disaggregation.
 - **Facility point layers:** 883 health and 1,625 education points in TTH from HOT/OSM; 888 health points from Healthsites.
-- **Official facility lists:** 24 hospitals, 299 primary health establishments and ~1,300 schools in TTH (region-string filter), but **no coordinates**.
+- **Official facility lists:** 24 hospitals, 299 primary health establishments and ~1,300 schools in TTH (region-string filter), with no coordinates in the source. Stage 05c geocodes the **151 Chefchaouen primary schools**; TTH-wide geocoding remains.
 
 The two data facts that change the plan:
 
