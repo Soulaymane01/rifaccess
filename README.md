@@ -181,6 +181,6 @@ See **`docs/plan/rifaccess-plan.md`** and **`docs/visuals/rifaccess-plan.png`**.
 
 ## Status
 
-**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2 + R2:** done for Chefchaouen. **Sensitivity + handoff:** done. **School siting:** done with the official 151 schools, HCP 7–12 demand and school EARI (same tier-agnostic matrix). **Constraints:** protected area + JRC 100-year flood excluded; forest/river/500-year flood flagged. **Capacity:** relative pressure diagnostic added; real beds/staff/classrooms are still missing. **Next:** dashboard polish (Rim), capacity data, legal land/forest layer, field validation, final pitch.
+**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2 + R2:** done for Chefchaouen. **Sensitivity + handoff:** done. **School siting:** done with the official 151 schools, HCP 7–12 demand and school EARI (same tier-agnostic matrix). **Constraints:** protected area + JRC 100-year flood excluded; forest/river/500-year flood flagged. **Capacity:** relative pressure diagnostic added; real beds/staff/classrooms are still missing. **PostGIS/API:** verified end-to-end (72 passed, 1 skipped). **Next:** dashboard alignment to 1.5 (Rim), capacity data, legal land/forest layer, field validation, final pitch.
 
-The research core is complete for the pilot. What remains is integration, capacity/tenure data and field validation — not more model tuning.
+The research core and PostGIS/API stack are complete for the pilot. What remains is dashboard alignment, capacity/tenure data and field validation — not more model tuning.
