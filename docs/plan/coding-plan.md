@@ -22,10 +22,10 @@
 | Desk validation | **Done** | `../desk-validation.md`, 22.7 pp high-confidence gap |
 | M2 site suitability | **Done** | 523 sites; spatial AUC 0.954 / AP 0.814; `../m2-siting.md` |
 | R2 optimizer | **Done** | 27 plans; `../r2-scenarios.md` |
-| School siting | **Done** | 42.5% of children within 30 min; 4M/30 trade-off; `../school-siting.md` |
-| API / PostGIS | **Health + school endpoints done** | schema v1.3.0; EARI/equity fields; `/school-scenarios`; `prediction_source`; reload required |
+| School siting | **Done** | Official 151 schools; 58.5% within 30 min; school EARI; `../school-siting.md` |
+| API / PostGIS | **Health + school endpoints done** | schema v1.4.0; EARI/equity/constraint fields; `/school-scenarios`; `prediction_source`; reload required |
 | Dashboard | **In progress** | Rim; school endpoints and `prediction_source` are ready |
-| Tests | **22 passed** (36 API/PostGIS integration tests skip without a DB) | smoke + optimizer + code normalization + handoff + school API + index |
+| Tests | **23 passed** (36 API/PostGIS integration tests skip without a DB) | smoke + optimizer + code normalization + handoff + school API + index |
 | Field validation | **Impossible** | replaced by desk validation |
 
 **Known blockers / caveats**
@@ -131,9 +131,10 @@
 ### G. School siting — done 2026-11-24
 
 - Reuse the tier-agnostic site×douar matrix (no new matrix).
-- 99 primary schools; 496 new candidate sites (>1 km from a school).
-- School presence model: spatial AUC 0.953 / AP 0.919.
-- Baseline: 42.5% of under-15 children within 30 min; 60,684 beyond.
+- 151 official MENPS primary schools; 473 new candidate sites (>1 km), 435 eligible after constraints.
+- School presence model: spatial AUC 0.951 / AP 0.934.
+- Baseline: 58.5% of under-15 children within 30 min; 43,842 beyond.
+- School EARI equity group: 47 douars / 6,060 children.
 - 27 scenarios at 2/4/6 M MAD × 15/30/45 min × efficient/balanced/equity-first.
 - See `../school-siting.md`.
 

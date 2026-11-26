@@ -7,7 +7,8 @@
 | **[data.md](data.md)** | Data inventory, direct links, first findings and Week 1 tasks |
 | **[data-verification.md](data-verification.md)** | Geoinfo bundle verification: 33/33 checks, differences, canonical-data decision |
 | **[desk-validation.md](desk-validation.md)** | R1/M1 desk validation: confidence sensitivity, HCP correlation, rank stability, equity |
-| **[geo-handoff.md](geo-handoff.md)** | **Geo Lead handoff:** completed outputs (Stages 02–04), schemas, role guidelines & data sharing |
+| **[geo-handoff.md](geo-handoff.md)** | **Geo Lead handoff:** completed outputs (Stages 02–05c), schemas, role guidelines & data sharing |
+| **[geo-constraints-schools-capacity.md](geo-constraints-schools-capacity.md)** | Stage 05c: 523-site OSM constraints, 151 official MENPS schools, school access & health capacity |
 | **[team.md](team.md)** | Four roles, RACI, weekly focus and first 48 hours |
 | **[decisions.md](decisions.md)** | Accepted decisions and open questions |
 | **[m1-baseline.md](m1-baseline.md)** | M1 baseline: features, spatial CV, intervals, SHAP and limits |
@@ -19,7 +20,7 @@
 | **[system-report.md](system-report.md)** | End-to-end technical report: data, M1/R1, M2, R2 decision layer, validation and improvement roadmap |
 | **[index-spike.md](index-spike.md)** | Old R1 score vs EARI: method, comparison, equity groups and R2 impact |
 | **[one-page-brief.md](one-page-brief.md)** | One-page brief for the regional directorate |
-| **[../output/handoff/README.md](../output/handoff/README.md)** | Dashboard/API handoff contract (schema v1.3.0) |
+| **[../output/handoff/README.md](../output/handoff/README.md)** | Dashboard/API handoff contract (schema v1.4.0) |
 
 ## Architecture
 

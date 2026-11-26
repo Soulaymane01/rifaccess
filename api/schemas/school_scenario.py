@@ -23,6 +23,12 @@ class SchoolSiteProperties(BaseModel):
         None, description="Distance to the nearest existing primary school (km)"
     )
     cost_mad: float = Field(..., description="Estimated capital cost in MAD")
+    constraint_status: Optional[str] = None
+    in_protected_area_osm: Optional[int] = None
+    in_forest_osm: Optional[int] = None
+    flood_zone_100yr_jrc: Optional[int] = None
+    flood_zone_500yr_jrc: Optional[int] = None
+    dist_river_m: Optional[float] = None
     province: Optional[str] = None
 
 
@@ -42,6 +48,9 @@ class SchoolPlanSummary(BaseModel):
     objective: str = Field(..., description="'efficient' | 'balanced' | 'equity_first'")
     demand_confidence: Optional[str] = Field(
         None, description="Demand universe used for primary siting: 'all' or 'high'"
+    )
+    equity_group: Optional[str] = Field(
+        None, description="School equity group, e.g. 'under15_intersection_school_eari'"
     )
     display_name: Optional[str] = None
     budget_mad: float

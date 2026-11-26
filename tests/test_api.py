@@ -129,6 +129,8 @@ def test_douar_detail_and_r1_metrics():
     assert data["properties"]["eari"] is not None
     assert data["properties"]["equity_intersection"] in (0, 1)
     assert data["properties"]["service_bundle"] is not None
+    assert data["properties"]["school_eari"] is not None
+    assert data["properties"]["school_equity_intersection"] in (0, 1)
 
 
 def test_douar_detail_not_found():
@@ -229,6 +231,7 @@ def test_villages_alias():
     assert props["r1"]["prediction_source"] == "stage05_gis"
     assert props["eari"] is not None
     assert props["equity_intersection"] in (0, 1)
+    assert props["school_eari"] is not None
 
 
 def test_scenarios_list():
@@ -267,6 +270,7 @@ def test_scenario_detail_and_selected_sites():
     assert len(site["geometry"]["coordinates"]) == 2
     assert site["properties"]["cost_mad"] == 4_000_000
     assert site["properties"]["commune_name_fr"] is not None
+    assert "constraint_status" in site["properties"]
 
 
 def test_scenario_not_found():
@@ -308,6 +312,7 @@ def test_school_scenario_detail():
     assert data["budget_mad"] == 4_000_000
     assert data["threshold_min"] == 30
     assert data["children_reached"] > 0
+    assert data["equity_group"] == "under15_intersection_school_eari"
     assert len(data["sites"]) == 2
     site = data["sites"][0]
     assert site["type"] == "Feature"
@@ -315,6 +320,7 @@ def test_school_scenario_detail():
     assert len(site["geometry"]["coordinates"]) == 2
     assert site["properties"]["cost_mad"] == 2_000_000
     assert site["properties"]["commune_name_fr"] is not None
+    assert "constraint_status" in site["properties"]
 
 
 def test_school_scenario_not_found():

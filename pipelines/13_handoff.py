@@ -28,10 +28,10 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
-from rifaccess.index import add_access_burden, add_eari  # noqa: E402
+from rifaccess.index import add_access_burden, add_eari, add_school_eari  # noqa: E402
 
 HANDOFF = OUTPUT_DIR / "handoff"
-SCHEMA_VERSION = "1.3.0"
+SCHEMA_VERSION = "1.4.0"
 
 
 def clean_columns(df: pd.DataFrame) -> pd.DataFrame:
@@ -50,6 +50,19 @@ def main() -> None:
         frame["douar_code"] = normalize_douar_code(frame["douar_code"])
     villages = add_eari(villages, params)
     villages = add_access_burden(villages, params)
+    official_access = INTERIM_DIR / "douars_access_chefchaouen_official_schools.parquet"
+    if official_access.exists():
+        access = pd.read_parquet(official_access)
+        access["douar_code"] = normalize_douar_code(access["douar_code"])
+        villages = villages.drop(columns=[
+            "time_primary_school_summer_min",
+            "time_primary_school_winter_moderate_min",
+            "time_primary_school_winter_severe_min",
+        ], errors="ignore")
+        villages = villages.merge(access, on="douar_code", how="left", validate="one_to_one")
+        villages = add_school_eari(villages, params)
+    else:
+        print("WARNING: official school access missing; school EARI not added to handoff")
 
     pop = villages["population"].fillna(0).to_numpy(dtype=float)
     vuln = villages["vulnerability_pct"].fillna(villages["vulnerability_pct"].median()).to_numpy(dtype=float)
@@ -89,6 +102,14 @@ def main() -> None:
         "capacity_gap": villages["capacity_gap"],
         "abi_total": villages["abi_total"],
         "abi_per_capita": villages["abi_per_capita"],
+        "school_eari": villages["school_eari"] if "school_eari" in villages else np.nan,
+        "school_eari_rank": villages["school_eari_rank"] if "school_eari_rank" in villages else np.nan,
+        "school_eari_top20": villages["school_eari_top20"].astype(int) if "school_eari_top20" in villages else np.nan,
+        "school_equity_intersection": villages["school_equity_intersection"].astype(int) if "school_equity_intersection" in villages else np.nan,
+        "school_access_deficit": villages["school_access_deficit"] if "school_access_deficit" in villages else np.nan,
+        "school_seasonal_penalty": villages["school_seasonal_penalty"] if "school_seasonal_penalty" in villages else np.nan,
+        "nearest_primary_school_id": villages["nearest_primary_school_id"] if "nearest_primary_school_id" in villages else np.nan,
+        "nearest_primary_school_name": villages["nearest_primary_school_name"] if "nearest_primary_school_name" in villages else np.nan,
     })
     v = v.merge(
         preds[["douar_code", "m1_pred_cv", "m1_q10_cv", "m1_q90_cv", "m1_interval_width", "m1_residual"]],
@@ -122,6 +143,9 @@ def main() -> None:
             "mean_eari": float(np.average(g["eari"], weights=p)) if p.sum() else np.nan,
             "equity_intersection_douars": int(g["equity_intersection"].sum()),
             "equity_intersection_population": int(p[g["equity_intersection"] == 1].sum()),
+            "mean_school_eari": float(np.average(g["school_eari"], weights=p)) if "school_eari" in g and p.sum() else np.nan,
+            "school_equity_intersection_douars": int(g["school_equity_intersection"].sum()) if "school_equity_intersection" in g else 0,
+            "school_equity_intersection_population": int(p[g["school_equity_intersection"] == 1].sum()) if "school_equity_intersection" in g else 0,
         })
 
     c = (
@@ -191,6 +215,12 @@ def main() -> None:
         "r2_binding_threshold_min": 60,
         "r2_demand_confidence": str(plans["demand_confidence"].iloc[0]) if "demand_confidence" in plans else "all",
         "r2_equity_group": str(plans["equity_group"].iloc[0]) if "equity_group" in plans else "vulnerability_intersection_eari",
+        "r1_school_eari": {
+            "mean": round(float(v["school_eari"].mean()), 2) if "school_eari" in v else None,
+            "top20_douars": int(v["school_eari_top20"].sum()) if "school_eari_top20" in v else 0,
+            "equity_intersection_douars": int(v["school_equity_intersection"].sum()) if "school_equity_intersection" in v else 0,
+            "equity_intersection_population": int(v.loc[v["school_equity_intersection"] == 1, "population"].sum()) if "school_equity_intersection" in v else 0,
+        },
         "r1_eari": {
             "mean": round(float(v["eari"].mean()), 2),
             "median": round(float(v["eari"].median()), 2),
@@ -221,6 +251,7 @@ def main() -> None:
             "m2_spatial_auc": round(float(scv["auc"].iloc[0]), 3),
             "binding_threshold_min": 30,
             "demand_confidence": str(school_plans["demand_confidence"].iloc[0]) if "demand_confidence" in school_plans else "all",
+            "equity_group": str(school_plans["equity_group"].iloc[0]) if "equity_group" in school_plans else "under15_intersection_school_eari",
             "base_4m_30min": {
                 row["objective"]: {
                     "sites": int(row["sites_selected"]),
@@ -250,6 +281,7 @@ def main() -> None:
             "R2 primary siting uses all demand points; high-confidence-only is a sensitivity",
             "costs and thresholds are scenario inputs, not measurements",
             "2,000,000 MAD per primary school (capital cost only) [ASSUMPTION]",
+            "School equity group is under-15 need ∩ school EARI (47 douars / 6,060 children)",
             "30 min winter primary-school time is the policy threshold",
             "school demand is the under-15 population (proxy for primary-age)",
         ],

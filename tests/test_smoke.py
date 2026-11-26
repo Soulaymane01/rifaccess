@@ -77,7 +77,7 @@ def test_handoff_contract():
 
     handoff = OUTPUT_DIR / "handoff"
     manifest = json.loads((handoff / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["schema_version"] == "1.3.0"
+    assert manifest["schema_version"] == "1.4.0"
     assert manifest["province"] == "Chefchaouen"
 
     villages = pd.read_csv(handoff / "r1_villages.csv", dtype={"douar_code": str})
@@ -85,7 +85,8 @@ def test_handoff_contract():
     assert villages["douar_code"].is_unique
     required = {"douar_code", "geolocation_confidence", "time_health_winter_min",
                 "isolation_score_winter", "m1_pred_winter_min", "eari",
-                "equity_intersection", "service_bundle"}
+                "equity_intersection", "service_bundle", "school_eari",
+                "school_equity_intersection"}
     assert required <= set(villages.columns)
     assert villages["m1_pred_winter_min"].notna().all()
 
@@ -101,6 +102,7 @@ def test_handoff_contract():
     school_sites = pd.read_csv(handoff / "school_sites.csv")
     assert len(school_plans) == 27
     assert set(school_sites["plan_id"]).issubset(set(school_plans["plan_id"]))
+    assert (school_plans["equity_group"] == "under15_intersection_school_eari").all()
     assert "school" in manifest["headline"]
 
 
@@ -118,6 +120,7 @@ def test_school_siting_artifacts_exist():
     assert len(plans) == 27
     assert (plans["sites_selected"] >= 1).all()
     assert (plans["demand_confidence"] == "all").all()
+    assert (plans["equity_group"] == "under15_intersection_school_eari").all()
     assert cv.loc[0, "auc"] > 0.9
     assert not sites.groupby("plan_id")["commune_code"].apply(lambda s: s.duplicated().any()).any()
 

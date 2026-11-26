@@ -302,15 +302,26 @@
       "note": "Site constraints for candidate facilities."
     },
     {
-      "key": "jrc_flood",
-      "name": "JRC Global Flood Hazard",
-      "tier": "deferred",
-      "kind": "external",
-      "download": false,
-      "url": "https://data.jrc.ec.europa.eu",
-      "path": null,
-      "license": "European Commission",
-      "note": "Flood risk for candidate sites."
+      "key": "jrc_flood_rp100",
+      "name": "JRC CEMS-GLOFAS Flood Hazard — 100-year return period (tile ID108_N40_W10)",
+      "tier": "core",
+      "kind": "direct",
+      "download": true,
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/CEMS-GLOFAS/flood_hazard/RP100/ID108_N40_W10_RP100_depth.tif",
+      "path": "data/raw/flood/ID108_N40_W10_RP100_depth.tif",
+      "license": "European Commission (CC BY 4.0)",
+      "note": "3-arcsec (~90 m) global river flood depth (m), 100-year return period, covering Northern Morocco."
+    },
+    {
+      "key": "jrc_flood_rp500",
+      "name": "JRC CEMS-GLOFAS Flood Hazard — 500-year return period (tile ID108_N40_W10)",
+      "tier": "core",
+      "kind": "direct",
+      "download": true,
+      "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/CEMS-GLOFAS/flood_hazard/RP500/ID108_N40_W10_RP500_depth.tif",
+      "path": "data/raw/flood/ID108_N40_W10_RP500_depth.tif",
+      "license": "European Commission (CC BY 4.0)",
+      "note": "3-arcsec (~90 m) global river flood depth (m), 500-year return period, covering Northern Morocco."
     },
     {
       "key": "ookla",

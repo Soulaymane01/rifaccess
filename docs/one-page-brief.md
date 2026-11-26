@@ -54,27 +54,27 @@ The efficient plan maximises total coverage. The equity-first plan gives up
 total coverage to reach the most vulnerable. **The tool makes that trade-off
 explicit; it does not hide it in a single ranking.**
 
-At 12 M MAD the best portfolio still leaves **42,534 people** beyond 60 min.
+At 12 M MAD the best portfolio still leaves **43,272 people** beyond 60 min.
 New buildings alone will not close the gap; upgrading existing facilities,
 mobile services and transport must be part of the mix.
 
 ---
 
-## School extension: only 42.5% within 30 min
+## School extension: 58.5% within 30 min
 
 The same method extends to primary schools, using the same tier-agnostic
-travel-time matrix. **60,684 children** are beyond 30 min in winter.
+travel-time matrix and the official 151-school inventory. **43,842 children** are beyond 30 min in winter.
 
 At 4 M MAD / 30 min:
 
-| Plan | Children reached | Vulnerable children newly covered |
+| Plan | Children reached | Equity children newly covered |
 |---|---:|---:|
-| Efficient | **7,761** | 2,539 |
-| Balanced | 6,365 | 2,689 |
-| Equity-first | 5,463 | **2,758** |
+| Efficient | **2,555** | 0 |
+| Balanced | 2,239 | 348 |
+| Equity-first | 1,398 | **418** |
 
-The school gap is larger than the health gap, and even 6 M MAD leaves 50,985
-children beyond 30 min.
+The school gap is comparable to the health gap at a stricter threshold, and
+even 6 M MAD leaves 40,274 children beyond 30 min.
 
 ---
 
@@ -112,7 +112,7 @@ stated scenario**, not as a fixed answer.
 - No field visits or interviews; all validation is desk-based.
 - Low-confidence village locations are a centroid fallback and are excluded
   from primary claims.
-- No capacity, land, flood, protected-area or construction-cost detail.
+- No capacity, legal land/forest tenure or construction-cost detail; JRC flood and protected areas are applied, forest/river are proxies.
 - The 4 M MAD cost is an assumption, and the portfolio is lumpy around it.
 - The site×douar matrix is validated against the Stage 05 network, not against
   field observations.

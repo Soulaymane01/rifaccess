@@ -182,6 +182,10 @@ def main() -> None:
 
     sites = pd.read_parquet(INTERIM_DIR / "candidate_sites_chefchaouen_scored.parquet")
     sites = sites[sites["near_existing_health"] == 0].copy().reset_index(drop=True)
+    if "eligible_for_r2" in sites.columns:
+        before_sites = len(sites)
+        sites = sites[sites["eligible_for_r2"] == 1].reset_index(drop=True)
+        print(f"constraint filter: {len(sites)} of {before_sites} new sites eligible for R2")
 
     demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])

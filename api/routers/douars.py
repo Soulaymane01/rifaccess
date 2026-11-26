@@ -112,6 +112,14 @@ def list_douars(
             v.capacity_gap,
             v.abi_total,
             v.abi_per_capita,
+            v.school_eari,
+            v.school_eari_rank,
+            v.school_eari_top20,
+            v.school_equity_intersection,
+            v.school_access_deficit,
+            v.school_seasonal_penalty,
+            v.nearest_primary_school_id,
+            v.nearest_primary_school_name,
             CASE
                 WHEN v.douar_code IS NOT NULL THEN 'stage05_gis'
                 WHEN t.douar_code IS NOT NULL THEN 'regional_m1_surrogate'
@@ -187,6 +195,14 @@ def list_douars(
             capacity_gap=r.capacity_gap,
             abi_total=r.abi_total,
             abi_per_capita=r.abi_per_capita,
+            school_eari=r.school_eari,
+            school_eari_rank=r.school_eari_rank,
+            school_eari_top20=r.school_eari_top20,
+            school_equity_intersection=r.school_equity_intersection,
+            school_access_deficit=r.school_access_deficit,
+            school_seasonal_penalty=r.school_seasonal_penalty,
+            nearest_primary_school_id=r.nearest_primary_school_id,
+            nearest_primary_school_name=r.nearest_primary_school_name,
             r1=r1_metrics,
         )
 
@@ -264,6 +280,14 @@ def get_douar(
             v.capacity_gap,
             v.abi_total,
             v.abi_per_capita,
+            v.school_eari,
+            v.school_eari_rank,
+            v.school_eari_top20,
+            v.school_equity_intersection,
+            v.school_access_deficit,
+            v.school_seasonal_penalty,
+            v.nearest_primary_school_id,
+            v.nearest_primary_school_name,
             CASE
                 WHEN v.douar_code IS NOT NULL THEN 'stage05_gis'
                 WHEN t.douar_code IS NOT NULL THEN 'regional_m1_surrogate'
@@ -341,6 +365,14 @@ def get_douar(
         capacity_gap=row.capacity_gap,
         abi_total=row.abi_total,
         abi_per_capita=row.abi_per_capita,
+        school_eari=row.school_eari,
+        school_eari_rank=row.school_eari_rank,
+        school_eari_top20=row.school_eari_top20,
+        school_equity_intersection=row.school_equity_intersection,
+        school_access_deficit=row.school_access_deficit,
+        school_seasonal_penalty=row.school_seasonal_penalty,
+        nearest_primary_school_id=row.nearest_primary_school_id,
+        nearest_primary_school_name=row.nearest_primary_school_name,
         r1=r1_metrics,
     )
 

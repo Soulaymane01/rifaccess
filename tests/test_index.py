@@ -38,3 +38,19 @@ def test_zero_access_deficit_stays_zero():
     assert out.loc[0, "eari"] == 0
     assert out.loc[1, "eari"] > 0
     assert out.loc[1, "seasonal_penalty"] > 0
+
+
+def test_school_eari_zero_access_stays_zero():
+    from rifaccess.index import add_school_eari
+
+    params = load_parameters()
+    df = pd.DataFrame([{
+        "douar_code": "1510303201001",
+        "commune_code": "11510303",
+        "share_under_15": 30.0,
+        "time_primary_school_winter_moderate_min": 30.0,
+        "time_primary_school_summer_min": 30.0,
+    }])
+    out = add_school_eari(df, params)
+    assert out.loc[0, "school_access_deficit"] == 0
+    assert out.loc[0, "school_eari"] == 0
