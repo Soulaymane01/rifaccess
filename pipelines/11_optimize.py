@@ -138,7 +138,7 @@ def main() -> None:
                 weights_thr.tolist(), coverage_sets, [cost_per_site] * len(sites),
                 budget, equity_indices=equity_idx_thr, equity_first=True,
                 site_groups=sites["commune_code"].astype(str).tolist(), max_per_group=1,
-                time_limit_s=args.time_limit,
+                time_limit_s=args.time_limit, deterministic=True,
             )
             eq_frac = (0.5 * eq_probe.equity_weight / eq_total) if eq_total > 0 else 0.0
             for plan_name, kwargs in (
@@ -153,7 +153,7 @@ def main() -> None:
                     budget,
                     equity_indices=equity_idx_thr,
                     site_groups=sites["commune_code"].astype(str).tolist(), max_per_group=1,
-                    time_limit_s=args.time_limit,
+                    time_limit_s=args.time_limit, deterministic=True,
                     **kwargs,
                 )
                 selected_sites = sites.iloc[res.selected].copy()

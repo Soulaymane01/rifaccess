@@ -18,6 +18,6 @@
     "dist_commune_centroid_km"
   ],
   "importance_method": "mean_abs_shap",
-  "demand": "under-15 population (proxy for school-age)",
+  "demand": "HCP 7-12 population, allocated to douars by under-15 share",
   "note": "Presence model on existing primary schools; pseudo-absences are feasible sites >2 km away. Descriptive prior, not a gate."
 }

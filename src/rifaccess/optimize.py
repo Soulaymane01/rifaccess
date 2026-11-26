@@ -35,6 +35,9 @@ def solve_mclp(
     equity_first: bool = False,
     total_floor_fraction: float | None = None,
     time_limit_s: float = 30.0,
+    num_search_workers: int = 8,
+    random_seed: int = 42,
+    deterministic: bool = False,
 ) -> MCLPResult:
     """Solve the maximal covering location problem with budget and equity.
 
@@ -110,7 +113,10 @@ def solve_mclp(
     def run_solver(limit_s: float):
         solver = cp_model.CpSolver()
         solver.parameters.max_time_in_seconds = limit_s
-        solver.parameters.num_search_workers = 8
+        # One worker gives reproducible portfolios. Multiple workers are faster
+        # but can return different optimal portfolios under a time limit.
+        solver.parameters.num_search_workers = 1 if deterministic else max(1, num_search_workers)
+        solver.parameters.random_seed = random_seed
         return solver, solver.Solve(model)
 
     if equity_first and equity:

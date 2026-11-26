@@ -104,8 +104,8 @@ of the old score is not expected.
 
 - Seasonal gap: median **8.1 min**, P90 **27.6 min**, max **171.8 min**;
   **8.2%** of douars have a >30 min gap.
-- ABI (school + health trips): **5.77M person-hours/year**, **16.5 per capita**;
-  school trips are 98.1% of the total because of the 180-day assumption.
+- ABI (school + health trips): **3.65M person-hours/year**, **10.5 per capita**;
+  school trips are 97.1% of the total because of the 180-day assumption.
 
 ABI is illustrative, not observed travel behaviour.
 
@@ -148,7 +148,8 @@ is a place-based ranking, not the sole equity constraint.
 - Desk-validated only; no field visits.
 - Capacity gap is a relative percentile of E2SFCA with type-based supply proxies.
 - Seasonal penalty uses health only; other services may differ.
-- ABI uses frequency assumptions; it is an illustration, not a measurement.
+- ABI uses frequency assumptions and the HCP 7–12 cohort for primary-school
+  trips; it is an illustration, not a measurement.
 - EARI/ABI use the official 151-school access table; this is why the old score
   and the EARI access core do not recompute to the same value.
 - Any composite has weight choices; EARI is shown with its components.

@@ -46,8 +46,8 @@ The important distinction is:
 | People beyond 60 min in winter | **52,980** |
 | M1 spatial CV | MAE **15.4 min**, R² **0.46**, 80% coverage **79.8%** |
 | M2 health spatial CV | AUC **0.954**, AP **0.814** |
-| Primary-school baseline, 30 min | **58.5%** of under-15 children (official 151 schools) |
-| Children beyond 30 min | **43,842** |
+| Primary-school baseline, 30 min | **58.6%** of HCP 7–12 children (official 151 schools) |
+| Children beyond 30 min | **19,532** |
 
 At 8 M MAD, the health portfolio trade-off is explicit:
 
@@ -79,7 +79,7 @@ flowchart TD
     H --> I
     E --> I
     I --> J[27 scenarios<br/>plans, sites, trade-offs]
-    J --> K[Handoff schema 1.4.0<br/>CSV / JSON]
+    J --> K[Handoff schema 1.5.0<br/>CSV / JSON]
     K --> L[PostGIS + FastAPI<br/>dashboard]
 ```
 
@@ -405,11 +405,11 @@ be reused for schools. The school model uses:
 - **473 new candidate sites** (>1 km from an official school), **435 eligible**
   after protected-area/100-year-flood constraints,
 - **AUC 0.951 / AP 0.934**,
-- the official school access table for all 792 douars (58.5% covered at 30 min),
-- under-15 population as a proxy for school-age demand,
+- the official school access table for all 792 douars (58.6% covered at 30 min),
+- the HCP **7–12 population** by commune, allocated to douars by under-15 share,
 - a 30-min policy threshold and 2 M MAD per school,
-- a **school EARI** equity group: under-15 need ∩ school EARI (47 douars /
-  6,060 children).
+- a **school EARI** equity group: primary-age need ∩ school EARI (40 douars /
+  2,216 children).
 
 This is an extension, not a separate network. It is documented in
 `school-siting.md`.
@@ -528,16 +528,16 @@ sensitivity.
 
 ### 8.7 School decision layer
 
-At 30 min, **58.5%** of under-15 children are covered (official 151-school
-network); **43,842** are beyond. At 4 M MAD / 30 min:
+At 30 min, **58.6%** of the HCP 7–12 cohort is covered (official 151-school
+network); **19,532** are beyond. At 4 M MAD / 30 min:
 
 | Plan | Gain | Children reached | MAD/child | Equity children newly covered |
 |---|---:|---:|---:|---:|
-| Efficient | **+2.42 pp** | **2,555** | 1,566 | 0 |
-| Balanced | +2.12 pp | 2,239 | 1,787 | 348 |
-| Equity-first | +1.32 pp | 1,398 | 2,862 | **418** |
+| Efficient | **+2.62 pp** | **1,235** | 3,238 | 0 |
+| Balanced | +1.92 pp | 906 | 4,413 | 98 |
+| Equity-first | +0.86 pp | 404 | 9,900 | **179** |
 
-Even 6 M MAD efficient leaves **40,274 children** beyond 30 min. The school gap
+Even 6 M MAD efficient leaves **17,861 children** beyond 30 min. The school gap
 is comparable to the health gap at a stricter threshold.
 
 ### 8.8 How a planner uses it
@@ -561,7 +561,7 @@ is comparable to the health gap at a stricter threshold.
 | M1 | Spatial GroupKFold | MAE 15.4, R² 0.46 | long-tail underprediction |
 | M1 | 80% interval | 79.8% coverage | wide (43.7 min) |
 | M2 health | Spatial CV | AUC 0.954 / AP 0.814 | presence prior, no optimality |
-| M2 school | Spatial CV | AUC 0.951 / AP 0.934 | official schools; under-15 proxy, no classrooms |
+| M2 school | Spatial CV | AUC 0.951 / AP 0.934 | official schools; HCP 7–12 demand; no classrooms |
 | R2 | One-factor sensitivity | direction robust | coordinates not robust |
 | R2 | High-confidence sensitivity | equity sites unchanged | scale of need understated |
 | Regional M1 | Spatial CV | R² 0.038, Spearman 0.34 | screening only |
@@ -575,7 +575,7 @@ selected sites.
 ## 10. Handoff and product interface
 
 The decision layer exports a stable contract in `output/handoff/` (schema
-**1.4.0**):
+**1.5.0**):
 
 | File | Rows | Content |
 |---|---:|---|
@@ -624,7 +624,8 @@ y(i) <= Σ_j z(i,j)
 
 This turns a coverage model into a realistic allocation model. Until official
 capacity data arrives, use type-based proxies and run ±30% sensitivity. The
-E2SFCA supply proxies already provide a starting point.
+E2SFCA supply proxies and the relative pressure diagnostic in `capacity.md`
+already provide a starting point; they are not a hard constraint.
 
 ### 11.3 A better equity definition
 
@@ -684,7 +685,7 @@ Even a partial upgrade of the low tier would improve both R1 and siting.
 - Test pseudo-absence sensitivity.
 - Backtest temporally: train on older facilities, test on newer ones.
 - Add capacity/attractiveness covariates (staff, beds, classrooms).
-- For schools, use age-specific 6–11 population and classroom capacity.
+- School demand now uses the HCP 7–12 cohort; classroom/teacher capacity is still missing.
 
 ### 11.8 Product and validation
 
@@ -699,7 +700,7 @@ Even a partial upgrade of the low tier would improve both R1 and siting.
 ### 11.9 Engineering
 
 - CI with a PostGIS service so the integration tests run, not skip.
-- Schema-version tests for `output/handoff/` (already at 1.4.0).
+- Schema-version tests for `output/handoff/` (already at 1.5.0).
 - Cache the 414k-row matrix; run live solves as background jobs.
 - Model registry and deterministic seeds.
 - Monitor data drift when HCP/OSM layers are refreshed.
@@ -753,7 +754,7 @@ group is no longer the primary definition.
 | M2 school AUC / AP | 0.951 / 0.934 |
 | R1 gap all / high-confidence | 29.9 pp / 22.7 pp |
 | People beyond 60 min | 52,980 |
-| Children beyond 30 min | 43,842 |
+| Children beyond 30 min | 19,532 |
 | R2 plans / school plans | 27 / 27 |
 
 ## Appendix B — Key files

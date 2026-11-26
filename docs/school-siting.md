@@ -1,6 +1,6 @@
 # School siting — primary schools (Chefchaouen)
 
-**Status:** done 2026-11-25 (official MENPS schools + school EARI).
+**Status:** done 2026-11-26 (official MENPS schools, HCP 7–12 demand, school EARI).
 **Validation:** desk only — no field visits or interviews.
 
 ---
@@ -24,28 +24,34 @@ had to be rerun with the official schools.
 
 ## 2. Demand and baseline
 
-HCP publishes age structure as **under-15** and **60+**, not primary-age
-(6–11). We use the under-15 population as a **proxy for school-age demand**:
+HCP publishes the **7–12 population by commune**. The census note states that
+this cohort corresponds to ages 6–11 at the reference date. We allocate the
+commune total to douars in proportion to each douar's under-15 population; HCP
+does not publish a douar-level 7–12 count. This replaces the earlier under-15
+proxy.
 
-- 628 douars have a reported under-15 share;
-- 164 are imputed from the commune median, then the province median;
-- total: **105,581 children** (30.2% of 349,519 people).
+- 27 rural communes with douars;
+- **47,210 children** in the 7–12 cohort (commune sums are exact HCP totals);
+- 164 douars still have their under-15 share imputed for the allocation only;
+- 6–11 enrollment in Chefchaouen: **95.6%** (HCP 2023/24).
 
 Official school access, winter, same two-leg engine:
 
 | Threshold | Children within | Share | Children beyond |
 |---|---:|---:|---:|
-| 15 min | 28,465 | 27.0% | 77,116 |
-| **30 min** | **61,739** | **58.5%** | **43,842** |
-| 45 min | 82,549 | 78.2% | 23,032 |
+| 15 min | 12,727 | 27.0% | 34,483 |
+| **30 min** | **27,678** | **58.6%** | **19,532** |
+| 45 min | 36,975 | 78.3% | 10,235 |
 
-**This is a material correction.** The old 99-OSM-school baseline gave 42.5%
-at 30 min. With the 151 official schools, the baseline is **58.5%**. The school
-gap is still large — 43,842 children beyond 30 min — but it is no longer
-“larger than health”; it is comparable, at a stricter threshold.
+**This is a material correction in two steps.** The 151 official schools raised
+the 30-min baseline from the old 99-OSM **42.5%** to **58.6%**. The HCP 7–12
+cohort then cut the absolute gap from 43,842 to **19,532 children** while
+keeping the same coverage share. The school gap remains large at a stricter
+threshold than health.
 
-The official school access table also carries the nearest-school ID/name and a
-confidence label per douar:
+The official school access table carries the nearest-school ID/name. The
+geocoding metadata reports these confidence counts, but the access table does
+not yet carry a per-douar confidence flag:
 
 - 132 high-confidence school locations;
 - 8 medium;
@@ -96,6 +102,24 @@ distance, population within 15 km, distance to the nearest douar.
 **Caveat:** schools were not placed by an optimizer; the model learns
 historical feasibility, not optimality. The coverage optimizer makes the choice.
 
+### 4.1 External desk check — weak
+
+`pipelines/16_school_validation.py` compares the routed official-school time
+with HCP's self-reported average distance to the nearest primary school:
+
+| Group | n | Spearman | Pearson |
+|---|---:|---:|---:|
+| All | 628 | **0.081** | 0.013 |
+| High-confidence douars | 372 | **0.059** | 0.046 |
+| Medium-confidence douars | 94 | 0.310 | 0.221 |
+| Low-confidence douars | 162 | −0.028 | −0.061 |
+
+The correlation is weak. HCP distance (self-reported, village average) and the
+routed winter time are different quantities, so this does not prove the times
+are wrong, but it does mean **school access is not externally validated**. Treat
+the school times as a desk estimate, not a measurement. Output:
+`output/tables/school_access_validation.csv`.
+
 ---
 
 ## 5. School EARI and scenarios
@@ -111,17 +135,17 @@ school_access_core = clip(
     + 0.20 × school seasonal penalty,
     0, 1
 )
-school_EARI = 100 × school_access_core × (1 + 0.5 × under-15 need) / 1.5
+school_EARI = 100 × school_access_core × (1 + 0.5 × primary-age need) / 1.5
 ```
 
 - **Access deficit:** primary-school winter time beyond 30 min, normalised by 30.
 - **Seasonal penalty:** winter − summer primary-school time, normalised by 30.
-- **Under-15 need:** percentile of the under-15 share (children per capita).
+- **Primary-age need:** percentile of the HCP 7–12 share of population.
 - **Capacity is omitted:** the MENPS file has no classrooms, teachers or students.
   A capacity layer is a future step, not a silent assumption.
 
-The school equity group is **high under-15 need ∩ high school EARI**:
-**47 douars / 6,060 children**. All 47 are beyond 30 min at baseline, by
+The school equity group is **high primary-age need ∩ high school EARI**:
+**40 douars / 2,216 children**. All 40 are beyond 30 min at baseline, by
 construction (a high school EARI means a high access deficit). This is a sharper
 group than the generic vulnerability quintile.
 
@@ -131,7 +155,7 @@ group than the generic vulnerability quintile.
   [ASSUMPTION]**.
 - Thresholds: 15 / **30** / 45 min winter.
 - Objectives: efficient, balanced, equity-first.
-- Equity group: **under-15 need ∩ school EARI** (47 douars / 6,060 children).
+- Equity group: **primary-age need ∩ school EARI** (40 douars / 2,216 children).
 - One school per commune.
 - Demand confidence: all 792 douars (`demand_confidence = all`).
 - **Balanced** = midpoint of the equity coverage achieved by the efficient and
@@ -141,15 +165,15 @@ group than the generic vulnerability quintile.
 
 | Budget | Plan | Gain | Children reached | MAD/child | Equity children newly covered | Equity after |
 |---:|---|---:|---:|---:|---:|---:|
-| 2M | Efficient | **+1.29 pp** | **1,361** | 1,470 | 0 | 0.00% |
-| 2M | Balanced | +1.26 pp | 1,328 | 1,506 | 348 | 5.74% |
-| 2M | Equity-first | +1.26 pp | 1,328 | 1,506 | **348** | **5.74%** |
-| 4M | Efficient | **+2.42 pp** | **2,555** | 1,566 | 0 | 0.00% |
-| 4M | Balanced | +2.12 pp | 2,239 | 1,787 | 348 | 5.74% |
-| 4M | Equity-first | +1.32 pp | 1,398 | 2,862 | **418** | **6.90%** |
-| 6M | Efficient | **+3.38 pp** | **3,568** | 1,682 | 0 | 0.00% |
-| 6M | Balanced | +3.25 pp | 3,433 | 1,748 | 348 | 5.74% |
-| 6M | Equity-first | +1.38 pp | 1,454 | 4,127 | **474** | **7.82%** |
+| 2M | Efficient | **+1.24 pp** | **583** | 3,429 | 0 | 0.00% |
+| 2M | Balanced | +0.68 pp | 323 | 6,188 | 98 | 4.44% |
+| 2M | Equity-first | +0.68 pp | 323 | 6,188 | **98** | **4.44%** |
+| 4M | Efficient | **+2.62 pp** | **1,235** | 3,238 | 0 | 0.00% |
+| 4M | Balanced | +1.92 pp | 906 | 4,413 | 98 | 4.44% |
+| 4M | Equity-first | +0.86 pp | 404 | 9,900 | **179** | **8.08%** |
+| 6M | Efficient | **+3.54 pp** | **1,672** | 3,589 | 0 | 0.00% |
+| 6M | Balanced | +3.30 pp | 1,559 | 3,850 | 98 | 4.44% |
+| 6M | Equity-first | +2.09 pp | 987 | 6,077 | **179** | **8.08%** |
 
 At **2M** there is only one school, so balanced and equity-first coincide. At
 4M and 6M the midpoint rule produces a genuine middle plan.
@@ -160,10 +184,10 @@ At **2M** there is only one school, so balanced and equity-first coincide. At
 |---|---|---|---|---|
 | Efficient | M2-0069 | Bab Taza | −5.1872 | 35.1039 |
 | Efficient | M2-0385 | Mansoura | −4.9840 | 34.8640 |
-| Balanced | M2-0382 | Mansoura | −5.0157 | 34.8184 |
-| Balanced | M2-0401 | Oued Malha | −5.0061 | 34.8727 |
-| Equity-first | M2-0382 | Mansoura | −5.0157 | 34.8184 |
-| Equity-first | M2-0460 | Tizgane | −5.0737 | 35.3854 |
+| Balanced | M2-0385 | Mansoura | −4.9840 | 34.8640 |
+| Balanced | M2-0488 | M'tioua | −4.5295 | 35.1320 |
+| Equity-first | M2-0111 | Bab Taza | −5.2503 | 35.0036 |
+| Equity-first | M2-0488 | M'tioua | −4.5295 | 35.1320 |
 
 The communes repeat across plans; **within** a plan each commune appears once.
 All selected sites pass the hard constraints. Eight school sites carry a
@@ -174,15 +198,15 @@ near-river warning (`constraint_status = flagged_near_river_100m`).
 ## 6. What the school case adds
 
 1. **Official inventory matters.** 151 official schools vs 99 HOT/OSM points
-   raised the 30-min baseline from 42.5% to 58.5%. Using the old baseline with
+   raised the 30-min baseline from 42.5% to 58.6% on the HCP 7–12 cohort. Using the old baseline with
    the new sites would have been inconsistent.
-2. **A sharper equity group.** School EARI targets 47 douars / 6,060 children,
+2. **A sharper equity group.** School EARI targets 40 douars / 2,216 children,
    all beyond 30 min at baseline. The generic vulnerability quintile is mostly
    already covered.
-3. **A real but smaller trade-off.** At 4M, efficient reaches 316 more children
-   than balanced, but 348 fewer equity children; equity-first gives up another
-   841 children for 70 more equity children.
-4. **Diminishing returns.** Even 6M efficient leaves **40,274 children**
+3. **A real but smaller trade-off.** At 4M, efficient reaches 329 more children
+   than balanced, but 98 fewer equity children; equity-first gives up another
+   502 children (vs balanced) for 81 more equity children.
+4. **Diminishing returns.** Even 6M efficient leaves **17,861 children**
    beyond 30 min. New schools alone cannot close the gap; existing-school
    upgrades, transport and mobile provision are part of the mix.
 5. **Constraints matter.** 38 of the 473 new sites are excluded by the national
@@ -192,8 +216,10 @@ near-river warning (`constraint_status = flagged_near_river_100m`).
 
 ## 7. Limits
 
-- Under-15 is not primary-age (6–11); it includes 12–14-year-olds.
-- 164 douars have imputed age shares.
+- The HCP 7–12 cohort is allocated to douars by under-15 share; HCP does not
+  publish a douar-level 7–12 count. 164 douars have an imputed under-15 share.
+- The 30-min baseline is **58.6%** of the 7–12 cohort; **19,532** children are
+  beyond. The old under-15 demand is not directly comparable.
 - Official school coordinates: 132 high, 8 medium, 11 low confidence; 111 douars
   have a low-confidence nearest school. Times for those douars are uncertain.
   The access table carries the nearest school ID/name but not a per-douar
@@ -205,8 +231,11 @@ near-river warning (`constraint_status = flagged_near_river_100m`).
   truth.
 - Cost is an assumption (2 M MAD capital per school) and the portfolio is
   lumpy around it.
-- The matrix is tier-agnostic but its validation gate is health-based; it is
-  not validated against school trips.
+- The matrix is tier-agnostic but its validation gate is health-based. A
+  school-specific desk check against HCP self-reported distance is weak
+  (Spearman **0.081** overall, **0.059** for high-confidence douars), so school
+  travel times are not externally validated. See
+  `output/tables/school_access_validation.csv`.
 - The official school-access table is validated output, but a fresh Stage 05c
   rerun currently fails its strict graph gate on 4 douars (max 24.77 min); see
   `geo-constraints-schools-capacity.md` §6. The shipped table is unchanged and
@@ -228,6 +257,8 @@ near-river warning (`constraint_status = flagged_near_river_100m`).
 | `output/tables/school_sites_scored.csv` | All sites with school proximity and suitability |
 | `output/tables/school_m2_cv.csv` | Spatial CV metrics |
 | `output/tables/school_m2_importance.csv` | Feature importance |
+| `output/tables/school_access_validation.csv` | Desk check against HCP distance |
+| `pipelines/16_school_validation.py` | School-specific desk validation |
 | `output/maps/school_siting.png` | Balanced 4M / 30 min |
 | `models/school_site_suitability/CARD.md` | Model card |
 | `data/interim/douars_access_chefchaouen_official_schools.parquet` | Official school access (git-ignored) |

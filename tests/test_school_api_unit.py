@@ -18,7 +18,7 @@ def _plan_row():
         plan_id="balanced_4M_30min",
         objective="balanced",
         demand_confidence="all",
-        equity_group="under15_intersection_school_eari",
+        equity_group="primary_age_intersection_school_eari",
         display_name="Balanced",
         budget_mad=4_000_000.0,
         threshold_min=30,
@@ -88,7 +88,7 @@ def test_school_scenario_list_without_db():
     assert response.total_count == 1
     assert response.plans[0].plan_id == "balanced_4M_30min"
     assert response.plans[0].children_reached == 6365.38
-    assert response.plans[0].equity_group == "under15_intersection_school_eari"
+    assert response.plans[0].equity_group == "primary_age_intersection_school_eari"
 
 
 def test_school_scenario_detail_geometry_without_db():

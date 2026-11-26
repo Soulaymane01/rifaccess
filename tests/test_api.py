@@ -293,7 +293,7 @@ def test_school_scenarios_list():
     assert data["total_count"] == 27
     assert len(data["plans"]) == 27
     assert all(p["demand_confidence"] == "all" for p in data["plans"])
-    assert all(p["equity_group"] == "under15_intersection_school_eari" for p in data["plans"])
+    assert all(p["equity_group"] == "primary_age_intersection_school_eari" for p in data["plans"])
 
 
 def test_school_scenarios_filter():
@@ -314,7 +314,7 @@ def test_school_scenario_detail():
     assert data["budget_mad"] == 4_000_000
     assert data["threshold_min"] == 30
     assert data["children_reached"] > 0
-    assert data["equity_group"] == "under15_intersection_school_eari"
+    assert data["equity_group"] == "primary_age_intersection_school_eari"
     assert len(data["sites"]) == 2
     site = data["sites"][0]
     assert site["type"] == "Feature"
@@ -454,6 +454,8 @@ def test_douar_full_r1_fields():
         "vulnerability_pct",
         "share_under_15",
         "share_60_plus",
+        "primary_age_population",
+        "primary_enrollment_pct",
         "rai_time_winter",
         "reasons_winter",
     ]
