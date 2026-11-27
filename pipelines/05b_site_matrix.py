@@ -205,6 +205,7 @@ def run_validation_gate(
     """Validate matrix engine against Stage 05 health_centre access times."""
     m_crs = metric_crs()
     fac_gdf = gpd.read_parquet(INTERIM_DIR / "facilities_tth.parquet")
+    fac_gdf = fac_gdf[fac_gdf.geometry.notna()].copy()
     fac_in_bbox = fac_gdf.cx[road_bbox[0]:road_bbox[2], road_bbox[1]:road_bbox[3]].copy()
     hc_m = fac_in_bbox[fac_in_bbox["type"] == "health_centre"].to_crs(m_crs).copy().reset_index(drop=True)
 
@@ -317,10 +318,12 @@ def main() -> None:
         else:
             gateway_check = {"status": "NEW", "gateways": int(len(gw_df))}
 
-    douars_m = douars_gdf[douars_gdf["province_fr"] == province_name].to_crs(m_crs).copy().reset_index(drop=True)
+    all_prov = douars_gdf[douars_gdf["province_fr"] == province_name].copy()
+    douars_m = all_prov[all_prov.geometry.notna()].to_crs(m_crs).copy().reset_index(drop=True)
     douars_m["douar_code"] = douars_m["douar_code"].astype(str)
+    n_unlocated = int(all_prov.geometry.isna().sum())
     sites_m = load_sites_gdf(sites_path, m_crs)
-    print(f"Loaded {len(sites_m)} candidate sites from {sites_path} and {len(douars_m)} douars.")
+    print(f"Loaded {len(sites_m)} candidate sites from {sites_path} and {len(douars_m)} located douars ({n_unlocated} unlocated excluded).")
 
     # Validation gate against Stage 05 health_centre times
     val_stats = run_validation_gate(
@@ -382,6 +385,7 @@ def main() -> None:
         },
         "n_sites": int(n_sites),
         "n_douars": int(n_douars),
+        "n_unlocated_douars_excluded": n_unlocated,
         "rows": int(len(mat_df)),
         "gateway_check": gateway_check,
         "validation_gate": val_stats,

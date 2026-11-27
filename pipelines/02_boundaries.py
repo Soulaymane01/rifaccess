@@ -18,15 +18,34 @@ output/maps/tth_facilities.png
 
 from __future__ import annotations
 
+import os
 import re
+import sys
 from pathlib import Path
+
+os.environ.pop("PROJ_LIB", None)
+os.environ.pop("PROJ_DATA", None)
+
 import geopandas as gpd
 import matplotlib.pyplot as plt
+import numpy as np
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 import pandas as pd
 from rapidfuzz import fuzz
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from rifaccess.cartography import (
+    DEFAULT_FIGSIZE,
+    OKABE_ITO,
+    discrete_cmap_and_norm,
+    draw_base_context,
+    ensure_crs,
+    place_labels_no_overlap,
+    render_project_map,
+)
 RAW = ROOT / "data" / "raw"
 INTERIM = ROOT / "data" / "interim"
 OSM_DIR = INTERIM / "osm"
@@ -191,61 +210,108 @@ def step2_crosswalk_osm(communes_df: pd.DataFrame) -> gpd.GeoDataFrame:
 
 def step3_generate_maps(communes_gdf: gpd.GeoDataFrame) -> None:
     MAPS.mkdir(parents=True, exist_ok=True)
-    prov = communes_gdf.dissolve(by="province").reset_index()
+    # Remove legacy maps before regenerating clean bilingual/French outputs
+    for legacy in (MAPS / "tth_communes.png", MAPS / "tth_communes.svg", MAPS / "tth_facilities.png", MAPS / "tth_facilities.svg"):
+        if legacy.exists():
+            legacy.unlink()
 
-    # Map 1: Communes
-    fig, ax = plt.subplots(figsize=(14, 10))
-    colors = plt.cm.tab20.colors
-    for i, row in prov.iterrows():
-        gpd.GeoSeries([row.geometry]).plot(
-            ax=ax, color=colors[i % len(colors)], alpha=0.55, edgecolor="white", linewidth=0.8
+    # Map 1: Communes & provinces de la région TTH
+    def draw_communes_panel(ax, communes_m, provinces_m, roads_m, hillshade):
+        draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=hillshade, draw_commune_fill=False)
+        prov_names = sorted(provinces_m["province"].astype(str).unique())
+        color_map = {p: OKABE_ITO[i % len(OKABE_ITO)] for i, p in enumerate(prov_names)}
+        handles = []
+        for p in prov_names:
+            sub = communes_m[communes_m["province"] == p]
+            sub.plot(ax=ax, color=color_map[p], alpha=0.55, edgecolor="none", zorder=1.5)
+            handles.append(Patch(facecolor=color_map[p], alpha=0.65, edgecolor="#111827", linewidth=0.5, label=f"{p} ({len(sub)})"))
+        draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=(None, None), draw_commune_fill=False)
+        offsets = {"M'diq-Fnideq": (10000.0, -3000.0), "Fahs-Anjra": (-9000.0, 4500.0)}
+        place_labels_no_overlap(ax, provinces_m, "province", fontsize=8.5, bold=True, offsets_m=offsets, min_dist_m=12000.0)
+        ax.legend(
+            handles=handles,
+            title="Provinces (nb de communes)",
+            title_fontsize=9.5,
+            fontsize=8.5,
+            loc="lower left",
+            frameon=True,
+            facecolor="white",
+            edgecolor="#D1D5DB",
+            framealpha=0.92,
         )
-        pt = row.geometry.representative_point()
-        label = row["province"]
-        offsets = {"M'diq-Fnideq": (0.11, -0.02), "Fahs-Anjra": (-0.10, 0.03)}
-        dx, dy = offsets.get(label, (0, 0))
-        ax.text(pt.x + dx, pt.y + dy, label, fontsize=9, ha="center", color="#111827", weight="bold")
 
-    communes_gdf.boundary.plot(ax=ax, color="white", linewidth=0.35)
-    prov.boundary.plot(ax=ax, color="#111827", linewidth=1.1)
-    ax.set_aspect("equal")
-    ax.set_axis_off()
-    ax.set_title("Tanger-Tétouan-Al Hoceima — 146 Communes (HCP 2024 & OSM)", fontsize=16, weight="bold")
-    fig.text(0.01, 0.01, "Source: HCP RGPH 2024 & OpenStreetMap admin_level=8.", fontsize=8, color="#6B7280")
-    plt.tight_layout()
-    fig.savefig(MAPS / "tth_communes.png", dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    print(f"Wrote {MAPS / 'tth_communes.png'}")
+    render_project_map(
+        communes_gdf=communes_gdf,
+        title="Découpage administratif : 146 communes et 8 provinces en région TTH",
+        subtitle="Limites communales (admin_level=8), réseau routier principal et relief ombré",
+        sources_text="HCP RGPH 2024 ; OpenStreetMap ; Copernicus DEM GLO-30",
+        out_stem=MAPS / "tth_communes",
+        panel_draw_fns=[draw_communes_panel],
+        figsize=DEFAULT_FIGSIZE,
+    )
+    print(f"Wrote {MAPS / 'tth_communes.png'} & .svg")
 
-    # Map 2: Facilities
+    # Map 2: Facilities (aggregated by commune when > 1000 points for readability)
     health_path = RAW / "facilities" / "health" / "hotosm_mar_health_facilities.parquet"
     edu_path = RAW / "facilities" / "education" / "hotosm_mar_education_facilities.parquet"
     if health_path.exists() and edu_path.exists():
-        health = gpd.read_parquet(health_path)
-        edu = gpd.read_parquet(edu_path)
-        health = health[health["adm1_name"] == "Tanger-Tétouan-Al Hoceima"]
-        edu = edu[edu["adm1_name"] == "Tanger-Tétouan-Al Hoceima"]
+        health = ensure_crs(gpd.read_parquet(health_path).rename_geometry("geometry"))
+        edu = ensure_crs(gpd.read_parquet(edu_path).rename_geometry("geometry"))
+        comm_m = ensure_crs(communes_gdf)
+        h_in = gpd.sjoin(health[health["adm1_name"] == "Tanger-Tétouan-Al Hoceima"][["geometry"]], comm_m[["commune_code", "geometry"]], how="inner", predicate="within")
+        e_in = gpd.sjoin(edu[edu["adm1_name"] == "Tanger-Tétouan-Al Hoceima"][["geometry"]], comm_m[["commune_code", "geometry"]], how="inner", predicate="within")
+        total_pts = len(h_in) + len(e_in)
 
-        fig, ax = plt.subplots(figsize=(14, 10))
-        communes_gdf.plot(ax=ax, color="#F3F4F6", edgecolor="white", linewidth=0.3)
-        prov.boundary.plot(ax=ax, color="#111827", linewidth=1.0)
-        edu.plot(ax=ax, color="#2563EB", markersize=6, alpha=0.55)
-        health.plot(ax=ax, color="#DC2626", markersize=10, alpha=0.65)
-        handles = [
-            Line2D([0], [0], marker="o", linestyle="", markerfacecolor="#2563EB",
-                   markeredgecolor="none", markersize=6, label=f"Education ({len(edu)})"),
-            Line2D([0], [0], marker="o", linestyle="", markerfacecolor="#DC2626",
-                   markeredgecolor="none", markersize=8, label=f"Health ({len(health)})"),
-        ]
-        ax.legend(handles=handles, loc="lower left", frameon=True, fontsize=10)
-        ax.set_aspect("equal")
-        ax.set_axis_off()
-        ax.set_title("TTH — OSM/HOT Health and Education Points", fontsize=16, weight="bold")
-        fig.text(0.01, 0.01, "Source: HOT/OSM GeoParquet.", fontsize=8, color="#6B7280")
-        plt.tight_layout()
-        fig.savefig(MAPS / "tth_facilities.png", dpi=200, bbox_inches="tight")
-        plt.close(fig)
-        print(f"Wrote {MAPS / 'tth_facilities.png'}")
+        h_cnt = h_in.groupby("commune_code").size()
+        e_cnt = e_in.groupby("commune_code").size()
+        comm_fac = comm_m.copy()
+        comm_fac["n_fac"] = comm_fac["commune_code"].map(h_cnt).fillna(0) + comm_fac["commune_code"].map(e_cnt).fillna(0)
+
+        bins = [0, 1, 5, 15, 30, max(float(comm_fac["n_fac"].max()) + 1.0, 31.0)]
+        labels_cls = ["0 établissement", "1 – 4", "5 – 14", "15 – 29", "30 et plus"]
+        cmap, norm = discrete_cmap_and_norm("YlGnBu", bins)
+
+        def draw_fac_panel(ax, communes_m, provinces_m, roads_m, hillshade):
+            comm_p = ensure_crs(comm_fac)
+            draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=hillshade, draw_commune_fill=False)
+            comm_p.plot(column="n_fac", ax=ax, cmap=cmap, norm=norm, alpha=0.80, edgecolor="none", zorder=1.5)
+            draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=(None, None), draw_commune_fill=False)
+            # Plot health points (< 1000) as small crisp overlay if readable, otherwise pure commune density
+            if len(h_in) < 1000:
+                pts_h = ensure_crs(h_in)
+                pts_h_pt = pts_h.geometry.representative_point()
+                ax.scatter(pts_h_pt.x, pts_h_pt.y, c="#D55E00", s=12, edgecolors="white", linewidths=0.35, zorder=6, label=f"Santé OSM ({len(pts_h)})")
+            place_labels_no_overlap(ax, provinces_m, "province", fontsize=8.5, bold=True, offsets_m={"M'diq-Fnideq": (10000.0, -3000.0), "Fahs-Anjra": (-9000.0, 4500.0)}, min_dist_m=12000.0)
+
+            handles = []
+            for i in range(len(bins) - 1):
+                lo, hi = bins[i], bins[i + 1]
+                cnt = int(((comm_p["n_fac"] >= lo) & (comm_p["n_fac"] < hi)).sum())
+                handles.append(Patch(facecolor=cmap(i), edgecolor="#4B5563", linewidth=0.5, label=f"{labels_cls[i]} ({cnt} comm.)"))
+            if len(h_in) < 1000:
+                handles.append(Line2D([0], [0], marker="o", linestyle="", markerfacecolor="#D55E00", markeredgecolor="white", markersize=6, label=f"Points santé OSM ({len(h_in)})"))
+            ax.legend(
+                handles=handles,
+                title="Établissements / commune (nb)",
+                title_fontsize=9.5,
+                fontsize=8.5,
+                loc="lower left",
+                frameon=True,
+                facecolor="white",
+                edgecolor="#D1D5DB",
+                framealpha=0.92,
+            )
+
+        render_project_map(
+            communes_gdf=communes_gdf,
+            title=f"Concentration communale des {total_pts} établissements cartographiés dans OSM/HOT",
+            subtitle=f"Agrégation communale (> 1 000 points : {len(e_in)} éducation + {len(h_in)} santé, unité : nb/commune)",
+            sources_text="HOT / OpenStreetMap ; HCP RGPH 2024 ; Copernicus DEM GLO-30",
+            out_stem=MAPS / "tth_facilities",
+            panel_draw_fns=[draw_fac_panel],
+            figsize=DEFAULT_FIGSIZE,
+        )
+        print(f"Wrote {MAPS / 'tth_facilities.png'} & .svg")
 
 
 def main() -> None:

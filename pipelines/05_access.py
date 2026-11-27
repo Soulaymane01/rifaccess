@@ -65,6 +65,15 @@ from shapely.geometry import LineString, Point
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
+from rifaccess.cartography import (
+    discrete_cmap_and_norm,
+    draw_base_context,
+    ensure_crs,
+    place_labels_no_overlap,
+    render_project_map,
+)
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, RAW_DIR, load_parameters
 from rifaccess.geo import metric_crs
 
@@ -93,8 +102,8 @@ def tobler_speed_kmh(slope_arr: np.ndarray) -> np.ndarray:
     return 6.0 * np.exp(-3.5 * np.abs(s_clipped + 0.05))
 
 
-def sample_dem_grid(dem_arr: np.ndarray, transform, x: np.ndarray, y: np.ndarray, fallback: float = 500.0) -> np.ndarray:
-    """Fast vectorized nearest-pixel sampling from an in-memory DEM array."""
+def sample_dem_grid(dem_arr: np.ndarray, transform, x: np.ndarray, y: np.ndarray, fallback: float = np.nan) -> np.ndarray:
+    """Fast vectorized nearest-pixel sampling from an in-memory DEM array (no synthetic fill)."""
     h, w = dem_arr.shape
     inv_t = ~transform
     cols, rows = inv_t * (x, y)
@@ -230,7 +239,7 @@ def build_facility_inventory(communes_gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame
     base_gdf = gpd.GeoDataFrame(records, geometry="geometry", crs="EPSG:4326")
     base_gdf["norm_name"] = base_gdf["name"].apply(norm_name)
 
-    def geocode_official(fac_name: str, comm_code: str, ftype: str) -> tuple[Point, str, float]:
+    def geocode_official(fac_name: str, comm_code: str, ftype: str) -> tuple[Point | None, str, float]:
         n_fac = norm_name(fac_name)
         # 1. Check existing OSM facilities of same type in commune
         sub = base_gdf[(base_gdf["commune_code"] == comm_code) & (base_gdf["type"] == ftype)]
@@ -252,11 +261,8 @@ def build_facility_inventory(communes_gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame
         if best_pl_sc >= 70 and best_pl is not None:
             return best_pl, "official_osm_settlement", 0.80
 
-        # 3. Fallback: town/village node in commune, else commune representative point
-        towns = c_places[c_places["place"].isin(["town", "village"])]
-        if not towns.empty:
-            return towns.iloc[0].geometry, "official_commune_village", 0.70
-        return comm_rep_pts[comm_code], "official_commune_centroid", 0.60
+        # 3. No real match found — preserve None geometry (zero commune-centroid fallback)
+        return None, "unlocated", 0.0
 
     # Fuse Official Hospitals 2025 (TTH)
     tth_provs = set(communes_4326["province"].unique())
@@ -325,8 +331,12 @@ def build_facility_inventory(communes_gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame
     combined = pd.concat([official_gdf, base_gdf.drop(columns=["norm_name"])], ignore_index=True)
     combined = gpd.GeoDataFrame(combined, geometry="geometry", crs="EPSG:4326")
 
-    # Deduplicate same type within 150 m in EPSG:32630 (prefer official / higher confidence)
-    combined_m = combined.to_crs(m_crs).sort_values("confidence", ascending=False).reset_index(drop=True)
+    # Deduplicate same type within 150 m in EPSG:32630 (located rows only; unlocated kept cleanly)
+    located_mask = combined.geometry.notna()
+    combined_loc = combined[located_mask].copy().reset_index(drop=True)
+    combined_unloc = combined[~located_mask].copy().reset_index(drop=True)
+
+    combined_m = combined_loc.to_crs(m_crs).sort_values("confidence", ascending=False).reset_index(drop=True)
     keep_mask = np.ones(len(combined_m), dtype=bool)
     for ftype, grp in combined_m.groupby("type"):
         idxs = grp.index.to_numpy()
@@ -341,20 +351,18 @@ def build_facility_inventory(communes_gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame
             for n_pos in neighbors:
                 n_idx = idxs[n_pos]
                 if n_idx != idx and combined_m.loc[n_idx, "confidence"] <= combined_m.loc[idx, "confidence"]:
-                    # Keep distinct official establishments at commune centroid if different names
-                    if combined_m.loc[n_idx, "name"] != combined_m.loc[idx, "name"] and "official" in str(combined_m.loc[n_idx, "source"]):
-                        continue
                     keep_mask[n_idx] = False
 
-    final_fac = combined[keep_mask].copy().reset_index(drop=True)
+    kept_loc = combined_loc.loc[combined_m.index[keep_mask]].copy()
+    final_fac = gpd.GeoDataFrame(pd.concat([kept_loc, combined_unloc], ignore_index=True), geometry="geometry", crs="EPSG:4326")
     final_fac["facility_id"] = [
         f"TTH-{r['type'][:3].upper()}-{i:04d}" for i, r in final_fac.iterrows()
     ]
     final_fac = final_fac[["facility_id", "name", "type", "supply", "commune_code", "province", "source", "confidence", "geometry"]]
 
     final_fac.to_parquet(INTERIM_DIR / "facilities_tth.parquet")
-    final_fac.to_file(INTERIM_DIR / "facilities_tth.geojson", driver="GeoJSON")
-    print(f"Fused {len(final_fac)} TTH facilities in {time.time() - t0:.1f}s -> {final_fac['type'].value_counts().to_dict()}")
+    final_fac[final_fac.geometry.notna()].to_file(INTERIM_DIR / "facilities_tth.geojson", driver="GeoJSON")
+    print(f"Fused {len(final_fac)} TTH facilities ({int(final_fac.geometry.notna().sum())} located, {int(final_fac.geometry.isna().sum())} unlocated) in {time.time() - t0:.1f}s -> {final_fac['type'].value_counts().to_dict()}")
     return final_fac
 
 
@@ -483,7 +491,7 @@ def build_road_graph_and_gateways(
 
     coords_arr = np.array(node_coords, dtype=np.float64)
     n_nodes = len(coords_arr)
-    node_elev = sample_dem_grid(dem_arr, dem_transform, coords_arr[:, 0], coords_arr[:, 1], fallback=500.0)
+    node_elev = sample_dem_grid(dem_arr, dem_transform, coords_arr[:, 0], coords_arr[:, 1], fallback=np.nan)
 
     # Check graph connectivity and bridge disconnected road islands
     tmp_g = csr_matrix((np.ones(len(edges_u)), (edges_u, edges_v)), shape=(n_nodes, n_nodes))
@@ -598,10 +606,10 @@ def anisotropic_walk_minutes(
     t_vals = np.linspace(0.0, 1.0, n_steps + 1)
     xs = x0 + t_vals * (x1 - x0)
     ys = y0 + t_vals * (y1 - y0)
-    zs = sample_dem_grid(dem_arr, dem_transform, xs, ys, fallback=600.0)
+    zs = sample_dem_grid(dem_arr, dem_transform, xs, ys, fallback=np.nan)
 
     seg_len = (dist * tortuosity) / n_steps  # tortuous path length per step [m]
-    dz = np.diff(zs)
+    dz = np.nan_to_num(np.diff(zs), nan=0.0)
     slope = dz / max(dist / n_steps, 1.0)
     spd_kmh = tobler_speed_kmh(slope)
     step_min_summer = (seg_len / 1000.0) / spd_kmh * 60.0
@@ -630,8 +638,9 @@ def compute_two_leg_access(
     m_crs = metric_crs()
     k_gw = int(params["access"]["gateways_k"])
 
-    douars_m = douars_gdf[douars_gdf["province_fr"] == province_name].to_crs(m_crs).copy().reset_index(drop=True)
-    fac_m = facilities_gdf.to_crs(m_crs).copy().reset_index(drop=True)
+    all_prov_douars = douars_gdf[douars_gdf["province_fr"] == province_name].copy().reset_index(drop=True)
+    douars_m = all_prov_douars[all_prov_douars.geometry.notna()].to_crs(m_crs).copy().reset_index(drop=True)
+    fac_m = facilities_gdf[facilities_gdf.geometry.notna()].to_crs(m_crs).copy().reset_index(drop=True)
 
     gw_coords = gw_df[["x_m", "y_m"]].to_numpy()
     gw_tree_all = cKDTree(gw_coords)
@@ -814,10 +823,10 @@ def compute_two_leg_access(
         out_rows.append(rec)
 
     access_df = pd.DataFrame(out_rows)
-    merged = douars_m.drop(columns=["geometry"]).merge(access_df, on="douar_code", how="inner")
+    merged_loc = douars_m.drop(columns=["geometry"]).merge(access_df, on="douar_code", how="inner")
 
-    # E2SFCA capacity-aware access (Section 5.5)
-    pop_vec = merged["population"].fillna(0).to_numpy(dtype=np.float64)
+    # E2SFCA capacity-aware access (Section 5.5) over located douars only
+    pop_vec = merged_loc["population"].fillna(0).to_numpy(dtype=np.float64)
     supply_vec = fac_m["supply"].to_numpy(dtype=np.float64)
 
     def calc_e2sfca(t_mat: np.ndarray, f_idxs: np.ndarray, sigma: float, t_max: float) -> np.ndarray:
@@ -828,11 +837,17 @@ def compute_two_leg_access(
         a_i = (w @ r_j) * 10000.0  # per 10,000 residents
         return np.round(a_i, 4)
 
-    merged["e2sfca_health_summer"] = calc_e2sfca(t_mat_summer, tier_fac_indices["health_centre"], sigma=30.0, t_max=90.0)
-    merged["e2sfca_health_winter_moderate"] = calc_e2sfca(t_mat_winter_mod, tier_fac_indices["health_centre"], sigma=30.0, t_max=90.0)
-    merged["e2sfca_primary_school_summer"] = calc_e2sfca(t_mat_summer, tier_fac_indices["primary_school"], sigma=20.0, t_max=60.0)
+    merged_loc["e2sfca_health_summer"] = calc_e2sfca(t_mat_summer, tier_fac_indices["health_centre"], sigma=30.0, t_max=90.0)
+    merged_loc["e2sfca_health_winter_moderate"] = calc_e2sfca(t_mat_winter_mod, tier_fac_indices["health_centre"], sigma=30.0, t_max=90.0)
+    merged_loc["e2sfca_primary_school_summer"] = calc_e2sfca(t_mat_summer, tier_fac_indices["primary_school"], sigma=20.0, t_max=60.0)
 
-    print(f"Computed two-leg access for {len(merged)} douars in {time.time() - t0:.1f}s")
+    # Merge back onto full province inventory so unlocated douars keep NaN access times (zero invented data)
+    computed_cols = [c for c in merged_loc.columns if c not in all_prov_douars.columns]
+    merged = all_prov_douars.drop(columns=["geometry"]).merge(
+        merged_loc[["douar_code"] + computed_cols], on="douar_code", how="left"
+    )
+
+    print(f"Computed two-leg access for {len(merged_loc)}/{len(merged)} located douars in {time.time() - t0:.1f}s")
     return merged, best_hc_drive_per_gw
 
 
@@ -841,19 +856,27 @@ def compute_two_leg_access(
 # ---------------------------------------------------------------------------
 
 def compute_indicators(merged: pd.DataFrame, params: dict) -> pd.DataFrame:
-    """Compute Classic vs Time-Based RAI, Isolation Score (0-100), and reason codes."""
+    """Compute Classic vs Time-Based RAI, Isolation Score (0-100), and reason codes (NaN for unlocated)."""
     hcp = pd.read_csv(INTERIM_DIR / "hcp_douars.csv", dtype={"douar_code": str, "commune_code": str})
     vuln_cols = ["douar_code", "share_under_15", "share_60_plus", "pop_15_plus", "dist_carrossable_road_km", "dist_primary_school_km"]
     df = merged.merge(hcp[vuln_cols], on="douar_code", how="left")
 
-    # Vulnerability percentile v(i) in [0, 1] from dependency ratio (under 15 + 60+)
-    dep_ratio = df["share_under_15"].fillna(df["share_under_15"].median()) + df["share_60_plus"].fillna(df["share_60_plus"].median())
+    # Vulnerability percentile v(i) in [0, 1] without median imputation
+    dep_ratio = df["share_under_15"] + df["share_60_plus"]
     df["vulnerability_pct"] = dep_ratio.rank(pct=True).round(3)
 
-    # Classic RAI (2 km straight line to paved road) vs Time-Based RAI (<= 30 min walk to paved road)
-    df["rai_classic_flag"] = (df["dist_osm_paved_km"] <= 2.0).astype(int)
-    df["rai_time_summer_flag"] = (df["time_road_summer_min"] <= 30.0).astype(int)
-    df["rai_time_winter_moderate_flag"] = (df["time_road_winter_moderate_min"] <= 30.0).astype(int)
+    loc_mask = df["time_road_summer_min"].notna()
+
+    # Classic RAI vs Time-Based RAI (nullable Int64 so unlocated douars stay NA)
+    df["rai_classic_flag"] = pd.array(
+        np.where(loc_mask, (df["dist_osm_paved_km"] <= 2.0).astype(float), np.nan), dtype="Int64"
+    )
+    df["rai_time_summer_flag"] = pd.array(
+        np.where(loc_mask, (df["time_road_summer_min"] <= 30.0).astype(float), np.nan), dtype="Int64"
+    )
+    df["rai_time_winter_moderate_flag"] = pd.array(
+        np.where(loc_mask, (df["time_road_winter_moderate_min"] <= 30.0).astype(float), np.nan), dtype="Int64"
+    )
 
     tau = params["thresholds_min"]
     weights = params["isolation"]["weights"]
@@ -861,22 +884,30 @@ def compute_indicators(merged: pd.DataFrame, params: dict) -> pd.DataFrame:
     flag_thresh = float(params["isolation"]["flag_threshold"])
     tiers = ["road", "primary_school", "college", "health_centre", "hospital"]
 
+    vuln_arr = df["vulnerability_pct"].to_numpy(dtype=np.float64)
     for season in ["summer", "winter_moderate", "winter_severe"]:
         weighted_def = np.zeros(len(df), dtype=np.float64)
         for s in tiers:
             t_col = f"time_{s}_{season}_min"
-            deficit = np.clip((df[t_col].to_numpy() - float(tau[s])) / float(tau[s]), 0.0, 1.0)
+            deficit = np.clip((df[t_col].to_numpy(dtype=np.float64) - float(tau[s])) / float(tau[s]), 0.0, 1.0)
             weighted_def += float(weights[s]) * deficit
-        score = 100.0 * weighted_def * (1.0 + beta * df["vulnerability_pct"].to_numpy()) / (1.0 + beta)
+        score = np.where(
+            loc_mask & np.isfinite(vuln_arr),
+            100.0 * weighted_def * (1.0 + beta * vuln_arr) / (1.0 + beta),
+            np.nan,
+        )
         df[f"isolation_score_{season}"] = np.round(score, 2)
-        df[f"isolated_flag_{season}"] = (
-            (df[f"isolation_score_{season}"] >= flag_thresh)
-            | (df[f"time_health_centre_{season}_min"] > float(tau["health_centre"]))
-        ).astype(int)
+        isolated = (score >= flag_thresh) | (df[f"time_health_centre_{season}_min"].to_numpy(dtype=np.float64) > float(tau["health_centre"]))
+        df[f"isolated_flag_{season}"] = pd.array(
+            np.where(loc_mask, isolated.astype(float), np.nan), dtype="Int64"
+        )
 
     # Human-readable reason codes (winter_moderate reference)
     reasons_list = []
     for _, r in df.iterrows():
+        if pd.isna(r["time_road_winter_moderate_min"]):
+            reasons_list.append("unlocated_no_coordinates")
+            continue
         codes = []
         if r["time_road_winter_moderate_min"] > tau["road"]:
             codes.append(f"walk_to_paved_road_{int(round(r['time_road_winter_moderate_min']))}_min")
@@ -992,20 +1023,34 @@ def aggregate_and_plot(
     facilities_gdf: gpd.GeoDataFrame,
     rasters_dir: Path,
 ) -> pd.DataFrame:
-    """Aggregate to commune level, rank priority communes, and plot 3-panel map."""
+    """Aggregate located douars to commune level, rank priority communes, and plot 3-panel French map."""
     prov_comm = communes_gdf[communes_gdf["province"] == province_name].copy()
 
-    # Population-weighted commune aggregation
+    # Population-weighted commune aggregation over located douars only (zero invented times)
     rows = []
     for c_code, grp in douar_df.groupby("commune_code"):
-        pop = grp["population"].fillna(0).to_numpy()
-        tot_pop = float(pop.sum()) if pop.sum() > 0 else 1.0
-        w_avg = lambda col: float(np.sum(grp[col].to_numpy() * pop) / tot_pop)
+        loc = grp[grp["time_health_centre_summer_min"].notna()].copy()
+        tot_all_pop = float(grp["population"].fillna(0).sum())
+        if loc.empty:
+            continue
+        pop = loc["population"].fillna(0).to_numpy(dtype=np.float64)
+        tot_loc_pop = float(pop.sum()) if pop.sum() > 0 else 1.0
+        w_avg = lambda col: float(np.sum(loc[col].to_numpy(dtype=np.float64) * pop) / tot_loc_pop)
+        valid_iso = loc["isolation_score_winter_moderate"].notna()
+        if valid_iso.any():
+            iso_pop = loc.loc[valid_iso, "population"].fillna(0).to_numpy(dtype=np.float64)
+            iso_den = float(iso_pop.sum()) if iso_pop.sum() > 0 else 1.0
+            mean_iso = round(float(np.sum(loc.loc[valid_iso, "isolation_score_winter_moderate"].to_numpy(dtype=np.float64) * iso_pop) / iso_den), 1)
+        else:
+            mean_iso = np.nan
+
         rows.append({
             "commune_code": str(c_code),
             "commune_fr": grp["commune_fr"].iloc[0],
             "douars": int(len(grp)),
-            "rural_pop": int(tot_pop),
+            "douars_located": int(len(loc)),
+            "rural_pop": int(tot_all_pop),
+            "rural_pop_located": int(tot_loc_pop),
             "rai_classic_pct": round(w_avg("rai_classic_flag") * 100.0, 1),
             "rai_time_summer_pct": round(w_avg("rai_time_summer_flag") * 100.0, 1),
             "rai_time_winter_pct": round(w_avg("rai_time_winter_moderate_flag") * 100.0, 1),
@@ -1014,9 +1059,9 @@ def aggregate_and_plot(
             "mean_walk_road_summer_min": round(w_avg("time_road_summer_min"), 1),
             "mean_health_summer_min": round(w_avg("time_health_centre_summer_min"), 1),
             "mean_health_winter_min": round(w_avg("time_health_centre_winter_moderate_min"), 1),
-            "pop_over_60m_health_summer": int(pop[grp["time_health_centre_summer_min"] > 60.0].sum()),
-            "pop_over_60m_health_winter": int(pop[grp["time_health_centre_winter_moderate_min"] > 60.0].sum()),
-            "mean_isolation_score_winter": round(w_avg("isolation_score_winter_moderate"), 1),
+            "pop_over_60m_health_summer": int(pop[loc["time_health_centre_summer_min"] > 60.0].sum()),
+            "pop_over_60m_health_winter": int(pop[loc["time_health_centre_winter_moderate_min"] > 60.0].sum()),
+            "mean_isolation_score_winter": mean_iso,
         })
 
     comm_agg = pd.DataFrame(rows).sort_values("mean_isolation_score_winter", ascending=False).reset_index(drop=True)
@@ -1028,10 +1073,16 @@ def aggregate_and_plot(
     comm_agg.to_csv(comm_out, index=False, encoding="utf-8-sig")
     comm_agg.to_csv(rank_out, index=False, encoding="utf-8-sig")
 
-    # 3-panel map
-    prov_m = prov_comm.to_crs(metric_crs()).merge(comm_agg, on="commune_code", how="left")
-    hc_m = facilities_gdf[(facilities_gdf["province"] == province_name) & (facilities_gdf["type"] == "health_centre")].to_crs(metric_crs())
-    hosp_m = facilities_gdf[(facilities_gdf["province"] == province_name) & (facilities_gdf["type"] == "hospital")].to_crs(metric_crs())
+    # Professional 3-panel map in French (shared discrete scale across summer & winter)
+    maps_dir = OUTPUT_DIR / "maps"
+    for legacy in (maps_dir / f"pilot_{slug}_access.png", maps_dir / f"pilot_{slug}_access.svg"):
+        if legacy.exists():
+            legacy.unlink()
+
+    prov_m = ensure_crs(prov_comm.merge(comm_agg, on="commune_code", how="left"))
+    fac_loc = facilities_gdf[facilities_gdf.geometry.notna()].copy()
+    hc_m = ensure_crs(fac_loc[(fac_loc["province"] == province_name) & (fac_loc["type"] == "health_centre")])
+    hosp_m = ensure_crs(fac_loc[(fac_loc["province"] == province_name) & (fac_loc["type"] == "hospital")])
 
     with rasterio.open(rasters_dir / f"{slug}_access_health_summer.tif") as s1:
         r_sum = np.where(s1.read(1) == s1.nodata, np.nan, s1.read(1))
@@ -1039,71 +1090,74 @@ def aggregate_and_plot(
     with rasterio.open(rasters_dir / f"{slug}_access_health_winter_moderate.tif") as s2:
         r_win = np.where(s2.read(1) == s2.nodata, np.nan, s2.read(1))
 
-    fig, axes = plt.subplots(1, 3, figsize=(21, 7))
-    vmax = 150.0
+    time_bins = [0.0, 15.0, 30.0, 60.0, 90.0, 120.0, 240.0]
+    time_cmap, time_norm = discrete_cmap_and_norm("viridis_r", time_bins)
+    time_labels = ["≤ 15 min", "15 – 30 min", "30 – 60 min (seuil)", "60 – 90 min", "90 – 120 min", "> 120 min"]
 
-    im1 = axes[0].imshow(r_sum, extent=ext, cmap="RdYlGn_r", vmin=0, vmax=vmax, origin="upper")
-    prov_m.boundary.plot(ax=axes[0], color="#111827", linewidth=0.5, alpha=0.6)
-    axes[0].scatter(hc_m.geometry.x, hc_m.geometry.y, c="#1D4ED8", s=16, marker="^", label="Health Centres")
-    axes[0].scatter(hosp_m.geometry.x, hosp_m.geometry.y, c="#7C3AED", s=55, marker="*", label="Hospital")
-    axes[0].set_title("Summer: Time to Nearest Health Centre", fontsize=12, weight="bold")
-    axes[0].legend(loc="lower left", fontsize=8)
-    axes[0].set_axis_off()
-    fig.colorbar(im1, ax=axes[0], fraction=0.036, pad=0.02).set_label("Minutes")
+    iso_bins = [0.0, 10.0, 20.0, 30.0, 45.0, 100.0]
+    iso_cmap, iso_norm = discrete_cmap_and_norm("YlOrBr", iso_bins)
+    iso_labels = ["0 – 10", "10 – 20", "20 – 30", "30 – 45", "> 45 (critique)"]
 
-    im2 = axes[1].imshow(r_win, extent=ext, cmap="RdYlGn_r", vmin=0, vmax=vmax, origin="upper")
-    prov_m.boundary.plot(ax=axes[1], color="#111827", linewidth=0.5, alpha=0.6)
-    axes[1].set_title("Winter Moderate: Time to Nearest Health Centre", fontsize=12, weight="bold")
-    axes[1].set_axis_off()
-    fig.colorbar(im2, ax=axes[1], fraction=0.036, pad=0.02).set_label("Minutes")
+    def draw_summer_panel(ax, communes_m, provinces_m, roads_m, hillshade):
+        draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=hillshade, draw_commune_fill=False)
+        ax.imshow(r_sum, extent=ext, cmap=time_cmap, norm=time_norm, alpha=0.78, origin="upper", zorder=1.5)
+        draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=(None, None), draw_commune_fill=False)
+        ax.scatter(hc_m.geometry.x, hc_m.geometry.y, c="#0072B2", s=20, marker="^", edgecolors="white", linewidths=0.4, zorder=7)
+        ax.scatter(hosp_m.geometry.x, hosp_m.geometry.y, c="#CC79A7", s=65, marker="*", edgecolors="white", linewidths=0.4, zorder=8)
+        handles = [Patch(facecolor=time_cmap(i), edgecolor="#4B5563", linewidth=0.4, label=time_labels[i]) for i in range(len(time_labels))]
+        handles.append(Line2D([0], [0], marker="^", linestyle="", markerfacecolor="#0072B2", markeredgecolor="white", markersize=6.5, label=f"Centres de santé ({len(hc_m)})"))
+        handles.append(Line2D([0], [0], marker="*", linestyle="", markerfacecolor="#CC79A7", markeredgecolor="white", markersize=8.5, label=f"Hôpitaux ({len(hosp_m)})"))
+        ax.legend(handles=handles, title="Temps d'accès (min)", title_fontsize=8.5, fontsize=7.5, loc="lower left", frameon=True, facecolor="white", edgecolor="#D1D5DB", framealpha=0.92)
 
-    prov_m.plot(
-        column="mean_isolation_score_winter",
-        ax=axes[2],
-        cmap="OrRd",
-        edgecolor="#111827",
-        linewidth=0.6,
-        legend=True,
-        missing_kwds={"color": "#E5E7EB", "label": "Urban (no rural douars)"},
-        legend_kwds={"label": "Winter Isolation Score (0-100)", "shrink": 0.75},
-    )
-    # Annotate Top 5 priority communes with clean halo and non-overlapping offsets
-    label_offsets = {"Tassift": (0.0, -2500.0), "Tizgane": (1500.0, 2200.0)}
-    for _, r in prov_m.nsmallest(5, "priority_rank").iterrows():
-        pt = r.geometry.representative_point()
-        dx, dy = label_offsets.get(r["commune_name_fr"], (0.0, 0.0))
-        txt = axes[2].text(
-            pt.x + dx,
-            pt.y + dy,
-            f"#{int(r['priority_rank'])} {r['commune_name_fr']}",
-            fontsize=8,
-            ha="center",
-            weight="bold",
-            color="#111827",
+    def draw_winter_panel(ax, communes_m, provinces_m, roads_m, hillshade):
+        draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=hillshade, draw_commune_fill=False)
+        ax.imshow(r_win, extent=ext, cmap=time_cmap, norm=time_norm, alpha=0.78, origin="upper", zorder=1.5)
+        draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=(None, None), draw_commune_fill=False)
+        handles = [Patch(facecolor=time_cmap(i), edgecolor="#4B5563", linewidth=0.4, label=time_labels[i]) for i in range(len(time_labels))]
+        ax.legend(handles=handles, title="Temps d'accès (min)", title_fontsize=8.5, fontsize=7.5, loc="lower left", frameon=True, facecolor="white", edgecolor="#D1D5DB", framealpha=0.92)
+
+    def draw_priority_panel(ax, communes_m, provinces_m, roads_m, hillshade):
+        draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=hillshade, commune_fill="#E5E7EB")
+        valid_c = prov_m[prov_m["mean_isolation_score_winter"].notna()]
+        valid_c.plot(column="mean_isolation_score_winter", ax=ax, cmap=iso_cmap, norm=iso_norm, alpha=0.82, edgecolor="none", zorder=1.5)
+        draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=(None, None), draw_commune_fill=False)
+        top5 = valid_c.nsmallest(5, "priority_rank").copy()
+        top5["rank_lbl"] = top5.apply(lambda r: f"#{int(r['priority_rank'])} {r['commune_name_fr']}", axis=1)
+        place_labels_no_overlap(
+            ax,
+            top5,
+            "rank_lbl",
+            fontsize=8.0,
+            bold=True,
+            offsets_m={"Tassift": (0.0, -2500.0), "Tizgane": (1500.0, 2200.0)},
+            min_dist_m=6000.0,
         )
-        txt.set_path_effects([pe.withStroke(linewidth=2.5, foreground="white")])
-    axes[2].set_title("Commune Priority Ranking (Winter Isolation)", fontsize=12, weight="bold")
-    axes[2].set_axis_off()
+        handles = []
+        for i in range(len(iso_bins) - 1):
+            cnt = int(((valid_c["mean_isolation_score_winter"] >= iso_bins[i]) & (valid_c["mean_isolation_score_winter"] < iso_bins[i + 1])).sum())
+            handles.append(Patch(facecolor=iso_cmap(i), edgecolor="#4B5563", linewidth=0.4, label=f"{iso_labels[i]} ({cnt} comm.)"))
+        n_urb = int(prov_m["mean_isolation_score_winter"].isna().sum())
+        if n_urb > 0:
+            handles.append(Patch(facecolor="#E5E7EB", edgecolor="#4B5563", linewidth=0.4, label=f"Urbain / sans douars ({n_urb})"))
+        ax.legend(handles=handles, title="Score d'isolation (0-100)", title_fontsize=8.5, fontsize=7.5, loc="lower left", frameon=True, facecolor="white", edgecolor="#D1D5DB", framealpha=0.92)
 
-    fig.suptitle(
-        f"RifAccess Two-Leg Access Engine — {province_name} Pilot ({len(douar_df)} douars)",
-        fontsize=15,
-        weight="bold",
-        y=0.98,
+    n_loc_d = int(douar_df["time_health_centre_summer_min"].notna().sum())
+    render_project_map(
+        communes_gdf=prov_comm,
+        title=f"L'hiver aggrave fortement l'enclavement sanitaire dans le Rif ({province_name})",
+        subtitle=f"Temps d'accès multimodaux (été vs hiver modéré, seuil 60 min) et classement d'isolation ({n_loc_d}/{len(douar_df)} douars localisés)",
+        sources_text="HCP RGPH 2024 ; MSPS 2025 ; MENPS 2026 ; OpenStreetMap ; Copernicus DEM GLO-30",
+        out_stem=maps_dir / f"pilot_{slug}_access",
+        panel_draw_fns=[draw_summer_panel, draw_winter_panel, draw_priority_panel],
+        panel_titles=[
+            "Été : temps vers le centre de santé (min)",
+            "Hiver modéré : temps vers le centre de santé (min)",
+            "Priorité communale (score d'isolation hivernale)",
+        ],
+        dem_metric_path=rasters_dir / f"{slug}_dem_30m.tif",
+        figsize=(20.0, 7.5),
     )
-    fig.text(
-        0.01,
-        0.01,
-        "CRS: EPSG:32630 | Leg 1: Anisotropic Tobler Walk (k=8 gateways) + Leg 2: OSM Road Network Dijkstra | Facilities: MSPS 2025 + MENPS 2026 + HOT/OSM",
-        fontsize=8,
-        color="#4B5563",
-    )
-    plt.tight_layout()
-    out_map = OUTPUT_DIR / "maps" / f"pilot_{slug}_access.png"
-    out_map.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_map, dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    print(f"Wrote visualization -> {out_map}")
+    print(f"Wrote visualization -> {maps_dir / f'pilot_{slug}_access.png'} & .svg")
     return comm_agg
 
 
@@ -1112,29 +1166,37 @@ def aggregate_and_plot(
 # ---------------------------------------------------------------------------
 
 def verify_quality_gates(df: pd.DataFrame) -> dict:
-    """Run Section 4.5 quality gates; raise if any gate fails."""
+    """Run Section 4.5 quality gates over located douars; ensure unlocated douars stay NaN."""
     time_cols = [c for c in df.columns if c.startswith("time_") and c.endswith("_min")]
-    if df[time_cols].isna().any().any():
-        raise AssertionError("Quality Gate Failed: NaN values found in access times.")
-    if (df[time_cols] < 0).any().any() or (df[time_cols] >= 1440).any().any():
+    loc = df[df["confidence"] != "unlocated"]
+    unloc = df[df["confidence"] == "unlocated"]
+
+    if loc[time_cols].isna().any().any():
+        raise AssertionError("Quality Gate Failed: NaN values found in access times for located douars.")
+    if not unloc.empty and not unloc[time_cols].isna().all().all():
+        raise AssertionError("Quality Gate Failed: Unlocated douars must have NaN access times (zero dummy values).")
+    if (loc[time_cols] < 0).any().any() or (loc[time_cols] >= 1440).any().any():
         raise AssertionError("Quality Gate Failed: Access times out of [0, 1440) range.")
 
     for tier in ["road", "primary_school", "college", "health_centre", "hospital"]:
-        s = df[f"time_{tier}_summer_min"]
-        wm = df[f"time_{tier}_winter_moderate_min"]
-        ws = df[f"time_{tier}_winter_severe_min"]
+        s = loc[f"time_{tier}_summer_min"]
+        wm = loc[f"time_{tier}_winter_moderate_min"]
+        ws = loc[f"time_{tier}_winter_severe_min"]
         if not ((wm >= s).all() and (ws >= wm).all()):
             raise AssertionError(f"Quality Gate Failed: Season monotonicity violated for {tier}.")
 
-    # External validation correlation vs HCP self-reported distances
-    valid_hcp = df.dropna(subset=["dist_paved_road_km", "dist_health_centre_km"])
+    # External validation correlation vs HCP self-reported distances (located douars only)
+    valid_hcp = loc.dropna(subset=["dist_paved_road_km", "dist_health_centre_km"])
     corr_road = float(valid_hcp["dist_osm_paved_km"].corr(valid_hcp["dist_paved_road_km"], method="spearman"))
     corr_health = float(valid_hcp["time_health_centre_summer_min"].corr(valid_hcp["dist_health_centre_km"], method="spearman"))
 
     return {
         "nan_check": "PASS",
+        "unlocated_stays_nan": "PASS",
         "bounds_check": "PASS",
         "season_monotonicity": "PASS",
+        "located_douars": int(len(loc)),
+        "unlocated_douars": int(len(unloc)),
         "spearman_corr_hcp_paved_road": round(corr_road, 3),
         "spearman_corr_hcp_health": round(corr_health, 3),
     }
@@ -1155,6 +1217,7 @@ def main() -> None:
 
     # 1. Facility inventory
     facilities_gdf = build_facility_inventory(communes_gdf)
+    fac_located = facilities_gdf[facilities_gdf.geometry.notna()].copy()
 
     # 2. Load province DEM
     dem_path = rasters_dir / f"{slug}_dem_30m.tif"
@@ -1173,9 +1236,8 @@ def main() -> None:
     )
     gw_df, graphs = build_road_graph_and_gateways(road_bbox, dem_arr, dem_transform)
 
-    # 4. Two-leg access times + E2SFCA
-    # Filter facilities inside the road bbox
-    fac_in_bbox = facilities_gdf.cx[road_bbox[0]:road_bbox[2], road_bbox[1]:road_bbox[3]].copy().reset_index(drop=True)
+    # 4. Two-leg access times + E2SFCA (only located facilities inside bbox)
+    fac_in_bbox = fac_located.cx[road_bbox[0]:road_bbox[2], road_bbox[1]:road_bbox[3]].copy().reset_index(drop=True)
     merged_df, best_hc_drive_per_gw = compute_two_leg_access(
         province_name, slug, douars_gdf, fac_in_bbox, gw_df, graphs, dem_arr, dem_transform, params
     )
@@ -1194,30 +1256,36 @@ def main() -> None:
     build_continuous_health_rasters(slug, rasters_dir, gw_df, best_hc_drive_per_gw)
     comm_agg = aggregate_and_plot(province_name, slug, final_df, communes_gdf, fac_in_bbox, rasters_dir)
 
-    # Headline summary
-    pop = final_df["population"].to_numpy()
-    tot_pop = float(pop.sum())
-    rai_classic = float(np.sum(final_df["rai_classic_flag"] * pop) / tot_pop * 100.0)
-    rai_t_sum = float(np.sum(final_df["rai_time_summer_flag"] * pop) / tot_pop * 100.0)
-    rai_t_win = float(np.sum(final_df["rai_time_winter_moderate_flag"] * pop) / tot_pop * 100.0)
-    pop_over_60_sum = int(pop[final_df["time_health_centre_summer_min"] > 60.0].sum())
-    pop_over_60_win = int(pop[final_df["time_health_centre_winter_moderate_min"] > 60.0].sum())
+    # Headline summary (strictly over located douars; unlocated pop documented transparently)
+    loc_df = final_df[final_df["confidence"] != "unlocated"].copy()
+    pop = loc_df["population"].fillna(0).to_numpy(dtype=np.float64)
+    tot_pop_all = float(final_df["population"].fillna(0).sum())
+    tot_pop_loc = float(pop.sum())
+    rai_classic = float(np.sum(loc_df["rai_classic_flag"].to_numpy(dtype=np.float64) * pop) / tot_pop_loc * 100.0)
+    rai_t_sum = float(np.sum(loc_df["rai_time_summer_flag"].to_numpy(dtype=np.float64) * pop) / tot_pop_loc * 100.0)
+    rai_t_win = float(np.sum(loc_df["rai_time_winter_moderate_flag"].to_numpy(dtype=np.float64) * pop) / tot_pop_loc * 100.0)
+    pop_over_60_sum = int(pop[loc_df["time_health_centre_summer_min"] > 60.0].sum())
+    pop_over_60_win = int(pop[loc_df["time_health_centre_winter_moderate_min"] > 60.0].sum())
 
     metadata = {
         "stage": "05_access",
         "province": province_name,
         "douars": int(len(final_df)),
-        "total_rural_population": int(tot_pop),
+        "douars_located": int(len(loc_df)),
+        "douars_unlocated": int(len(final_df) - len(loc_df)),
+        "total_rural_population": int(tot_pop_all),
+        "located_rural_population": int(tot_pop_loc),
+        "located_pop_pct": round(tot_pop_loc / tot_pop_all * 100.0, 1) if tot_pop_all > 0 else 0.0,
         "headline_metrics": {
             "rai_classic_2km_pct": round(rai_classic, 1),
             "rai_time_30min_summer_pct": round(rai_t_sum, 1),
             "rai_time_30min_winter_moderate_pct": round(rai_t_win, 1),
             "isolation_gap_summer_pct": round(rai_classic - rai_t_sum, 1),
             "isolation_gap_winter_pct": round(rai_classic - rai_t_win, 1),
-            "median_walk_to_paved_road_summer_min": round(float(final_df["time_road_summer_min"].median()), 1),
-            "median_walk_to_paved_road_winter_mod_min": round(float(final_df["time_road_winter_moderate_min"].median()), 1),
-            "median_health_centre_summer_min": round(float(final_df["time_health_centre_summer_min"].median()), 1),
-            "median_health_centre_winter_mod_min": round(float(final_df["time_health_centre_winter_moderate_min"].median()), 1),
+            "median_walk_to_paved_road_summer_min": round(float(loc_df["time_road_summer_min"].median()), 1),
+            "median_walk_to_paved_road_winter_mod_min": round(float(loc_df["time_road_winter_moderate_min"].median()), 1),
+            "median_health_centre_summer_min": round(float(loc_df["time_health_centre_summer_min"].median()), 1),
+            "median_health_centre_winter_mod_min": round(float(loc_df["time_health_centre_winter_moderate_min"].median()), 1),
             "pop_over_60min_health_summer": pop_over_60_sum,
             "pop_over_60min_health_winter_moderate": pop_over_60_win,
             "winter_crossing_60min_pop": pop_over_60_win - pop_over_60_sum,

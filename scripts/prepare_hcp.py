@@ -147,69 +147,16 @@ def main() -> None:
     print(f"\nwrote {INTERIM / 'hcp_douars.csv'}")
     print(f"wrote {OUT / 'tables' / 'hcp_douars_by_province.csv'}")
 
-    # --- map 1: communes ---
+    # --- maps (delegate to Stage 02 reusable cartography engine, PNG 300 dpi + SVG) ---
+    import importlib.util
+
     communes = gpd.read_file(INTERIM / "osm" / "tth_communes.gpkg")
-    prov = communes.dissolve(by="province").reset_index()
-
-    def short(name: str) -> str:
-        for label in ["Al Hoceïma", "Chefchaouen", "Tétouan", "Larache",
-                      "Ouezzane", "Tanger-Assilah", "Fahs-Anjra", "M'diq-Fnideq"]:
-            if label.lower() in name.lower():
-                return label.replace("Hoceïma", "Hoceima")
-        return name
-
-    fig, ax = plt.subplots(figsize=(14, 10))
-    colors = plt.cm.tab20.colors
-    for i, row in prov.iterrows():
-        gpd.GeoSeries([row.geometry]).plot(
-            ax=ax, color=colors[i % len(colors)], alpha=0.55, edgecolor="white", linewidth=0.8
-        )
-        pt = row.geometry.representative_point()
-        label = short(row["province"])
-        offsets = {"M'diq-Fnideq": (0.11, -0.02), "Fahs-Anjra": (-0.10, 0.03)}
-        dx, dy = offsets.get(label, (0, 0))
-        ax.text(pt.x + dx, pt.y + dy, label, fontsize=9, ha="center",
-                color="#111827", weight="bold")
-    communes.boundary.plot(ax=ax, color="white", linewidth=0.35)
-    prov.boundary.plot(ax=ax, color="#111827", linewidth=1.1)
-    ax.set_aspect("equal")
-    ax.set_axis_off()
-    ax.set_title("Tanger-Tétouan-Al Hoceima — 146 communes (OSM admin_level=8)", fontsize=16, weight="bold")
-    fig.text(0.01, 0.01, "Source: OpenStreetMap via Geofabrik, admin_level=8. Boundaries are indicative.",
-             fontsize=8, color="#6B7280")
-    plt.tight_layout()
-    fig.savefig(OUT / "maps" / "tth_communes.png", dpi=200, bbox_inches="tight")
-    plt.close(fig)
-
-    # --- map 2: facilities ---
-    health = gpd.read_parquet(RAW / "facilities" / "health" / "hotosm_mar_health_facilities.parquet")
-    edu = gpd.read_parquet(RAW / "facilities" / "education" / "hotosm_mar_education_facilities.parquet")
-    health = health[health["adm1_name"] == "Tanger-Tétouan-Al Hoceima"]
-    edu = edu[edu["adm1_name"] == "Tanger-Tétouan-Al Hoceima"]
-
-    fig, ax = plt.subplots(figsize=(14, 10))
-    communes.plot(ax=ax, color="#F3F4F6", edgecolor="white", linewidth=0.3)
-    prov.boundary.plot(ax=ax, color="#111827", linewidth=1.0)
-    edu.plot(ax=ax, color="#2563EB", markersize=6, alpha=0.55)
-    health.plot(ax=ax, color="#DC2626", markersize=10, alpha=0.65)
-    from matplotlib.lines import Line2D
-    handles = [
-        Line2D([0], [0], marker="o", linestyle="", markerfacecolor="#2563EB",
-               markeredgecolor="none", markersize=6, label=f"Education ({len(edu)})"),
-        Line2D([0], [0], marker="o", linestyle="", markerfacecolor="#DC2626",
-               markeredgecolor="none", markersize=8, label=f"Health ({len(health)})"),
-    ]
-    ax.legend(handles=handles, loc="lower left", frameon=True, fontsize=10)
-    ax.set_aspect("equal")
-    ax.set_axis_off()
-    ax.set_title("TTH — OSM/HOT health and education points", fontsize=16, weight="bold")
-    fig.text(0.01, 0.01, "Source: HOT/OSM exports (GeoParquet), filtered on adm1_name. Coverage is uneven.",
-             fontsize=8, color="#6B7280")
-    plt.tight_layout()
-    fig.savefig(OUT / "maps" / "tth_facilities.png", dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    print(f"wrote {OUT / 'maps' / 'tth_communes.png'}")
-    print(f"wrote {OUT / 'maps' / 'tth_facilities.png'}")
+    spec = importlib.util.spec_from_file_location("boundaries02", ROOT / "pipelines" / "02_boundaries.py")
+    if spec is None or spec.loader is None:
+        raise RuntimeError("Could not locate pipelines/02_boundaries.py")
+    boundaries02 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(boundaries02)
+    boundaries02.step3_generate_maps(communes)
 
 
 if __name__ == "__main__":

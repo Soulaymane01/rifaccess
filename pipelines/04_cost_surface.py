@@ -53,6 +53,17 @@ from rasterio.warp import Resampling, calculate_default_transform, reproject
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from matplotlib.patches import Patch
+from rifaccess.cartography import (
+    discrete_cmap_and_norm,
+    draw_base_context,
+    ensure_crs,
+    place_labels_no_overlap,
+    render_project_map,
+)
+from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, RAW_DIR, load_parameters
+from rifaccess.geo import metric_crs
+
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, RAW_DIR, load_parameters
 from rifaccess.geo import metric_crs
 
@@ -217,16 +228,22 @@ def sample_douar_terrain(
     rasters_dir: Path,
     slug: str,
 ) -> pd.DataFrame:
-    """Sample elevation, slope, and baseline walking cost at each douar location."""
+    """Sample elevation, slope, and baseline walking cost at each located douar location."""
     douars = gpd.read_parquet(INTERIM_DIR / "douars_geolocated.parquet")
     prov_douars = douars[douars["province_fr"] == province_name].copy()
-    prov_metric = prov_douars.to_crs(metric_crs())
+    loc_mask = prov_douars.geometry.notna()
+    prov_metric = prov_douars.loc[loc_mask].to_crs(metric_crs())
     coords = [(pt.x, pt.y) for pt in prov_metric.geometry]
 
     def sample_tif(tif_path: Path) -> np.ndarray:
+        out = np.full(len(prov_douars), np.nan, dtype=np.float32)
+        if not coords:
+            return out
         with rasterio.open(tif_path) as src:
             vals = np.array([v[0] for v in src.sample(coords)], dtype=np.float32)
-            return np.where(vals == src.nodata, np.nan, vals)
+            vals = np.where(vals == src.nodata, np.nan, vals)
+            out[loc_mask.to_numpy()] = vals
+            return out
 
     prov_douars["elevation_m"] = sample_tif(rasters_dir / f"{slug}_dem_30m.tif")
     prov_douars["slope_rise_run"] = sample_tif(rasters_dir / f"{slug}_slope.tif")
@@ -235,12 +252,16 @@ def sample_douar_terrain(
     prov_douars["cost_winter_mod_spm"] = sample_tif(rasters_dir / f"{slug}_cost_winter_moderate.tif")
     prov_douars["cost_winter_sev_spm"] = sample_tif(rasters_dir / f"{slug}_cost_winter_severe.tif")
 
-    # Walking speed (km/h) at douar point in summer
-    prov_douars["walk_speed_summer_kmh"] = (3.6 / prov_douars["cost_summer_spm"]).round(2)
+    # Walking speed (km/h) at douar point in summer (NaN for unlocated douars)
+    prov_douars["walk_speed_summer_kmh"] = np.where(
+        prov_douars["cost_summer_spm"] > 0,
+        np.round(3.6 / prov_douars["cost_summer_spm"], 2),
+        np.nan,
+    )
 
     out_csv = INTERIM_DIR / f"douars_{slug}_terrain.csv"
     prov_douars.drop(columns=["geometry"]).to_csv(out_csv, index=False, encoding="utf-8-sig")
-    print(f"Sampled terrain for {len(prov_douars)} douars -> {out_csv}")
+    print(f"Sampled terrain for {int(loc_mask.sum())}/{len(prov_douars)} located douars -> {out_csv}")
     return prov_douars.drop(columns=["geometry"])
 
 
@@ -254,13 +275,18 @@ def generate_cost_map(
     """Create a 2-panel verification map: Elevation/Relief and Winter Walking Cost."""
     maps_dir = OUTPUT_DIR / "maps"
     maps_dir.mkdir(parents=True, exist_ok=True)
+    for legacy in (maps_dir / f"pilot_{slug}_cost_surface.png", maps_dir / f"pilot_{slug}_cost_surface.svg"):
+        if legacy.exists():
+            legacy.unlink()
 
-    prov_metric = province_gdf_4326.to_crs(metric_crs())
-    douars_gdf = gpd.GeoDataFrame(
-        douars_terrain_df,
-        geometry=gpd.points_from_xy(douars_terrain_df["lon"], douars_terrain_df["lat"]),
-        crs="EPSG:4326",
-    ).to_crs(metric_crs())
+    loc_df = douars_terrain_df[douars_terrain_df["lat"].notna() & douars_terrain_df["lon"].notna()].copy()
+    douars_m = ensure_crs(
+        gpd.GeoDataFrame(
+            loc_df,
+            geometry=gpd.points_from_xy(loc_df["lon"], loc_df["lat"]),
+            crs="EPSG:4326",
+        )
+    )
 
     with rasterio.open(rasters_dir / f"{slug}_dem_30m.tif") as src_dem:
         dem = src_dem.read(1)
@@ -270,47 +296,45 @@ def generate_cost_map(
     with rasterio.open(rasters_dir / f"{slug}_cost_winter_moderate.tif") as src_cost:
         cost_w = src_cost.read(1)
         cost_w = np.where(cost_w == src_cost.nodata, np.nan, cost_w)
-        # Convert to minutes per km for intuitive legend: s/m * 1000 / 60
         min_per_km = cost_w * 1000.0 / 60.0
 
-    fig, axes = plt.subplots(1, 2, figsize=(16, 8))
+    dem_bins = [0.0, 250.0, 500.0, 900.0, 1200.0, 1600.0, 2300.0]
+    dem_cmap, dem_norm = discrete_cmap_and_norm("cividis", dem_bins)
+    dem_labels = ["0 – 250 m", "250 – 500 m", "500 – 900 m", "900 – 1 200 m (seuil neige)", "1 200 – 1 600 m", "> 1 600 m"]
 
-    # Panel 1: Elevation + Communes
-    im1 = axes[0].imshow(dem, extent=extent, cmap="terrain", origin="upper")
-    prov_metric.boundary.plot(ax=axes[0], color="#111827", linewidth=0.5, alpha=0.7)
-    axes[0].scatter(douars_gdf.geometry.x, douars_gdf.geometry.y, c="#DC2626", s=6, alpha=0.65, label="Douars")
-    axes[0].set_title(f"{province_name} — Elevation (Copernicus DEM 30m)", fontsize=13, weight="bold")
-    axes[0].set_axis_off()
-    cbar1 = fig.colorbar(im1, ax=axes[0], fraction=0.036, pad=0.02)
-    cbar1.set_label("Elevation (m)", fontsize=10)
+    cost_bins = [10.0, 15.0, 22.0, 30.0, 45.0, 60.0, 120.0]
+    cost_cmap, cost_norm = discrete_cmap_and_norm("viridis", cost_bins)
+    cost_labels = ["10 – 15 min/km", "15 – 22 min/km", "22 – 30 min/km", "30 – 45 min/km", "45 – 60 min/km", "> 60 min/km"]
 
-    # Panel 2: Winter Moderate Walking Cost (min/km)
-    vmax = np.nanpercentile(min_per_km, 98)
-    im2 = axes[1].imshow(min_per_km, extent=extent, cmap="magma_r", vmin=12, vmax=vmax, origin="upper")
-    prov_metric.boundary.plot(ax=axes[1], color="white", linewidth=0.5, alpha=0.6)
-    axes[1].set_title(f"{province_name} — Winter Moderate Walking Cost (Tobler)", fontsize=13, weight="bold")
-    axes[1].set_axis_off()
-    cbar2 = fig.colorbar(im2, ax=axes[1], fraction=0.036, pad=0.02)
-    cbar2.set_label("Walking effort (minutes per km)", fontsize=10)
+    def draw_dem_panel(ax, communes_m, provinces_m, roads_m, hillshade):
+        draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=hillshade, draw_commune_fill=False)
+        ax.imshow(dem, extent=extent, cmap=dem_cmap, norm=dem_norm, alpha=0.72, origin="upper", zorder=1.5)
+        draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=(None, None), draw_commune_fill=False)
+        ax.scatter(douars_m.geometry.x, douars_m.geometry.y, c="#D55E00", s=7, alpha=0.80, edgecolors="white", linewidths=0.25, zorder=6)
+        place_labels_no_overlap(ax, communes_m, "commune_name_fr", fontsize=7.0, bold=False, min_dist_m=12500.0)
+        handles = [Patch(facecolor=dem_cmap(i), edgecolor="#4B5563", linewidth=0.4, label=dem_labels[i]) for i in range(len(dem_labels))]
+        ax.legend(handles=handles, title="Altitude (m)", title_fontsize=9.0, fontsize=8.0, loc="lower left", frameon=True, facecolor="white", edgecolor="#D1D5DB", framealpha=0.92)
 
-    fig.suptitle(
-        f"RifAccess Cost Surface — {province_name} Pilot ({len(douars_gdf)} douars)",
-        fontsize=16,
-        weight="bold",
-        y=0.98,
+    def draw_cost_panel(ax, communes_m, provinces_m, roads_m, hillshade):
+        draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=hillshade, draw_commune_fill=False)
+        ax.imshow(min_per_km, extent=extent, cmap=cost_cmap, norm=cost_norm, alpha=0.78, origin="upper", zorder=1.5)
+        draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=(None, None), draw_commune_fill=False)
+        place_labels_no_overlap(ax, communes_m, "commune_name_fr", fontsize=7.0, bold=False, min_dist_m=12500.0)
+        handles = [Patch(facecolor=cost_cmap(i), edgecolor="#4B5563", linewidth=0.4, label=cost_labels[i]) for i in range(len(cost_labels))]
+        ax.legend(handles=handles, title="Effort de marche (min/km)", title_fontsize=9.0, fontsize=8.0, loc="lower left", frameon=True, facecolor="white", edgecolor="#D1D5DB", framealpha=0.92)
+
+    render_project_map(
+        communes_gdf=province_gdf_4326,
+        title=f"Le relief du Rif multiplie par 3 à 4 l'effort de marche hivernal à {province_name}",
+        subtitle=f"Altitude (MNT 30 m) et coût de marche Tobler en hiver modéré ({len(douars_m)}/{len(douars_terrain_df)} douars localisés)",
+        sources_text="Copernicus DEM GLO-30 ; HCP RGPH 2024 ; OpenStreetMap",
+        out_stem=maps_dir / f"pilot_{slug}_cost_surface",
+        panel_draw_fns=[draw_dem_panel, draw_cost_panel],
+        panel_titles=["Altitude et localisation des douars (m)", "Effort de marche — Hiver modéré (min/km)"],
+        dem_metric_path=rasters_dir / f"{slug}_dem_30m.tif",
+        figsize=(16.0, 8.5),
     )
-    fig.text(
-        0.01,
-        0.01,
-        "CRS: EPSG:32630 (UTM 30N, 30 m) | Model: Tobler Hiking Function + Winter Elevation Penalties | Source: Copernicus DEM GLO-30",
-        fontsize=8,
-        color="#4B5563",
-    )
-    plt.tight_layout()
-    out_map = maps_dir / f"pilot_{slug}_cost_surface.png"
-    fig.savefig(out_map, dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    print(f"Wrote visualization -> {out_map}")
+    print(f"Wrote visualization -> {maps_dir / f'pilot_{slug}_cost_surface.png'} & .svg")
 
 
 def main() -> None:
