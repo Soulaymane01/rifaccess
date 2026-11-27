@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help data data-list data-check env test lint clean dashboard
+.PHONY: help data data-list data-check env test lint clean dashboard school-validation capacity-pressure engineering-evidence
 
 help:
 	@echo "RifAccess — make targets"
@@ -10,6 +10,9 @@ help:
 	@echo "  make env         Install Python dependencies"
 	@echo "  make test        Run the tests"
 	@echo "  make lint        Run ruff"
+	@echo "  make school-validation  Check school times against HCP distance"
+	@echo "  make capacity-pressure  Rebuild the capacity-pressure diagnostic"
+	@echo "  make engineering-evidence  Rebuild model/algorithm comparisons"
 
 data:
 	python3 scripts/download_data.py --tier core
@@ -28,6 +31,15 @@ test:
 
 lint:
 	ruff check .
+
+school-validation:
+	.venv/bin/python pipelines/16_school_validation.py
+
+capacity-pressure:
+	.venv/bin/python pipelines/17_capacity_pressure.py
+
+engineering-evidence:
+	.venv/bin/python pipelines/18_engineering_evidence.py
 
 clean:
 	rm -rf __pycache__ .pytest_cache .ruff_cache

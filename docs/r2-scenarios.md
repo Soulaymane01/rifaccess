@@ -2,8 +2,8 @@
 
 **Status:** done — matrix received 2026-11-24; primary demand clarified 2026-11-25.
 **Primary demand:** all 792 douars (`demand_confidence = all`). High-confidence-only is a sensitivity; see `sensitivity.md`.
-**Data:** 523 candidate sites, 792 douars, 495 new sites (28 excluded within 1 km of an existing health centre), one site per commune.
-**Cost assumption:** **4 M MAD per health centre [ASSUMPTION]**. No staffing, capacity, land or flood/protected-area constraints yet.
+**Data:** 523 candidate sites, 792 douars, 480 eligible after constraints (456 new after the 1 km existing-centre exclusion), one site per commune.
+**Cost assumption:** **4 M MAD per health centre [ASSUMPTION]**. No staffing/capacity or legal land-tenure layer; JRC flood and protected areas are applied, forest/river are proxies.
 **Validation:** desk only. The matrix is validated against the Stage 05 network, not against field observations.
 
 ---
@@ -52,19 +52,27 @@ At 90 and 120 minutes, Chefchaouen is close to saturated: the best plans add les
 
 ---
 
+### Constraint policy
+
+Protected areas and the JRC 100-year flood zone are **hard exclusions** for new
+construction. Forest, river proximity and the 500-year flood are **flags**; the
+selected sites pass the hard constraints; 16 carry a near-river warning flag.
+The full flags travel in
+`r2_sites.csv` for audit.
+
 ## 4. 60-minute scenarios
 
 | Plan | Coverage before | After | Gain | People reached | MAD / person | Equity group before | After | Newly covered |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Efficient 4M | 84.84% | 86.29% | +1.45 pp | 5,063 | 790 | 22.43% | 22.43% | 0 |
-| Balanced 4M | 84.84% | 85.20% | +0.36 pp | 1,268 | 3,155 | 22.43% | 26.60% | 534 |
-| Equity-first 4M | 84.84% | 85.17% | +0.32 pp | 1,129 | 3,543 | 22.43% | 30.12% | 985 |
-| **Efficient 8M** | 84.84% | **87.26%** | **+2.41 pp** | **8,440** | **948** | 22.43% | 22.43% | **0** |
-| **Balanced 8M** | 84.84% | **86.61%** | **+1.77 pp** | **6,192** | **1,292** | 22.43% | **30.12%** | **985** |
-| **Equity-first 8M** | 84.84% | **85.53%** | **+0.69 pp** | **2,397** | **3,338** | 22.43% | **34.29%** | **1,519** |
-| Efficient 12M | 84.84% | 87.83% | +2.99 pp | 10,446 | 1,149 | 22.43% | 22.43% | 0 |
-| Balanced 12M | 84.84% | 87.58% | +2.74 pp | 9,569 | 1,254 | 22.43% | 30.12% | 985 |
-| Equity-first 12M | 84.84% | 86.98% | +2.13 pp | 7,460 | 1,609 | 22.43% | 34.29% | 1,519 |
+| Efficient 4M | 84.84% | 86.29% | +1.45 pp | 5,063 | 790 | 24.04% | 24.04% | 0 |
+| Balanced 4M | 84.84% | 85.20% | +0.36 pp | 1,268 | 3,155 | 24.04% | 28.06% | 534 |
+| Equity-first 4M | 84.84% | 85.17% | +0.32 pp | 1,129 | 3,543 | 24.04% | 31.45% | 985 |
+| **Efficient 8M** | 84.84% | **87.26%** | **+2.41 pp** | **8,440** | **948** | 24.04% | 24.04% | **0** |
+| **Balanced 8M** | 84.84% | **86.61%** | **+1.77 pp** | **6,192** | **1,292** | 24.04% | **31.45%** | **985** |
+| **Equity-first 8M** | 84.84% | **85.53%** | **+0.69 pp** | **2,397** | **3,338** | 24.04% | **35.46%** | **1,519** |
+| Efficient 12M | 84.84% | 87.62% | +2.78 pp | 9,708 | 1,236 | 24.04% | 28.06% | 534 |
+| Balanced 12M | 84.84% | 87.58% | +2.74 pp | 9,569 | 1,254 | 24.04% | 31.45% | 985 |
+| Equity-first 12M | 84.84% | 85.58% | +0.73 pp | 2,562 | 4,684 | 24.04% | 36.71% | 1,684 |
 
 ---
 
@@ -81,9 +89,9 @@ balanced sites move. All-demand remains primary; see `sensitivity.md`.
 
 | Plan | Sites | What it buys | Who it leaves behind |
 |---|---|---|---|
-| **Efficient** | Mansoura, Ouaouzgane | +8,440 people, 948 MAD/person | Equity-group coverage stays at **22.43%** |
-| **Balanced** | Mansoura, Tizgane | +6,192 people; equity-group coverage **30.12%** (+985 people) | 1,292 MAD/person |
-| **Equity-first** | Tizgane, Bni Smih | equity-group coverage **34.29%** (+1,519 people) | Only 2,397 people reached; 3,338 MAD/person |
+| **Efficient** | Mansoura, Ouaouzgane | +8,440 people, 948 MAD/person | Equity-group coverage stays at **24.04%** |
+| **Balanced** | Mansoura, Tizgane | +6,192 people; equity-group coverage **31.45%** (+985 people) | 1,292 MAD/person |
+| **Equity-first** | Tizgane, Bni Smih | equity-group coverage **35.46%** (+1,519 people) | Only 2,397 people reached; 3,338 MAD/person |
 
 This is the demo story: **the cheapest coverage is not the fairest coverage.** The balanced plan gives up 0.64 pp of total coverage to cover 985 more equity-group people. The equity-first plan gives up 1.72 pp to cover 1,519.
 
@@ -93,11 +101,11 @@ This is the demo story: **the cheapest coverage is not the fairest coverage.** T
 
 | Plan | People reached | Still beyond 60 min |
 |---|---:|---:|
-| Efficient 12M | 10,446 | **42,534** |
+| Efficient 12M | 9,708 | **43,272** |
 | Balanced 12M | 9,569 | 43,411 |
-| Equity-first 12M | 7,460 | 45,520 |
+| Equity-first 12M | 2,562 | 50,418 |
 
-The 60-minute gap is **52,980 people**. Three health centres at 4M MAD each reach at most ~10,400 of them. R2 is a **prioritisation tool**, not a universal coverage machine; closing the whole gap needs a mix of facilities, upgrading existing ones, mobile services or transport.
+The 60-minute gap is **52,980 people**. Three health centres at 4M MAD each reach at most ~9,700 of them. R2 is a **prioritisation tool**, not a universal coverage machine; closing the whole gap needs a mix of facilities, upgrading existing ones, mobile services or transport.
 
 ---
 
@@ -123,7 +131,7 @@ The selected sites pass the **feasibility filters** (slope ≤15%, road ≤2 km,
 3. **Budget:** 8M MAD is a useful demo budget; 12M shows the ceiling.
 4. **M2:** report it as a descriptive presence prior, not an optimality score. The candidate feasibility filters and the coverage optimizer do the decision work.
 5. **Sensitivity:** the trade-off direction is robust; the coordinates are not. See `sensitivity.md`.
-6. **Equity definition:** the adopted group is **vulnerability ∩ EARI** (37 douars / 12,807 people), not the vulnerability quintile alone. Coverage percentages in the tables refer to that group.
+6. **Equity definition:** the adopted group is **vulnerability ∩ EARI** (38 douars / 13,295 people), not the vulnerability quintile alone. Coverage percentages in the tables refer to that group.
 7. **Next:** capacity constraints (needs data), road upgrades, dashboard integration, and the final report/pitch.
 
 ---
@@ -132,7 +140,7 @@ The selected sites pass the **feasibility filters** (slope ≤15%, road ≤2 km,
 
 - Cost per health centre is an **assumption**; no staffing, equipment or recurrent costs.
 - No capacity constraint (a health centre is treated as covering all demand within 60 min).
-- No land tenure, flood or protected-area constraints.
+- Protected areas and JRC 100/500-year flood are included; legal forest domain and land tenure are not.
 - One site per commune; 1 km candidate grid.
 - Matrix validated against Stage 05, not against field observations.
 - Desk validation only; no field verification.

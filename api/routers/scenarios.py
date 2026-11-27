@@ -22,6 +22,7 @@ from api.schemas.scenario import (
     SolveRequest,
 )
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters
+from rifaccess.constraints import FLAG_COLUMNS, apply_constraint_policy
 from rifaccess.optimize import solve_mclp
 
 router = APIRouter(prefix="/scenarios", tags=["Scenarios (R2 Optimization)"])
@@ -179,6 +180,12 @@ def get_scenario(
             s.commune_name_fr,
             s.suitability,
             s.cost_mad,
+            s.constraint_status,
+            s.in_protected_area_osm,
+            s.in_forest_osm,
+            s.flood_zone_100yr_jrc,
+            s.flood_zone_500yr_jrc,
+            s.dist_river_m,
             s.province,
             s.lon,
             s.lat,
@@ -203,6 +210,12 @@ def get_scenario(
                     commune_name_fr=s.commune_name_fr,
                     suitability=s.suitability,
                     cost_mad=s.cost_mad,
+                    constraint_status=getattr(s, "constraint_status", None),
+                    in_protected_area_osm=getattr(s, "in_protected_area_osm", None),
+                    in_forest_osm=getattr(s, "in_forest_osm", None),
+                    flood_zone_100yr_jrc=getattr(s, "flood_zone_100yr_jrc", None),
+                    flood_zone_500yr_jrc=getattr(s, "flood_zone_500yr_jrc", None),
+                    dist_river_m=getattr(s, "dist_river_m", None),
                     province=s.province,
                 ),
             )
@@ -239,22 +252,50 @@ def get_scenario(
 
 
 def _load_candidate_sites() -> pd.DataFrame:
-    """Load feasible candidate sites without filtering by descriptive M2 score (D-019)."""
+    """Load feasible candidate sites with the Stage 05c constraints applied."""
     scored_pq = INTERIM_DIR / "candidate_sites_chefchaouen_scored.parquet"
     if scored_pq.exists():
         sites = pd.read_parquet(scored_pq)
-        if "near_existing_health" in sites.columns:
-            sites = sites[sites["near_existing_health"] == 0].copy()
-        return sites.reset_index(drop=True)
+    else:
+        sites_csv = OUTPUT_DIR / "tables" / "m2_suitability_sites.csv"
+        if not sites_csv.exists():
+            raise HTTPException(
+                status_code=503,
+                detail="Candidate sites table not found (expected m2_suitability_sites.csv).",
+            )
+        sites = pd.read_csv(sites_csv, dtype={"commune_code": str})
 
-    sites_csv = OUTPUT_DIR / "tables" / "m2_suitability_sites.csv"
-    if sites_csv.exists():
-        return pd.read_csv(sites_csv, dtype={"commune_code": str}).reset_index(drop=True)
+    if "near_existing_health" in sites.columns:
+        sites = sites[sites["near_existing_health"] == 0].copy()
 
-    raise HTTPException(
-        status_code=503,
-        detail="Candidate sites table not found (expected m2_suitability_sites.csv).",
-    )
+    if "eligible_for_r2" not in sites.columns:
+        constraints_path = INTERIM_DIR / "candidate_sites_constraints_chefchaouen.csv"
+        if constraints_path.exists():
+            cons = pd.read_csv(constraints_path, dtype={"site_id": str})
+            cons["site_id"] = cons["site_id"].astype(str)
+            sites["site_id"] = sites["site_id"].astype(str)
+            # Drop any pre-existing flags so the merge cannot create _x/_y
+            # columns, then apply the same policy as the pipeline.
+            sites = sites.drop(columns=[c for c in FLAG_COLUMNS if c in sites.columns])
+            sites = sites.merge(
+                cons[["site_id", *FLAG_COLUMNS]], on="site_id", how="left"
+            )
+            try:
+                sites = apply_constraint_policy(sites, load_parameters().get("constraints", {}))
+            except (KeyError, ValueError) as exc:
+                raise HTTPException(
+                    status_code=503,
+                    detail=f"Stage 05c constraints are incomplete: {exc}",
+                ) from exc
+        else:
+            # No per-site constraints CSV available. Keep the solver usable,
+            # but do not claim that the sites were constraint-screened.
+            sites["constraint_status"] = "constraints_not_available"
+            sites["eligible_for_r2"] = 1
+
+    if "eligible_for_r2" in sites.columns:
+        sites = sites[sites["eligible_for_r2"] == 1].copy()
+    return sites.reset_index(drop=True)
 
 
 def run_mclp_solve(
@@ -314,7 +355,14 @@ def run_mclp_solve(
     existing = demand["time_health_winter_min"].to_numpy(dtype=float)
 
     equity_flags = demand["equity_intersection"].fillna(0).astype(int).to_numpy(dtype=bool)
-    equity_mask = equity_flags if equity_flags.any() else (vuln >= np.quantile(vuln, 0.8))
+    if equity_flags.any():
+        equity_mask = equity_flags
+        equity_group = "vulnerability_intersection_eari"
+    else:
+        # Fallback for a database without the EARI equity flags. Be explicit
+        # in the label rather than claiming the primary definition was used.
+        equity_mask = vuln >= np.quantile(vuln, 0.8)
+        equity_group = "vulnerability_quintile_fallback"
     uncovered = existing > req.threshold_min
     weights_thr = weights * uncovered
     equity_idx_thr = np.where(equity_mask & uncovered)[0].tolist()
@@ -406,6 +454,12 @@ def run_mclp_solve(
                 commune_name_fr=str(s.commune_name_fr) if pd.notna(s.commune_name_fr) else None,
                 suitability=float(s.suitability) if pd.notna(s.suitability) else None,
                 cost_mad=cost_per_site,
+                constraint_status=getattr(s, "constraint_status", None),
+                in_protected_area_osm=getattr(s, "in_protected_area_osm", None),
+                in_forest_osm=getattr(s, "in_forest_osm", None),
+                flood_zone_100yr_jrc=getattr(s, "flood_zone_100yr_jrc", None),
+                flood_zone_500yr_jrc=getattr(s, "flood_zone_500yr_jrc", None),
+                dist_river_m=getattr(s, "dist_river_m", None),
                 province="Chefchaouen",
             ),
         )
@@ -416,7 +470,7 @@ def run_mclp_solve(
         plan_id=plan_id,
         objective=req.objective,
         demand_confidence="high" if req.high_confidence_only else "all",
-        equity_group="vulnerability_intersection_eari",
+        equity_group=equity_group,
         display_name=f"{display_map[req.objective]} (Custom)",
         budget_mad=req.budget_mad,
         threshold_min=req.threshold_min,

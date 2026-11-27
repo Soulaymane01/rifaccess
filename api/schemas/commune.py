@@ -22,7 +22,25 @@ class CommuneProperties(BaseModel):
     pct_covered_60_summer: Optional[float] = None
     population_beyond_60_winter: Optional[int] = Field(None, description="Total population beyond 60 min health access in winter")
     mean_time_health_winter_min: Optional[float] = None
+    mean_vulnerability_pct: Optional[float] = None
     mean_isolation_score_winter: Optional[float] = None
+    mean_eari: Optional[float] = Field(None, description="Population-weighted health EARI")
+    equity_intersection_douars: Optional[int] = Field(
+        None, description="Douars in the health equity group (vulnerability ∩ EARI)"
+    )
+    equity_intersection_population: Optional[int] = None
+    primary_age_population: Optional[float] = Field(
+        None, description="HCP 7–12 population in the commune"
+    )
+    mean_primary_enrollment_pct: Optional[float] = Field(
+        None, description="Population-weighted 6–11 enrollment rate (%)"
+    )
+    mean_school_eari: Optional[float] = Field(None, description="Population-weighted school EARI")
+    school_equity_intersection_douars: Optional[int] = Field(
+        None, description="Douars in the school equity group (primary-age need ∩ school EARI)"
+    )
+    school_equity_intersection_population: Optional[int] = None
+    school_equity_intersection_children: Optional[float] = None
     r1_priority_rank: Optional[int] = Field(None, description="1 = highest priority commune under R1 diagnosis")
 
 

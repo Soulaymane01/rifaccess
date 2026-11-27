@@ -36,7 +36,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
-from rifaccess.index import add_eari  # noqa: E402
+from rifaccess.index import add_eari, attach_official_school_access  # noqa: E402
 from rifaccess.optimize import solve_mclp  # noqa: E402
 
 DEFAULT_MATRIX = INTERIM_DIR / "chefchaouen_site_douar_times.parquet"
@@ -138,7 +138,7 @@ def run_scenario(
     probe = solve_mclp(
         weights_thr.tolist(), coverage_sets, [cost_per_site] * len(sites),
         budget, equity_indices=equity_idx_thr, equity_first=True,
-        site_groups=groups, max_per_group=1, time_limit_s=time_limit,
+        site_groups=groups, max_per_group=1, time_limit_s=time_limit, deterministic=True,
     )
     eq_frac = (0.5 * probe.equity_weight / eq_total) if eq_total > 0 else 0.0
 
@@ -152,7 +152,7 @@ def run_scenario(
             weights_thr.tolist(), coverage_sets, [cost_per_site] * len(sites),
             budget, equity_indices=equity_idx_thr,
             site_groups=groups, max_per_group=1,
-            time_limit_s=time_limit, **kwargs,
+            time_limit_s=time_limit, deterministic=True, **kwargs,
         )
         out = evaluate_plan(
             res, sites, mat, demand, time_col=time_col, threshold=threshold,
@@ -182,10 +182,21 @@ def main() -> None:
 
     sites = pd.read_parquet(INTERIM_DIR / "candidate_sites_chefchaouen_scored.parquet")
     sites = sites[sites["near_existing_health"] == 0].copy().reset_index(drop=True)
+    if "eligible_for_r2" in sites.columns:
+        before_sites = len(sites)
+        sites = sites[sites["eligible_for_r2"] == 1].reset_index(drop=True)
+        print(f"constraint filter: {len(sites)} of {before_sites} new sites eligible for R2")
 
     demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     demand["commune_code"] = demand["commune_code"].astype(str)
+    official_access = INTERIM_DIR / "douars_access_chefchaouen_official_schools.parquet"
+    if official_access.exists():
+        access = pd.read_parquet(official_access)
+        access["douar_code"] = normalize_douar_code(access["douar_code"])
+        demand = attach_official_school_access(demand, access)
+    else:
+        print("WARNING: official school access missing; EARI/ABI use old Stage 05 school times")
     demand = add_eari(demand, params)
     demand = demand.sort_values("douar_code").reset_index(drop=True)
 

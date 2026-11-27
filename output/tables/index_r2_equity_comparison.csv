@@ -2,9 +2,9 @@
 vulnerability Q5 (current),efficient,2.41,8440,65133,83.2,0,2,Mansoura;Ouaouzgane
 vulnerability Q5 (current),balanced,1.77,6192,65133,83.2,985,2,Mansoura;Tizgane
 vulnerability Q5 (current),equity_first,0.69,2397,65133,83.2,1519,2,Bni Smih;Tizgane
-EARI top 20%,efficient,2.41,8440,56479,13.2,6544,2,Mansoura;Ouaouzgane
-EARI top 20%,balanced,2.41,8440,56479,13.2,6544,2,Mansoura;Ouaouzgane
-EARI top 20%,equity_first,2.41,8440,56479,13.2,6544,2,Mansoura;Ouaouzgane
-vulnerability ∩ EARI,efficient,2.41,8440,12807,22.4,0,2,Mansoura;Ouaouzgane
-vulnerability ∩ EARI,balanced,1.77,6192,12807,22.4,985,2,Mansoura;Tizgane
-vulnerability ∩ EARI,equity_first,0.69,2397,12807,22.4,1519,2,Bni Smih;Tizgane
+EARI top 20%,efficient,2.41,8440,58192,16.8,6198,2,Mansoura;Ouaouzgane
+EARI top 20%,balanced,2.41,8440,58192,16.8,6198,2,Mansoura;Ouaouzgane
+EARI top 20%,equity_first,2.41,8440,58192,16.8,6198,2,Mansoura;Ouaouzgane
+vulnerability ∩ EARI,efficient,2.41,8440,13295,24.0,0,2,Mansoura;Ouaouzgane
+vulnerability ∩ EARI,balanced,1.77,6192,13295,24.0,985,2,Mansoura;Tizgane
+vulnerability ∩ EARI,equity_first,0.69,2397,13295,24.0,1519,2,Bni Smih;Tizgane

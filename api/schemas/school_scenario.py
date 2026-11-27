@@ -23,6 +23,12 @@ class SchoolSiteProperties(BaseModel):
         None, description="Distance to the nearest existing primary school (km)"
     )
     cost_mad: float = Field(..., description="Estimated capital cost in MAD")
+    constraint_status: Optional[str] = None
+    in_protected_area_osm: Optional[int] = None
+    in_forest_osm: Optional[int] = None
+    flood_zone_100yr_jrc: Optional[int] = None
+    flood_zone_500yr_jrc: Optional[int] = None
+    dist_river_m: Optional[float] = None
     province: Optional[str] = None
 
 
@@ -43,6 +49,9 @@ class SchoolPlanSummary(BaseModel):
     demand_confidence: Optional[str] = Field(
         None, description="Demand universe used for primary siting: 'all' or 'high'"
     )
+    equity_group: Optional[str] = Field(
+        None, description="School equity group, e.g. 'primary_age_intersection_school_eari'"
+    )
     display_name: Optional[str] = None
     budget_mad: float
     threshold_min: int
@@ -51,7 +60,7 @@ class SchoolPlanSummary(BaseModel):
     coverage_before_pct: float
     coverage_after_pct: float
     coverage_gain_pp: float
-    children_reached: float = Field(..., description="Under-15 children newly within the threshold")
+    children_reached: float = Field(..., description="HCP 7–12 children newly within the threshold")
     people_reached: float = Field(..., description="Total people newly within the threshold")
     cost_per_child_mad: Optional[float] = None
     uncovered_children_before: Optional[int] = None

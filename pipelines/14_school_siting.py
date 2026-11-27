@@ -8,13 +8,16 @@ is needed.
 
 What differs from health siting:
 
-- demand is the under-15 population (proxy for school-age; HCP only publishes
-  under-15 and 60+ shares);
-- schools are 99 primary schools in the bundle inventory;
-- candidate sites within 1 km of an existing primary school are excluded;
+- demand is the HCP **7–12 population** by commune, allocated to douars by
+  under-15 share (the census 7–12 cohort corresponds to ages 6–11);
+- schools are the **151 official MENPS primary schools**, with the official
+  school-access table for all 792 douars;
+- candidate sites within 1 km of an official primary school are excluded;
+- protected areas and the JRC 100-year flood are excluded; forest, river
+  proximity and the 500-year flood are flags;
 - policy threshold is **30 min** (analysis: 15/30/45);
 - budget is 2/4/6 M MAD at **2 M MAD per primary school [ASSUMPTION]**;
-- equity is the same top-vulnerability quintile;
+- equity is **primary-age need ∩ school EARI**;
 - balanced is the midpoint of the equity coverage achieved by the efficient and
   equity-first portfolios (a fixed 50% floor is non-binding for schools).
 
@@ -55,6 +58,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, MODELS_DIR, OUTPUT_DIR, RAW_DIR, load_parameters  # noqa: E402
+from rifaccess.demographics import allocate_primary_age, load_primary_age_by_commune  # noqa: E402
+from rifaccess.index import add_school_eari, attach_official_school_access  # noqa: E402
 from rifaccess.optimize import solve_mclp  # noqa: E402
 
 METRIC = "EPSG:32630"
@@ -75,6 +80,8 @@ FEATURES = [
     "dist_commune_centroid_km",
 ]
 MATRIX = INTERIM_DIR / "chefchaouen_site_douar_times.parquet"
+OFFICIAL_SCHOOLS = INTERIM_DIR / "primary_schools_official_chefchaouen.csv"
+OFFICIAL_SCHOOL_ACCESS = INTERIM_DIR / "douars_access_chefchaouen_official_schools.parquet"
 FACILITIES = INTERIM_DIR / "facilities_tth.parquet"
 
 
@@ -129,6 +136,18 @@ def main() -> None:
     demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     demand["commune_code"] = demand["commune_code"].astype(str)
+    if OFFICIAL_SCHOOL_ACCESS.exists():
+        access = pd.read_parquet(OFFICIAL_SCHOOL_ACCESS)
+        access["douar_code"] = normalize_douar_code(access["douar_code"])
+        demand = attach_official_school_access(demand, access)
+        print(f"official school access: {len(access)} douars")
+    else:
+        print("WARNING: official school access table missing; using the old Stage 05 school times")
+
+    primary = load_primary_age_by_commune(set(demand["commune_code"]))
+    demand = allocate_primary_age(demand, primary)
+    print(f"primary-age demand: {demand['primary_age_population'].sum():,.0f} children (HCP 7-12, {len(primary)} communes)")
+    demand = add_school_eari(demand, params, need_share=demand["primary_age_share"])
     n_all = len(demand)
     if args.confidence == "high":
         demand = demand[demand["confidence"].astype(str).str.lower() == "high"].copy()
@@ -139,12 +158,20 @@ def main() -> None:
     prov = communes[communes["province"].astype(str) == "Chefchaouen"].copy()
     prov_m = prov.to_crs(METRIC)
 
-    fac = gpd.read_parquet(FACILITIES)
-    ch = fac[fac["province"].astype(str).str.contains("Chefchaouen", case=False, na=False)]
-    schools = ch[ch["type"] == "primary_school"].to_crs(METRIC).copy()
+    if OFFICIAL_SCHOOLS.exists():
+        off = pd.read_csv(OFFICIAL_SCHOOLS, dtype={"commune_code": str})
+        off["commune_code"] = off["commune_code"].astype(str)
+        schools = gpd.GeoDataFrame(
+            off, geometry=gpd.points_from_xy(off["lon"], off["lat"]), crs="EPSG:4326"
+        ).to_crs(METRIC)
+        print(f"official primary schools: {len(schools)}")
+    else:
+        fac = gpd.read_parquet(FACILITIES)
+        ch = fac[fac["province"].astype(str).str.contains("Chefchaouen", case=False, na=False)]
+        schools = ch[ch["type"] == "primary_school"].to_crs(METRIC).copy()
+        print(f"WARNING: official school file missing; using {len(schools)} HOT/OSM schools")
     if schools.empty:
         raise RuntimeError("No primary schools found for Chefchaouen")
-    print(f"primary schools: {len(schools)}")
 
     # Site -> nearest existing primary school
     stree = cKDTree(np.column_stack([schools.geometry.x, schools.geometry.y]))
@@ -232,6 +259,7 @@ def main() -> None:
     train[FEATURES] = train[FEATURES].apply(pd.to_numeric, errors="coerce")
     train = train.dropna(subset=["commune_code"]).reset_index(drop=True)
     print(f"school M2 rows: {len(train)} ({int(train.label.sum())} positives, {int((train.label == 0).sum())} pseudo-absences)")
+    train.to_parquet(INTERIM_DIR / "m2_school_training.parquet", index=False)
 
     X = train[FEATURES]
     y = train["label"].to_numpy()
@@ -269,21 +297,23 @@ def main() -> None:
     imp["rank"] = np.arange(1, len(imp) + 1)
 
     # ------------------------------------------------------------------
-    # Demand: under-15 population (proxy for school-age).
+    # Demand: HCP 7-12 population, allocated to douars by under-15 share.
     # ------------------------------------------------------------------
-    share = demand["share_under_15"] / 100.0
-    commune_median = demand.groupby("commune_code")["share_under_15"].transform("median") / 100.0
-    province_median = demand["share_under_15"].median() / 100.0
-    share = share.fillna(commune_median).fillna(province_median)
-    children = (demand["population"].fillna(0) * share).to_numpy(dtype=float)
+    children = demand["primary_age_population"].fillna(0).to_numpy(dtype=float)
     pop = demand["population"].fillna(0).to_numpy(dtype=float)
     vuln = demand["vulnerability_pct"].fillna(demand["vulnerability_pct"].median()).to_numpy(dtype=float)
-    equity_mask = vuln >= np.quantile(vuln, 0.8)
+    equity_mask = demand["school_equity_intersection"].to_numpy(dtype=bool)
+    print(f"school equity group (primary-age need ∩ school EARI): {int(equity_mask.sum())} douars, "
+          f"{int(children[equity_mask].sum()):,} children")
     existing = demand["time_primary_school_winter_moderate_min"].to_numpy(dtype=float)
     weights = children * (1.0 + 0.5 * vuln)
 
     # Candidate sites: feasible sites not within 1 km of an existing school.
     cand = sites[sites["near_existing_school"] == 0].copy().reset_index(drop=True)
+    if "eligible_for_r2" in cand.columns:
+        before_cand = len(cand)
+        cand = cand[cand["eligible_for_r2"] == 1].reset_index(drop=True)
+        print(f"constraint filter: {len(cand)} of {before_cand} new school sites eligible")
     print(f"new school candidate sites: {len(cand)} (M2 score descriptive, not a gate)")
 
     mat = pd.read_parquet(MATRIX)
@@ -315,12 +345,12 @@ def main() -> None:
                 "efficient": solve_mclp(
                     weights_thr.tolist(), coverage_sets, [cost_per_school] * len(cand),
                     budget, equity_indices=equity_idx_thr,
-                    site_groups=groups_sites, max_per_group=1, time_limit_s=10.0,
+                    site_groups=groups_sites, max_per_group=1, time_limit_s=10.0, deterministic=True,
                 ),
                 "equity_first": solve_mclp(
                     weights_thr.tolist(), coverage_sets, [cost_per_school] * len(cand),
                     budget, equity_indices=equity_idx_thr, equity_first=True,
-                    site_groups=groups_sites, max_per_group=1, time_limit_s=10.0,
+                    site_groups=groups_sites, max_per_group=1, time_limit_s=10.0, deterministic=True,
                 ),
             }
             eq_floor = (
@@ -330,7 +360,7 @@ def main() -> None:
             results["balanced"] = solve_mclp(
                 weights_thr.tolist(), coverage_sets, [cost_per_school] * len(cand),
                 budget, equity_indices=equity_idx_thr, equity_min_fraction=eq_floor,
-                site_groups=groups_sites, max_per_group=1, time_limit_s=10.0,
+                site_groups=groups_sites, max_per_group=1, time_limit_s=10.0, deterministic=True,
             )
             for plan_name in ("efficient", "balanced", "equity_first"):
                 res = results[plan_name]
@@ -350,6 +380,7 @@ def main() -> None:
                     "plan_id": plan_id,
                     "objective": plan_name,
                     "demand_confidence": args.confidence,
+                    "equity_group": "primary_age_intersection_school_eari",
                     "budget_mad": budget,
                     "threshold_min": threshold,
                     "sites_selected": len(res.selected),
@@ -381,6 +412,13 @@ def main() -> None:
                         "school_suitability": s["school_suitability"],
                         "dist_nearest_primary_school_km": s["dist_nearest_primary_school_km"],
                         "cost_mad": cost_per_school,
+                        **{
+                            c: s[c] for c in (
+                                "constraint_status", "in_protected_area_osm",
+                                "in_forest_osm", "flood_zone_100yr_jrc",
+                                "flood_zone_500yr_jrc", "dist_river_m",
+                            ) if c in selected.columns
+                        },
                     })
                 if len(res.selected) > 0:
                     preferred = plan_name == "balanced" and budget == 4_000_000 and threshold == 30
@@ -391,8 +429,9 @@ def main() -> None:
     site_df = pd.DataFrame(site_rows)
     plans.to_csv(OUTPUT_DIR / "tables" / "school_plans.csv", index=False, encoding="utf-8-sig")
     site_df.to_csv(OUTPUT_DIR / "tables" / "school_sites.csv", index=False, encoding="utf-8-sig")
+    extra = [c for c in ("eligible_for_r2", "constraint_status") if c in sites.columns]
     sites[["site_id", "commune_code", "commune_name_fr", "lon", "lat",
-           "dist_nearest_primary_school_km", "near_existing_school", "school_suitability"] + FEATURES].to_csv(
+           "dist_nearest_primary_school_km", "near_existing_school", "school_suitability"] + extra + FEATURES].to_csv(
         OUTPUT_DIR / "tables" / "school_sites_scored.csv", index=False, encoding="utf-8-sig"
     )
     sites.to_parquet(INTERIM_DIR / "school_sites_chefchaouen_scored.parquet", index=False)
@@ -410,7 +449,7 @@ def main() -> None:
         "spatial_cv": {"auc": auc, "average_precision": ap},
         "features": FEATURES,
         "importance_method": method,
-        "demand": "under-15 population (proxy for school-age)",
+        "demand": "HCP 7-12 population, allocated to douars by under-15 share",
         "note": "Presence model on existing primary schools; pseudo-absences are feasible sites >2 km away. Descriptive prior, not a gate.",
     }
     (model_dir / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
@@ -436,7 +475,7 @@ def main() -> None:
         ax.set_title(f"School siting — {plan_id} (winter ≤ {threshold} min)", fontsize=14, weight="bold")
         ax.set_axis_off()
         ax.legend(handles=handles, loc="lower left")
-        fig.text(0.01, 0.01, "Demand: under-15 population. 2 M MAD per school [ASSUMPTION]. Desk validation only.",
+        fig.text(0.01, 0.01, "Official MENPS schools. Demand: HCP 7-12 population. 2 M MAD per school [ASSUMPTION]. Protected area and 100-yr flood excluded.",
                  fontsize=8, color="#6B7280")
         plt.tight_layout()
         fig.savefig(OUTPUT_DIR / "maps" / "school_siting.png", dpi=180, bbox_inches="tight")
@@ -447,21 +486,25 @@ def main() -> None:
 **Purpose.** Extend the R2 method from health centres to primary schools.
 The Stage 05b site×douar matrix is **tier-agnostic**, so it is reused directly.
 
-**Demand.** Under-15 population as a proxy for school-age (HCP publishes only
-under-15 and 60+ shares). Missing shares are imputed from the commune median,
-then the province median. Total: **{children.sum():,.0f} children**.
+**Demand.** HCP **7–12 population** by commune, allocated to douars by their
+under-15 share (the census 7–12 cohort corresponds to ages 6–11). Commune
+totals are exact HCP figures. Total: **{children.sum():,.0f} children**.
 
-**Inventory.** {len(schools)} primary schools in the Chefchaouen bundle.
+**Inventory.** {len(schools)} official MENPS primary schools.
 
-**Candidate sites.** {len(cand)} feasible sites at least 1 km from an existing
-primary school (of {len(sites)} total). The M2 score is descriptive, not a gate.
+**Candidate sites.** {len(cand)} eligible sites at least 1 km from an official
+primary school (of {len(sites)} total, after protected-area/flood constraints).
+The M2 score is descriptive, not a gate.
 
 **Model.** Presence model: {int(train.label.sum())} existing schools vs
 {int((train.label == 0).sum())} pseudo-absences >2 km away. Spatial CV by
 commune (5 folds): **AUC {auc:.3f} / AP {ap:.3f}**.
 
 **Baseline.** At **30 min** winter, **{weighted_pct(existing <= 30, children):.1f}%**
-of children are covered; **{children[existing > 30].sum():,.0f}** are beyond.
+of children are covered; **{int(children[existing > 30].sum()):,}** are beyond.
+
+**School EARI.** Primary access deficit + 0.20 × seasonal penalty, amplified
+by primary-age need. Equity group: high primary-age need ∩ high school EARI.
 
 **Scenarios.** 2/4/6 M MAD × 15/30/45 min × efficient/balanced/equity-first;
 **2 M MAD per school [ASSUMPTION]**; one school per commune; demand confidence
@@ -470,9 +513,14 @@ sensitivity. **Balanced** is
 the midpoint of the equity coverage achieved by the efficient and equity-first
 portfolios (a fixed 50% floor is non-binding for schools).
 
-**Limits.** No classroom capacity, staffing, land, flood or protected-area
-constraints. Under-15 is not the same as primary-age (6–11). Desk validation
-only; no field visits. Selected sites are options under a scenario.
+**External check.** Routed time vs HCP self-reported distance is weak
+(Spearman **0.081**); school access is not externally validated.
+
+**Limits.** No classroom capacity, teachers or students in the MENPS file;
+protected area and 100-year JRC flood are excluded, while forest/river/500-year
+flood are flags. Demand uses the HCP 7–12 cohort; allocation to douars is by under-15 share. Official school
+coordinates: 132 high / 8 medium / 11 low confidence. Desk validation only; no
+field visits. Selected sites are options under a scenario.
 
 **Files.**
 `output/tables/school_plans.csv`, `school_sites.csv`,

@@ -131,7 +131,7 @@ PR #1 was merged as the **Chefchaouen pilot baseline** after an end-to-end repro
 
 ### F. Stage 05c — Site Constraints, Official 151 Schools & Health Capacity
 * **Script:** `pipelines/05c_constraints_and_official_schools.py`
-* **Full Details:** See [geo-constraints-schools-capacity.md](geo-constraints-schools-capacity.md) for methods, safeguards, validation gate (`0.0026–0.0027 min` median diff), and known baseline duplicates.
+* **Full Details:** See [geo-constraints-schools-capacity.md](geo-constraints-schools-capacity.md) for methods, safeguards, validation gate (`0.0026–0.0027 min` median diff), and known baseline duplicates; see [ml-audit-zero-fallback-handoff.md](ml-audit-zero-fallback-handoff.md) for the ML/Platform zero-fallback handoff.
 * **Outputs in `data/interim/`:**
   * `candidate_sites_constraints_chefchaouen.csv` + `candidate_sites_constraints_README.md` (`523` rows, protected area / forest / river proxies + JRC CEMS-GLOFAS 100yr [`17` sites] and 500yr [`18` sites] flood flags)
   * `chefchaouen_constraints.gpkg` (`protected_areas`, `forest`, `rivers` in `EPSG:4326`)

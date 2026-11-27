@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stage 05c — Candidate Site Constraints, Official 151 Primary Schools, & Health Capacity.
 
-Generates four ML/R2-ready deliverables for the Chefchaouen pilot:
+Generates six ML/R2-ready deliverables for the Chefchaouen pilot:
 1. data/interim/candidate_sites_constraints_chefchaouen.csv (+ README.md)
 2. data/interim/primary_schools_official_chefchaouen.csv
 3. data/interim/douars_access_chefchaouen_official_schools.parquet

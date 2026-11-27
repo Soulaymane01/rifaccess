@@ -10,7 +10,7 @@ All analysis is desk-based. Thresholds and costs are policy/engineering assumpti
 
 ## 1. What was varied
 
-R2 base case: **8 M MAD**, **60 min** winter health-centre time, **4 M MAD per site [ASSUMPTION]**, vulnerability weight **0.5**, population-weighted demand on **all 792 douars**, one site per commune, 495 feasible new sites.
+R2 base case: **8 M MAD**, **60 min** winter health-centre time, **4 M MAD per site [ASSUMPTION]**, vulnerability weight **0.5**, population-weighted demand on **all 792 douars**, one site per commune, **480 eligible sites** after protected-area/100-year-flood exclusions.
 
 One factor at a time, 14 scenarios × 3 objectives = 42 optimizer runs:
 
@@ -42,7 +42,7 @@ Outputs: `output/tables/r2_sensitivity.csv`, `r2_sensitivity_summary.csv`.
 
 This ordering holds at 45, 60 and 75 min, at both budget levels, at both cost levels, under equal douar weighting, and in summer. The magnitude changes; the sign does not. Balanced can coincide with efficient when the 50% equity floor is non-binding. The exception is the EARI-top-20% equity group, where all three plans coincide because the group is defined by access.
 
-At the base case (equity group = **vulnerability ∩ EARI**, 37 douars / 12,807 people):
+At the base case (equity group = **vulnerability ∩ EARI**, 38 douars / 13,295 people):
 
 | Plan | Gain | People reached | Equity group newly covered |
 |---|---:|---:|---:|
@@ -101,13 +101,13 @@ The base case uses **vulnerability ∩ EARI**. Two alternatives:
 
 | Equity group | 8M/60 efficient | balanced | equity-first | Reading |
 |---|---:|---:|---:|---|
-| Vulnerability ∩ EARI (base) | 0 | 985 | 1,519 | Trade-off preserved; 37-douar group |
+| Vulnerability ∩ EARI (base) | 0 | 985 | 1,519 | Trade-off preserved; 38-douar group |
 | Vulnerability Q5 (old) | 0 | 985 | 1,519 | Same plan at 8M/60, but the group is mostly already covered (83.2%) |
-| EARI top 20% | 6,544 | 6,544 | 6,544 | No trade-off; the group is defined by access |
+| EARI top 20% | 6,198 | 6,198 | 6,198 | No trade-off; the group is defined by access |
 
 The Q5 and intersection groups produce the same 8M/60 plan because the 985/1,519
 newly covered people are in the intersection. The intersection is the sharper
-claim: 37 douars instead of 159, and a 22.4% baseline instead of 83.2%.
+claim: 38 douars instead of 159, and a 24.0% baseline instead of 83.2%.
 
 ---
 
@@ -138,7 +138,7 @@ A ±20% cost change flips the portfolio between one and two facilities. That is 
 
 ### 3.3 Summer improves access, so the gain is smaller
 
-In summer the existing network already covers more people. The best plan adds **+0.99 pp / 3,458 people**, and balanced and equity-first coincide (+0.68 pp / 2,360, 1,252 vulnerable). The equity direction still holds, but the case for new construction is stronger in winter — which is the planning season.
+In summer the existing network already covers more people. The best plan adds **+0.77 pp / 2,678 people**; equity-first adds +0.47 pp / 1,642 (801 equity-group people). The equity direction still holds, but the case for new construction is stronger in winter — which is the planning season.
 
 ---
 
@@ -181,7 +181,9 @@ The high-confidence headline (22.7 pp gap) and the all-douar figure (29.9 pp) ar
 - One-factor-at-a-time; interactions (e.g. threshold × cost) are not explored.
 - Costs are assumptions; no staffing, equipment, recurrent costs or land.
 - No capacity constraint: a facility covers all demand within the threshold.
-- No flood, protected-area or land-tenure constraints.
+- Protected areas and the JRC 100-year flood are excluded; forest, river
+  proximity and the 500-year flood are flags. Legal land/forest tenure is not
+  modelled.
 - The matrix is validated against Stage 05, not field observations.
 - Desk validation only.
 

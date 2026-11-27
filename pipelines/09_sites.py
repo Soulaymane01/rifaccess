@@ -3,6 +3,8 @@
 
 Generates a 1 km grid inside Chefchaouen, filters by terrain and road access,
 and attaches population context, existing facility proximity, and commune.
+When the Stage 05c constraints are present, it applies the R2 exclusion policy
+(protected area + JRC 100-year flood by default) and keeps the flags for audit.
 
 The output is the input to the M2 suitability model and the placement optimizer.
 It does **not** yet contain a site×douar travel-time matrix; that is a separate
@@ -35,7 +37,8 @@ from shapely.geometry import Point
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, RAW_DIR  # noqa: E402
+from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, RAW_DIR, load_parameters  # noqa: E402
+from rifaccess.constraints import apply_constraint_policy  # noqa: E402
 
 METRIC = "EPSG:32630"
 DRIVABLE = {
@@ -200,12 +203,44 @@ def main() -> None:
     ].copy()
     cand = cand.sort_values(["commune_code", "pop_5km"], ascending=[True, False]).reset_index(drop=True)
     cand["site_id"] = [f"M2-{i:04d}" for i in range(1, len(cand) + 1)]
+
+    # Stage 05c constraints: flags, not automatic exclusions. The policy below
+    # excludes protected areas and the 100-year JRC flood zone by default.
+    params = load_parameters()
+    policy = params.get("constraints", {})
+    constraints_path = INTERIM_DIR / f"candidate_sites_constraints_{slug}.csv"
+    constraint_cols = []
+    if constraints_path.exists():
+        cons = pd.read_csv(constraints_path, dtype={"site_id": str, "commune_code": str})
+        cons["site_id"] = cons["site_id"].astype(str)
+        cand = cand.merge(cons, on="site_id", how="left", suffixes=("", "_constraint"))
+        cand = apply_constraint_policy(cand, policy)
+        constraint_cols = [
+            "in_protected_area_osm", "protected_area_name_osm", "dist_protected_area_m",
+            "in_forest_osm", "forest_type_osm", "dist_forest_m",
+            "dist_river_m", "near_river_100m", "near_river_200m",
+            "flood_zone_100yr_jrc", "flood_zone_500yr_jrc",
+            "constraint_summary", "eligible_for_r2", "constraint_status",
+        ]
+        print(
+            f"constraints: {int((cand['eligible_for_r2'] == 1).sum())} eligible / {len(cand)}; "
+            f"protected {int((cand['in_protected_area_osm'] == 1).sum())}, "
+            f"flood100 {int((cand['flood_zone_100yr_jrc'] == 1).sum())}, "
+            f"forest {int((cand['in_forest_osm'] == 1).sum())}"
+        )
+    else:
+        # Keep the absence visible downstream instead of silently dropping the
+        # columns; R2 still runs, but the handoff will show the status.
+        cand["eligible_for_r2"] = 1
+        cand["constraint_status"] = "constraints_not_available"
+        constraint_cols = ["eligible_for_r2", "constraint_status"]
+
     keep = [
         "site_id", "commune_code", "commune_name_fr", "province", "lon", "lat",
         "x_m", "y_m", "elevation_m", "slope_pct", "dist_road_m", "dist_paved_road_m",
         "pop_5km", "pop_10km", "pop_15km", "dist_nearest_douar_km",
         "dist_nearest_health_km", "dist_commune_centroid_km", "near_existing_health",
-    ]
+    ] + [c for c in constraint_cols if c in cand.columns]
     cand = cand[keep]
     cand.to_parquet(INTERIM_DIR / f"candidate_sites_{slug}.parquet", index=False)
     cand.to_csv(INTERIM_DIR / f"candidate_sites_{slug}.csv", index=False, encoding="utf-8-sig")
@@ -223,7 +258,7 @@ def main() -> None:
     ax.set_title(f"{province} — candidate sites for M2 ({len(cand):,} feasible)", fontsize=14, weight="bold")
     ax.set_axis_off()
     ax.legend(loc="lower left")
-    fig.text(0.01, 0.01, "Filters: slope ≤ 15%, road ≤ 2 km, population within 5 km ≥ 1,000. Flood/protected layers not yet included.",
+    fig.text(0.01, 0.01, "Filters: slope ≤ 15%, road ≤ 2 km, population within 5 km ≥ 1,000. Constraints from Stage 05c; protected area and 100-year flood excluded in R2.",
              fontsize=8, color="#6B7280")
     plt.tight_layout()
     fig.savefig(OUT / "m2_candidate_sites.png", dpi=180, bbox_inches="tight")

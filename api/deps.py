@@ -6,7 +6,7 @@ from typing import Generator
 import sqlalchemy as sa
 from sqlalchemy.orm import Session, sessionmaker
 
-from rifaccess.config import db_url, load_parameters, load_sources
+from rifaccess.config import db_url
 
 # Create engine with connection pooling and health check ping
 engine = sa.create_engine(

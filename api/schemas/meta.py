@@ -12,7 +12,7 @@ class HealthResponse(BaseModel):
     database: str
     postgis_version: Optional[str] = None
     tables: Dict[str, int] = Field(..., description="Row counts for key tables")
-    version: str = "0.1.0"
+    version: str = "0.5.0"
     timestamp: str
 
 
@@ -32,5 +32,9 @@ class MethodologyResponse(BaseModel):
     thresholds_min: Dict[str, int]
     seasons: Dict[str, float]
     isolation: Dict[str, Any]
+    constraints: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="Stage 05c R2 constraint policy (hard exclusions and warnings)",
+    )
     licensing_attributions: Dict[str, str]
     data_sources: List[DataSource]

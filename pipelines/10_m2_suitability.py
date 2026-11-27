@@ -181,6 +181,7 @@ def main() -> None:
     train[FEATURES] = train[FEATURES].apply(pd.to_numeric, errors="coerce")
     train = train.dropna(subset=["commune_code"]).reset_index(drop=True)
     print(f"training rows: {len(train)} ({train.label.sum()} positives, {(train.label==0).sum()} pseudo-absences)")
+    train.to_parquet(INTERIM_DIR / "m2_health_training.parquet", index=False)
 
     X = train[FEATURES]; y = train["label"].to_numpy(); groups = train["commune_code"].to_numpy()
     sgkf = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
@@ -290,8 +291,9 @@ only as a contrast.
 | Random (contrast) | {auc_r:.3f} | {ap_r:.3f} |
 
 **Limitations.** Existing facilities were not placed by an optimizer; the model
-learns historical feasibility, not optimality. Flood and protected-area layers
-are not yet included. Land tenure is not modelled. The pseudo-absences are a
+learns historical feasibility, not optimality. R2 excludes protected areas and
+the JRC 100-year flood; forest, river proximity and the 500-year flood are
+flags. Legal land/forest tenure is not modelled. The pseudo-absences are a
 sample of feasible sites, not confirmed non-sites.
 
 **Use.** Filter implausible sites and explain feasibility. The optimizer makes

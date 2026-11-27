@@ -44,12 +44,14 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
+from rifaccess.demographics import allocate_primary_age, load_primary_age_by_commune  # noqa: E402
 from rifaccess.index import (  # noqa: E402
     EARI_WEIGHTS,
     SERVICE_COLS,
     TRIP_FREQUENCY,
     add_access_burden,
     add_eari,
+    attach_official_school_access,
 )
 from rifaccess.optimize import solve_mclp  # noqa: E402
 
@@ -65,7 +67,8 @@ RED = "#DC2626"
 def build_metrics(df: pd.DataFrame, params: dict) -> pd.DataFrame:
     """Add the shared EARI/ABI metrics and the comparison ranks."""
     out = add_eari(df, params)
-    out = add_access_burden(out, params)
+    primary = out["primary_age_population"] if "primary_age_population" in out else None
+    out = add_access_burden(out, params, primary_children=primary)
     out["service_bundle_gap"] = 1.0 - out["service_bundle"] / 5.0
 
     beta = float(params["isolation"]["beta_vulnerability"])
@@ -145,7 +148,7 @@ def r2_equity_comparison(df: pd.DataFrame, params: dict) -> pd.DataFrame:
         probe = solve_mclp(
             weights_thr.tolist(), coverage_sets, [cost] * len(sites), budget,
             equity_indices=equity_idx, equity_first=True,
-            site_groups=site_groups, max_per_group=1, time_limit_s=10.0,
+            site_groups=site_groups, max_per_group=1, time_limit_s=10.0, deterministic=True,
         )
         floor = 0.5 * probe.equity_weight / eq_total if eq_total > 0 else 0.0
 
@@ -157,7 +160,7 @@ def r2_equity_comparison(df: pd.DataFrame, params: dict) -> pd.DataFrame:
             res = solve_mclp(
                 weights_thr.tolist(), coverage_sets, [cost] * len(sites), budget,
                 equity_indices=equity_idx, site_groups=site_groups,
-                max_per_group=1, time_limit_s=10.0, **kwargs,
+                max_per_group=1, time_limit_s=10.0, deterministic=True, **kwargs,
             )
             selected = sites.iloc[res.selected]
             site_time = (
@@ -273,6 +276,16 @@ def main() -> None:
     demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     demand["commune_code"] = demand["commune_code"].astype(str)
+    official_access = INTERIM_DIR / "douars_access_chefchaouen_official_schools.parquet"
+    if official_access.exists():
+        access = pd.read_parquet(official_access)
+        access["douar_code"] = normalize_douar_code(access["douar_code"])
+        demand = attach_official_school_access(demand, access)
+    else:
+        print("WARNING: official school access missing; EARI/ABI use old Stage 05 school times")
+
+    primary = load_primary_age_by_commune(set(demand["commune_code"]))
+    demand = allocate_primary_age(demand, primary)
     demand = demand.sort_values("douar_code").reset_index(drop=True)
 
     df = build_metrics(demand, params)
