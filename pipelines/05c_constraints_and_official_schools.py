@@ -400,21 +400,8 @@ def geocode_official_primary_schools(
         for n, t in zip(osm_pts["name"], other_tags_ser)
     ]
 
-    def commune_centre(c_code: str) -> tuple[Point, str]:
-        cn = latin_only(comm_name_lookup[c_code])
-        sub = osm_pts[(osm_pts["commune_code"] == c_code) & (osm_pts["place"].isin(["town", "village", "hamlet"]))]
-        best = None
-        for _, o in sub.iterrows():
-            ln = o["latin_name"]
-            if not ln:
-                continue
-            sc = fuzz.ratio(cn, ln)
-            if sc >= 85 and (best is None or sc > best[0]):
-                best = (sc, o.geometry)
-        if best is not None:
-            return best[1], "commune_centre_osm_place"
-        poly = chef_comm[chef_comm["commune_code"] == c_code].geometry.iloc[0]
-        return poly.representative_point(), "commune_polygon_point"
+    def geocode_unmatched() -> tuple[None, str]:
+        return None, "unlocated"
 
     out_rows = []
     for idx, r in ps_chef.iterrows():
@@ -481,10 +468,10 @@ def geocode_official_primary_schools(
                         if hit:
                             pt, method, conf = hit[0], f"osm_settlement_match ({hit[1]})", "medium"
 
-        # 4. Commune centre (location unknown below commune level)
+        # 4. No real match found — preserve NaN coordinates (zero fallback)
         if pt is None:
-            pt, how = commune_centre(c_code)
-            method, conf = how, "low"
+            pt, method = geocode_unmatched()
+            conf = "unlocated"
 
         out_rows.append({
             "school_id": f"MENPS-CH-{idx + 1:03d}",
@@ -492,8 +479,8 @@ def geocode_official_primary_schools(
             "commune_code": c_code,
             "commune_name": comm_name_lookup[c_code],
             "address": f"{addr_fr} | {addr_ar}".strip(" |"),
-            "lat": round(float(pt.y), 6),
-            "lon": round(float(pt.x), 6),
+            "lat": round(float(pt.y), 6) if pt is not None else np.nan,
+            "lon": round(float(pt.x), 6) if pt is not None else np.nan,
             "classrooms": np.nan,
             "teachers": np.nan,
             "students": np.nan,
@@ -600,33 +587,37 @@ def build_official_school_access(
 ) -> dict:
     print("Step 3: Two-leg Stage 05 access to official schools (validation gate first)...")
     t0 = time.time()
-    douars_m = douars_gdf[douars_gdf["province_fr"] == "Chefchaouen"].to_crs(m_crs).copy().reset_index(drop=True)
-    douars_m["douar_code"] = douars_m["douar_code"].astype(str)
+    all_prov_douars = douars_gdf[douars_gdf["province_fr"] == "Chefchaouen"].copy().reset_index(drop=True)
+    all_prov_douars["douar_code"] = all_prov_douars["douar_code"].astype(str)
+    douars_m = all_prov_douars[all_prov_douars.geometry.notna()].to_crs(m_crs).copy().reset_index(drop=True)
     engine = TwoLegEngine(douars_m, access05, params)
 
     fac = gpd.read_parquet(INTERIM_DIR / "facilities_tth.parquet")
+    fac = fac[fac.geometry.notna()].copy()
     bbox = school_road_bbox(communes_gdf)
     fac_bbox = fac.cx[bbox[0]:bbox[2], bbox[1]:bbox[3]]
     ps_bbox = fac_bbox[fac_bbox["type"] == "primary_school"].copy()
 
-    # Validation gate: same destinations as Stage 05 -> must reproduce douars_access_chefchaouen
+    # Validation gate: same destinations as Stage 05 -> must reproduce douars_access_chefchaouen for located douars
     ref = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
     ref["douar_code"] = ref["douar_code"].astype(str)
     ref = ref.set_index("douar_code").loc[douars_m["douar_code"]]
     gate_res = engine.nearest(ps_bbox.to_crs(m_crs).reset_index(drop=True))
     gate = {}
     for s, _ in TwoLegEngine.SEASONS:
-        diff = np.abs(gate_res[s][0] - ref[f"time_primary_school_{s}_min"].to_numpy())
+        ref_vals = ref[f"time_primary_school_{s}_min"].to_numpy()
+        valid = np.isfinite(ref_vals)
+        diff = np.abs(gate_res[s][0][valid] - ref_vals[valid])
         gate[s] = {"median_abs_diff_min": round(float(np.median(diff)), 4), "max_abs_diff_min": round(float(diff.max()), 4)}
         if np.median(diff) >= 0.05 or diff.max() >= 1.0:
             raise AssertionError(f"School engine validation gate failed ({s}): {gate[s]}")
     print("Validation gate vs Stage 05 primary_school times:", json.dumps(gate))
 
-    # Destinations: 151 official Chefchaouen schools + primary schools outside the province
-    # inside the Stage 05 road bbox (Stage 05 also lets border douars use them).
+    # Destinations: located official Chefchaouen schools + located outside-province primary schools in road bbox
+    loc_schools = schools_df[schools_df["lat"].notna() & schools_df["lon"].notna()].copy()
     off = gpd.GeoDataFrame(
-        schools_df[["school_id", "name"]].copy(),
-        geometry=gpd.points_from_xy(schools_df["lon"], schools_df["lat"]), crs="EPSG:4326",
+        loc_schools[["school_id", "name"]].copy(),
+        geometry=gpd.points_from_xy(loc_schools["lon"], loc_schools["lat"]), crs="EPSG:4326",
     )
     outside = ps_bbox[ps_bbox["province"] != "Chefchaouen"][["facility_id", "name", "geometry"]].rename(columns={"facility_id": "school_id"})
     dest = pd.concat([off, outside.to_crs("EPSG:4326")], ignore_index=True)
@@ -635,7 +626,7 @@ def build_official_school_access(
 
     nearest_ids = dest["school_id"].to_numpy()[res["winter_moderate"][1]]
     nearest_names = dest["name"].to_numpy()[res["winter_moderate"][1]]
-    acc = pd.DataFrame({
+    acc_loc = pd.DataFrame({
         "douar_code": douars_m["douar_code"],
         "time_primary_school_summer_min": np.round(res["summer"][0], 2),
         "time_primary_school_winter_moderate_min": np.round(res["winter_moderate"][0], 2),
@@ -643,17 +634,21 @@ def build_official_school_access(
         "nearest_primary_school_id": nearest_ids.astype(str),
         "nearest_primary_school_name": nearest_names.astype(str),
     })
-    acc["time_primary_school_winter_moderate_min"] = np.maximum(acc["time_primary_school_winter_moderate_min"], acc["time_primary_school_summer_min"])
-    acc["time_primary_school_winter_severe_min"] = np.maximum(acc["time_primary_school_winter_severe_min"], acc["time_primary_school_winter_moderate_min"])
+    acc_loc["time_primary_school_winter_moderate_min"] = np.maximum(acc_loc["time_primary_school_winter_moderate_min"], acc_loc["time_primary_school_summer_min"])
+    acc_loc["time_primary_school_winter_severe_min"] = np.maximum(acc_loc["time_primary_school_winter_severe_min"], acc_loc["time_primary_school_winter_moderate_min"])
+
+    acc = all_prov_douars[["douar_code"]].merge(acc_loc, on="douar_code", how="left")
     acc.to_parquet(INTERIM_DIR / "douars_access_chefchaouen_official_schools.parquet", index=False)
 
-    n_outside = int((~acc["nearest_primary_school_id"].str.startswith("MENPS-CH-")).sum())
-    nearest_conf = acc["nearest_primary_school_id"].map(schools_df.set_index("school_id")["confidence"]).fillna("outside_province_osm")
-    print(f"Wrote douars_access_chefchaouen_official_schools.parquet ({len(acc)} rows) in {time.time() - t0:.1f}s; "
+    n_outside = int((~acc_loc["nearest_primary_school_id"].str.startswith("MENPS-CH-")).sum())
+    nearest_conf = acc_loc["nearest_primary_school_id"].map(loc_schools.set_index("school_id")["confidence"]).fillna("outside_province_osm")
+    print(f"Wrote douars_access_chefchaouen_official_schools.parquet ({len(acc)} rows, {len(acc_loc)} located) in {time.time() - t0:.1f}s; "
           f"{n_outside} douars nearest to an outside-province school")
     return {
         "validation_gate_vs_stage05_osm_schools": gate,
-        "destinations": {"official_chefchaouen": int(len(off)), "outside_province_osm_in_bbox": int(len(outside))},
+        "destinations": {"official_chefchaouen_located": int(len(off)), "official_chefchaouen_unlocated": int(len(schools_df) - len(off)), "outside_province_osm_in_bbox": int(len(outside))},
+        "douars_located": int(len(acc_loc)),
+        "douars_unlocated": int(len(acc) - len(acc_loc)),
         "douars_nearest_outside_province": n_outside,
         "douars_by_nearest_school_confidence": nearest_conf.value_counts().to_dict(),
     }
@@ -694,7 +689,9 @@ def build_health_capacity_table(m_crs: str) -> pd.DataFrame:
     print("Step 4: Building health_facility_capacity_chefchaouen.csv (official categories, no invented beds/staff)...")
     fac = gpd.read_parquet(INTERIM_DIR / "facilities_tth.parquet")
     fac_h = fac[(fac["province"] == "Chefchaouen") & (fac["type"].isin(["health_centre", "hospital"]))].copy()
-    fac_h = fac_h.to_crs(m_crs).reset_index(drop=True)
+    fac_h_m = fac_h[fac_h.geometry.notna()].to_crs(m_crs)
+    fac_h["_geom_m"] = fac_h_m["geometry"].reindex(fac_h.index)
+    fac_h = fac_h.reset_index(drop=True)
 
     hosp = pd.read_excel(RAW_DIR / "facilities" / "health" / "hospitals_2025.xlsx")
     hosp_cat = {access05_norm(n): c for n, c in zip(hosp["Etablissement hospitalier"], hosp["Catégorie"])}
@@ -730,7 +727,7 @@ def build_health_capacity_table(m_crs: str) -> pd.DataFrame:
             "capacity_note": note + "; beds/staff not published in any open source in data/raw",
             "stage05_supply_weight": float(r["supply"]),
             "possible_duplicate_of": "",
-            "_geom": r.geometry,
+            "_geom": r["_geom_m"],
             "_core": _core_name(name),
         })
 
@@ -738,10 +735,10 @@ def build_health_capacity_table(m_crs: str) -> pd.DataFrame:
     df = pd.DataFrame(rows)
     order = df.sort_values("source", key=lambda s: s.map({"official": 0, "proxy": 1})).index
     for pos, i in enumerate(order):
-        if df.at[i, "possible_duplicate_of"] or not df.at[i, "_core"]:
+        if df.at[i, "possible_duplicate_of"] or not df.at[i, "_core"] or df.at[i, "_geom"] is None or pd.isna(df.at[i, "_geom"]):
             continue
         for j in order[pos + 1:]:
-            if df.at[j, "possible_duplicate_of"] or df.at[j, "source"] == "official":
+            if df.at[j, "possible_duplicate_of"] or df.at[j, "source"] == "official" or df.at[j, "_geom"] is None or pd.isna(df.at[j, "_geom"]):
                 continue
             if fuzz.ratio(df.at[i, "_core"], df.at[j, "_core"]) >= 85 and df.at[i, "_geom"].distance(df.at[j, "_geom"]) <= 1500.0:
                 df.at[j, "possible_duplicate_of"] = df.at[i, "facility_id"]
