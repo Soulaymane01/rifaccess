@@ -79,7 +79,12 @@ def test_douars_geolocated_table(db_engine):
         )
         assert "high" in conf_counts and conf_counts["high"] > 1000
         assert "medium" in conf_counts
-        assert "low" in conf_counts
+        assert "unlocated" in conf_counts
+
+        null_geom_count = conn.execute(
+            text("SELECT COUNT(*) FROM douars_geolocated WHERE geometry IS NULL;")
+        ).scalar()
+        assert null_geom_count == conf_counts["unlocated"]
 
 
 def test_r1_m1_table(db_engine):
@@ -114,8 +119,8 @@ def test_spatial_query_point_in_commune(db_engine):
                 """
             )
         ).scalar()
-        # Most douars fall strictly inside the commune boundary
-        assert result > 700
+        # Located Chefchaouen douars fall strictly inside commune boundaries (unlocated have NULL geometry)
+        assert result > 500
 
 
 def test_school_tables(db_engine):

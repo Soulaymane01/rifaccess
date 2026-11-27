@@ -92,13 +92,34 @@ def test_douars_list():
     # Check feature structure and confidence tier preservation
     feat = data["features"][0]
     assert feat["type"] == "Feature"
-    assert feat["geometry"]["type"] == "Point"
-    assert len(feat["geometry"]["coordinates"]) == 2
     props = feat["properties"]
     assert "douar_code" in props
     assert "commune_code" in props
-    assert props["confidence"] in ("high", "medium", "low")
-    assert 0.40 <= props["confidence_score"] <= 1.0
+    assert props["confidence"] in ("high", "medium", "unlocated")
+    assert 0.0 <= props["confidence_score"] <= 1.0
+    if props["confidence"] == "unlocated":
+        assert feat["geometry"] is None
+    else:
+        assert feat["geometry"]["type"] == "Point"
+        assert len(feat["geometry"]["coordinates"]) == 2
+
+
+def test_unlocated_douars_have_null_geometry():
+    """Unlocated douars must return geometry=None instead of a [0, 0] fallback point."""
+    list_resp = client.get("/api/v1/douars?confidence=unlocated&limit=5")
+    assert list_resp.status_code == 200
+    data = list_resp.json()
+    assert data["total_count"] > 0
+    for feat in data["features"]:
+        assert feat["properties"]["confidence"] == "unlocated"
+        assert feat["properties"]["confidence_score"] == 0.0
+        assert feat["geometry"] is None
+
+    # Single-douar detail endpoint must also return geometry=None
+    code = data["features"][0]["properties"]["douar_code"]
+    detail_resp = client.get(f"/api/v1/douars/{code}")
+    assert detail_resp.status_code == 200
+    assert detail_resp.json()["geometry"] is None
 
 
 def test_douars_filter_by_province_and_confidence():
@@ -192,7 +213,24 @@ def test_facilities_list_and_type_filter():
     assert data["total_count"] > 0
     for feat in data["features"]:
         assert feat["properties"]["type"] == "health_centre"
-        assert feat["geometry"]["type"] == "Point"
+        if feat["geometry"] is not None:
+            assert feat["geometry"]["type"] == "Point"
+
+
+def test_unlocated_facilities_have_null_geometry():
+    """Unlocated facilities must return geometry=None instead of a [0, 0] fallback point."""
+    resp = client.get("/api/v1/facilities?limit=2000")
+    assert resp.status_code == 200
+    features = resp.json()["features"]
+    for feat in features:
+        if feat["geometry"] is not None:
+            assert feat["geometry"]["coordinates"] != [0.0, 0.0]
+
+    unlocated = [f for f in features if f["geometry"] is None]
+    assert len(unlocated) > 0
+    detail = client.get(f"/api/v1/facilities/{unlocated[0]['id']}")
+    assert detail.status_code == 200
+    assert detail.json()["geometry"] is None
 
 
 def test_facility_detail():
