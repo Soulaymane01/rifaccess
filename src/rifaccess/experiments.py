@@ -94,12 +94,15 @@ class DecisionData:
 
 
 def _regression_metrics(y: np.ndarray, pred: np.ndarray) -> dict:
+    rank = float("nan")
+    if np.std(pred) > 0 and np.std(y) > 0:
+        rank = float(spearmanr(y, pred).statistic)
     return {
         "MAE": float(mean_absolute_error(y, pred)),
         "RMSE": float(np.sqrt(mean_squared_error(y, pred))),
         "MedAE": float(median_absolute_error(y, pred)),
         "R2": float(r2_score(y, pred)),
-        "Spearman": float(spearmanr(y, pred).statistic),
+        "Spearman": rank,
         "Bias": float(np.mean(pred - y)),
     }
 
@@ -129,7 +132,7 @@ def compare_m1_models(
             SimpleImputer(strategy="median"),
             RandomForestRegressor(
                 n_estimators=300, min_samples_leaf=3,
-                random_state=RANDOM_STATE, n_jobs=-1,
+                random_state=RANDOM_STATE, n_jobs=1,
             ),
         ),
         "HistGradientBoosting": make_pipeline(
@@ -143,7 +146,7 @@ def compare_m1_models(
             n_estimators=500, learning_rate=0.04, num_leaves=31,
             min_child_samples=20, subsample=0.8, colsample_bytree=0.8,
             reg_lambda=1.0, objective="regression_l1",
-            random_state=RANDOM_STATE, n_jobs=-1, verbose=-1,
+            random_state=RANDOM_STATE, n_jobs=1, verbose=-1,
         ),
     }
 
@@ -199,7 +202,7 @@ def compare_m2_models(
             SimpleImputer(strategy="median"),
             RandomForestClassifier(
                 n_estimators=400, min_samples_leaf=3,
-                class_weight="balanced", random_state=RANDOM_STATE, n_jobs=-1,
+                class_weight="balanced", random_state=RANDOM_STATE, n_jobs=1,
             ),
         ),
         "HistGradientBoosting": make_pipeline(
@@ -214,7 +217,7 @@ def compare_m2_models(
             n_estimators=350, learning_rate=0.05, num_leaves=15,
             min_child_samples=10, subsample=0.8, colsample_bytree=0.8,
             class_weight="balanced", random_state=RANDOM_STATE,
-            n_jobs=-1, verbose=-1,
+            n_jobs=1, verbose=-1,
         ),
     }
 

@@ -82,6 +82,14 @@ Machine-readable outputs:
 **Not claimed:** LightGBM is not universally best. If the objective were pure
 RMSE, HistGradientBoosting would be defensible.
 
+### Feature ablation — are the OSM road distances worth it?
+
+Removing the OSM road/path distances and keeping only the HCP self-reported road
+distances degrades the best M1 MAE from **15.41** to **20.85 min**, and the best
+rank correlation from **0.768** to roughly **0.50**. The full feature set is not
+decoration; it carries a large part of the spatial signal. The notebook shows
+the full comparison.
+
 ---
 
 ## 3. M2 — why LightGBM for health, and the school caveat
