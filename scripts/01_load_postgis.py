@@ -48,6 +48,17 @@ sys.path.insert(0, str(ROOT / "src"))
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, db_url  # noqa: E402
 
 
+def _points_from_xy_nullable(df: pd.DataFrame) -> gpd.GeoSeries:
+    """Create EPSG:4326 Point geometries, returning SQL NULL (None) where lat/lon is missing."""
+    valid = df["lon"].notna() & df["lat"].notna()
+    series = gpd.GeoSeries(
+        gpd.points_from_xy(df["lon"], df["lat"]),
+        index=df.index,
+        crs="EPSG:4326",
+    )
+    return series.where(valid, None)
+
+
 def check_tables_status(engine) -> dict[str, int]:
     """Return dictionary of table_name -> row_count in PostGIS."""
     expected_tables = [
@@ -183,6 +194,11 @@ def load_douars_geolocated(engine) -> int:
 
     if gdf.crs is None or gdf.crs.to_epsg() != 4326:
         gdf = gdf.to_crs("EPSG:4326")
+
+    # Ensure any empty geometries are stored as SQL NULL rather than POINT EMPTY
+    empty_mask = gdf.geometry.notna() & gdf.geometry.is_empty
+    if empty_mask.any():
+        gdf.loc[empty_mask, "geometry"] = None
 
     gdf["douar_code"] = (
         gdf["douar_code"].astype(str).str.split(".").str[0].str.strip().str.zfill(13)
@@ -327,7 +343,7 @@ def load_r1_m1(engine, province: str = "chefchaouen") -> int:
     if "lat" in df.columns and "lon" in df.columns:
         gdf = gpd.GeoDataFrame(
             df,
-            geometry=gpd.points_from_xy(df["lon"], df["lat"]),
+            geometry=_points_from_xy_nullable(df),
             crs="EPSG:4326",
         )
         gdf.to_postgis(table_name, engine, if_exists="replace", index=False)
@@ -372,7 +388,7 @@ def load_m1_tth_predictions(engine) -> int:
     if "lat" in df.columns and "lon" in df.columns:
         gdf = gpd.GeoDataFrame(
             df,
-            geometry=gpd.points_from_xy(df["lon"], df["lat"]),
+            geometry=_points_from_xy_nullable(df),
             crs="EPSG:4326",
         )
         gdf.to_postgis(table_name, engine, if_exists="replace", index=False)
@@ -417,7 +433,7 @@ def load_r1_villages(engine) -> int:
     if "lat" in df.columns and "lon" in df.columns:
         gdf = gpd.GeoDataFrame(
             df,
-            geometry=gpd.points_from_xy(df["lon"], df["lat"]),
+            geometry=_points_from_xy_nullable(df),
             crs="EPSG:4326",
         )
         gdf.to_postgis(table_name, engine, if_exists="replace", index=False)
@@ -536,7 +552,7 @@ def load_r2_sites(engine) -> int:
     if "lat" in df.columns and "lon" in df.columns:
         gdf = gpd.GeoDataFrame(
             df,
-            geometry=gpd.points_from_xy(df["lon"], df["lat"]),
+            geometry=_points_from_xy_nullable(df),
             crs="EPSG:4326",
         )
         gdf.to_postgis(table_name, engine, if_exists="replace", index=False)
@@ -627,7 +643,7 @@ def load_school_sites(engine) -> int:
     if "lat" in df.columns and "lon" in df.columns:
         gdf = gpd.GeoDataFrame(
             df,
-            geometry=gpd.points_from_xy(df["lon"], df["lat"]),
+            geometry=_points_from_xy_nullable(df),
             crs="EPSG:4326",
         )
         gdf.to_postgis(table_name, engine, if_exists="replace", index=False)

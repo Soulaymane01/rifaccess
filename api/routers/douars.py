@@ -20,12 +20,27 @@ from api.schemas.douar import (
 router = APIRouter(tags=["Douars & Villages"])
 
 
+def _parse_point_geometry(
+    geom_json: Optional[str],
+    lon: Optional[float] = None,
+    lat: Optional[float] = None,
+) -> Optional[GeometryPoint]:
+    """Build a GeoJSON Point geometry, or return None for unlocated douars."""
+    if geom_json:
+        parsed = json.loads(geom_json)
+        if parsed and parsed.get("coordinates"):
+            return GeometryPoint(**parsed)
+    if lon is not None and lat is not None:
+        return GeometryPoint(type="Point", coordinates=[lon, lat])
+    return None
+
+
 @router.get("/douars", response_model=DouarFeatureCollection)
 @router.get("/villages", response_model=DouarFeatureCollection)
 def list_douars(
     province: Optional[str] = Query(None, description="Filter by province (e.g. 'Chefchaouen')"),
     commune_code: Optional[str] = Query(None, description="Filter by commune code (e.g. '11510303')"),
-    confidence: Optional[str] = Query(None, description="Filter by confidence tier: 'high', 'medium', 'low'"),
+    confidence: Optional[str] = Query(None, description="Filter by confidence tier: 'high', 'medium', 'unlocated'"),
     has_r1: Optional[bool] = Query(None, description="Filter douars with R1/M1 prediction values"),
     limit: int = Query(100, ge=1, le=3500, description="Page size limit"),
     offset: int = Query(0, ge=0, description="Offset for pagination"),
@@ -144,7 +159,7 @@ def list_douars(
 
     features = []
     for r in rows:
-        geom_data = json.loads(r.geom_json) if r.geom_json else {"type": "Point", "coordinates": [r.lon or 0.0, r.lat or 0.0]}
+        geom_point = _parse_point_geometry(r.geom_json, r.lon, r.lat)
         
         r1_metrics = None
         if r.m1_pred_cv is not None or r.y_true_winter_health_min is not None:
@@ -219,7 +234,7 @@ def list_douars(
         features.append(
             DouarFeature(
                 id=r.douar_code,
-                geometry=GeometryPoint(**geom_data),
+                geometry=geom_point,
                 properties=props,
             )
         )
@@ -324,7 +339,7 @@ def get_douar(
             detail=f"Douar '{douar_code}' not found.",
         )
 
-    geom_data = json.loads(row.geom_json) if row.geom_json else {"type": "Point", "coordinates": [row.lon or 0.0, row.lat or 0.0]}
+    geom_point = _parse_point_geometry(row.geom_json, row.lon, row.lat)
     
     r1_metrics = None
     if row.m1_pred_cv is not None or row.y_true_winter_health_min is not None:
@@ -398,6 +413,6 @@ def get_douar(
 
     return DouarFeature(
         id=row.douar_code,
-        geometry=GeometryPoint(**geom_data),
+        geometry=geom_point,
         properties=props,
     )
