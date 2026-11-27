@@ -45,6 +45,9 @@ def test_missing_commune_primary_age_fails_loudly():
 
 
 def test_real_hcp_chefchaouen_primary_age_total():
+    parquet_path = "data/interim/douars_access_chefchaouen.parquet"
+    if not __import__("os").path.exists(parquet_path):
+        pytest.skip("Interim parquet not available on this machine (gitignored)")
     demand = pd.read_parquet(
         "data/interim/douars_access_chefchaouen.parquet"
     )

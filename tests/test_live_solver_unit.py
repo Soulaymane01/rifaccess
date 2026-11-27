@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from api.routers.scenarios import run_mclp_solve  # noqa: E402
 from api.schemas.scenario import SolveRequest  # noqa: E402
-from rifaccess.config import OUTPUT_DIR  # noqa: E402
+from rifaccess.config import INTERIM_DIR, OUTPUT_DIR  # noqa: E402
 
 
 def _demand_frame() -> pd.DataFrame:
@@ -33,6 +33,12 @@ def _demand_frame() -> pd.DataFrame:
 
 
 def test_live_solver_uses_eligible_sites_and_exposes_constraints():
+    matrix_path = INTERIM_DIR / "chefchaouen_site_douar_times.parquet"
+    if not matrix_path.exists():
+        pytest.skip(
+            "Stage 05 travel-time matrix not available on this machine (gitignored). "
+            "Per D-017 no Euclidean substitution is allowed; skip instead."
+        )
     engine = create_engine("sqlite://")
     _demand_frame().to_sql("r1_villages", engine, index=False)
 
