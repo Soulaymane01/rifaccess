@@ -259,6 +259,7 @@ def main() -> None:
     train[FEATURES] = train[FEATURES].apply(pd.to_numeric, errors="coerce")
     train = train.dropna(subset=["commune_code"]).reset_index(drop=True)
     print(f"school M2 rows: {len(train)} ({int(train.label.sum())} positives, {int((train.label == 0).sum())} pseudo-absences)")
+    train.to_parquet(INTERIM_DIR / "m2_school_training.parquet", index=False)
 
     X = train[FEATURES]
     y = train["label"].to_numpy()

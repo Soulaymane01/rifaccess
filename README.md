@@ -34,7 +34,7 @@
 │   ├── check_data.py       # verifies the core set
 │   └── prepare_hcp.py      # douar table + verification maps
 ├── tests/                  # smoke tests
-├── notebooks/              # exploration only
+├── notebooks/              # engineering evidence + exploration
 ├── output/
 │   ├── maps/               # verification maps
 │   ├── tables/             # province summary, later R1/R2 tables
@@ -111,6 +111,7 @@ make db-check       # verify table row counts
 | Sensitivity | Direction robust to ±15 min, ±20% budget/cost and demand weights; exact sites are scenario-dependent |
 | School siting | Official **151 schools**; HCP **7–12** demand; **58.6%** within 30 min, **19,532** beyond; 4M/30 efficient **+2.62 pp / 1,235 children** vs equity-first **179 equity children**; school EARI group = 40 douars / 2,216 children |
 | Capacity diagnostic | No beds/staff/classrooms; relative health pressure table + selected-site pressure (`docs/capacity.md`) |
+| Engineering evidence | Model-family comparisons, MCLP vs greedy/p-median/M2 ranking, executed notebooks (`docs/engineering-evidence.md`) |
 | Handoff package | Stable CSV/JSON contract for the dashboard/API in `output/handoff/` (schema v1.5.0, health + school, primary-age demand, EARI/equity/constraints) |
 | Platform API | PostGIS + FastAPI, 15 endpoints, 27 health + 27 school plans, regional M1; Docker stack documented in `docs/platform-handoff.md` |
 | Final report draft | `docs/final-report.md`: findings, trade-off, limits and 10-minute pitch outline |
@@ -181,6 +182,6 @@ See **`docs/plan/rifaccess-plan.md`** and **`docs/visuals/rifaccess-plan.png`**.
 
 ## Status
 
-**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2 + R2:** done for Chefchaouen. **Sensitivity + handoff:** done. **School siting:** done with the official 151 schools, HCP 7–12 demand and school EARI (same tier-agnostic matrix). **Constraints:** protected area + JRC 100-year flood excluded; forest/river/500-year flood flagged. **Capacity:** relative pressure diagnostic added; real beds/staff/classrooms are still missing. **PostGIS/API:** verified end-to-end (72 passed, 1 skipped). **Next:** dashboard alignment to 1.5 (Rim), capacity data, legal land/forest layer, field validation, final pitch.
+**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2 + R2:** done for Chefchaouen. **Sensitivity + handoff:** done. **School siting:** done with the official 151 schools, HCP 7–12 demand and school EARI (same tier-agnostic matrix). **Constraints:** protected area + JRC 100-year flood excluded; forest/river/500-year flood flagged. **Capacity:** relative pressure diagnostic added; real beds/staff/classrooms are still missing. **PostGIS/API:** verified end-to-end (73 passed, 1 skipped). **Engineering evidence:** model/algorithm comparisons + executed notebooks. **Next:** dashboard alignment to 1.5 (Rim), HCP data response, final pitch.
 
 The research core and PostGIS/API stack are complete for the pilot. What remains is dashboard alignment, capacity/tenure data and field validation — not more model tuning.

@@ -162,3 +162,37 @@ def test_school_validation_and_capacity_artifacts_exist():
     assert c["existing_facilities"] > 0
     assert c["selected_site_rows"] == 54
     assert c["selected_overload_sites"] == 0
+
+
+def test_engineering_evidence_artifacts_exist():
+    import json
+    from pathlib import Path
+
+    from rifaccess.config import OUTPUT_DIR
+
+    root = Path(__file__).resolve().parents[1]
+    tables = OUTPUT_DIR / "tables"
+    required = [
+        tables / "model_selection_m1.csv",
+        tables / "model_selection_m2_health.csv",
+        tables / "model_selection_m2_school.csv",
+        tables / "decision_algorithms_8m_60.csv",
+    ]
+    for path in required:
+        assert path.exists(), f"run pipelines/18_engineering_evidence.py, missing {path}"
+    for name in (
+        "00_data_engineering.ipynb",
+        "01_m1_model_selection.ipynb",
+        "02_m2_model_selection.ipynb",
+        "03_decision_algorithms.ipynb",
+    ):
+        assert (root / "notebooks" / name).exists()
+
+    import pandas as pd
+
+    m1 = pd.read_csv(tables / "model_selection_m1.csv")
+    assert {"model", "MAE", "Spearman"} <= set(m1.columns)
+    algorithms = pd.read_csv(tables / "decision_algorithms_8m_60.csv")
+    assert {"MCLP efficient", "Greedy p-median", "M2 suitability top-k"} <= set(algorithms["algorithm"])
+    summary = json.loads((tables / "engineering_evidence_summary.json").read_text(encoding="utf-8"))
+    assert summary["m1"]["best_mae"]
