@@ -288,7 +288,10 @@ def _load_candidate_sites() -> pd.DataFrame:
                     detail=f"Stage 05c constraints are incomplete: {exc}",
                 ) from exc
         else:
+            # No per-site constraints CSV available. Keep the solver usable,
+            # but do not claim that the sites were constraint-screened.
             sites["constraint_status"] = "constraints_not_available"
+            sites["eligible_for_r2"] = 1
 
     if "eligible_for_r2" in sites.columns:
         sites = sites[sites["eligible_for_r2"] == 1].copy()
