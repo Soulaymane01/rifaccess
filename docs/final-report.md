@@ -333,6 +333,7 @@ Key artifacts:
 | `docs/r2-scenarios.md` | 27 R2 scenarios |
 | `docs/sensitivity.md` | robustness analysis |
 | `docs/school-siting.md` | primary-school extension and trade-offs |
+| `docs/engineering-evidence.md` | model and algorithm selection evidence; executed notebooks |
 | `output/handoff/` | stable dashboard/API contract (health + school) |
 | `output/tables/r2_plans.csv` | scenario table |
 | `output/maps/r2_plans.png` | balanced 8M/60 map |

@@ -10,6 +10,7 @@
 | **[geo-handoff.md](geo-handoff.md)** | **Geo Lead handoff:** completed outputs (Stages 02–05c), schemas, role guidelines & data sharing |
 | **[geo-constraints-schools-capacity.md](geo-constraints-schools-capacity.md)** | Stage 05c: 523-site OSM constraints, 151 official MENPS schools, school access & health capacity |
 | **[capacity.md](capacity.md)** | What capacity data exists (almost none) and the relative pressure diagnostic |
+| **[engineering-evidence.md](engineering-evidence.md)** | Why LightGBM, why MCLP, model/algorithm comparisons and executed notebooks |
 | **[team.md](team.md)** | Four roles, RACI, weekly focus and first 48 hours |
 | **[decisions.md](decisions.md)** | Accepted decisions and open questions |
 | **[m1-baseline.md](m1-baseline.md)** | M1 baseline: features, spatial CV, intervals, SHAP and limits |

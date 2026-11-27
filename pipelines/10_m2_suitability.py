@@ -181,6 +181,7 @@ def main() -> None:
     train[FEATURES] = train[FEATURES].apply(pd.to_numeric, errors="coerce")
     train = train.dropna(subset=["commune_code"]).reset_index(drop=True)
     print(f"training rows: {len(train)} ({train.label.sum()} positives, {(train.label==0).sum()} pseudo-absences)")
+    train.to_parquet(INTERIM_DIR / "m2_health_training.parquet", index=False)
 
     X = train[FEATURES]; y = train["label"].to_numpy(); groups = train["commune_code"].to_numpy()
     sgkf = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)

@@ -122,7 +122,7 @@ Run the full automated test suite:
 ```bash
 .venv/bin/pytest -v
 ```
-Current status with PostGIS running: **72 passed, 1 skipped**. The single skip is the expected missing-matrix 503 test because `chefchaouen_site_douar_times.parquet` is present; `test_scenarios_solve_valid` exercises the live solve. Without a DB, the suite is **36 passed, 37 skipped**.
+Current status with PostGIS running: **73 passed, 1 skipped**. The single skip is the expected missing-matrix 503 test because `chefchaouen_site_douar_times.parquet` is present; `test_scenarios_solve_valid` exercises the live solve. Without a DB, the suite is **36 passed, 37 skipped**.
 
 ---
 
