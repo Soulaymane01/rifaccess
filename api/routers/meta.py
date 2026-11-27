@@ -37,6 +37,17 @@ def health_check(db: Session = Depends(get_db)) -> HealthResponse:
                 tables[table] = cnt
             except Exception:
                 tables[table] = -1
+
+        # Flip status to degraded if any critical table is missing or empty
+        CRITICAL_TABLES = {
+            "tth_communes", "facilities_tth", "douars_geolocated",
+            "r1_villages", "r2_plans",
+        }
+        degraded = [t for t in CRITICAL_TABLES if tables.get(t, -1) <= 0]
+        if degraded:
+            status = "degraded"
+            database_status = f"critical tables missing or empty: {', '.join(sorted(degraded))}"
+
     except Exception as exc:
         status = "degraded"
         database_status = f"error: {str(exc)}"
@@ -49,7 +60,6 @@ def health_check(db: Session = Depends(get_db)) -> HealthResponse:
         version="0.5.0",
         timestamp=datetime.now(timezone.utc).isoformat(),
     )
-
 
 @router.get("/methodology", response_model=MethodologyResponse)
 def methodology() -> MethodologyResponse:
