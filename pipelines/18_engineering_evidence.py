@@ -71,8 +71,9 @@ def main() -> None:
             "best_mae_value": round(float(m1_table.iloc[0]["MAE"]), 3),
             "best_rank": m1_table.sort_values("Spearman", ascending=False).iloc[0]["model"],
             "note": (
-                "LightGBM has the lowest MAE and the best Spearman rank correlation. "
-                "HistGradientBoosting has the best RMSE/R²; this is reported, not hidden. "
+                "Ridge(alpha=1.0) wins the honest spatial CV across MAE, RMSE, R², and "
+                "Spearman rank correlation on the 580 located douars. LightGBM, random "
+                "forest, and HistGradientBoosting are retained as nonlinear benchmarks; "
                 "R1 is a ranking/prioritisation layer, so MAE and rank stability are the "
                 "decision-relevant metrics."
             ),
