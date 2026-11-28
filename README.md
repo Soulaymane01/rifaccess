@@ -93,7 +93,7 @@ make db-check       # verify table row counts
 
 | Item | Status |
 |---|---|
-| Core data | **26/26 files, 488.5 MB**, manifest with SHA-256 |
+| Core data | **28/28 files, 504.6 MB**, manifest with SHA-256 |
 | HCP douars | **3,017** douars, 8 provinces, 129 rural communes, 591 fractions |
 | HCP distances | 6 columns: paved road, carrossable road, primary, collège, lycée, health centre/hospital |
 | Communes | **146 polygons** from OSM `admin_level=8`, saved as GeoPackage |
@@ -102,17 +102,17 @@ make db-check       # verify table row counts
 | Population grid | WorldPop 2024, 100 m |
 | Maps | `output/maps/tth_communes.png`, `output/maps/tth_facilities.png` |
 | Tables | `output/tables/hcp_douars_by_province.csv` |
-| Geoinfo bundle | Verified 33/33; 146 communes, 3,017 douars, 792 access rows, metrics match |
-| M1 baseline | Winter health time surrogate: spatial CV MAE **15.4 min**, R² **0.46**, calibrated 80% interval |
-| Desk validation | Confidence-aware R1: high-confidence gap **22.7 pp** vs all **29.9 pp**; top-20 unstable; low tier not decision-grade |
-| M2 candidate sites + suitability | 523 feasible; **480 eligible** after protected-area/100-yr-flood exclusions; 65 health centres; AUC **0.954** / AP **0.814** |
-| R2 scenarios | 27 plans; 8M/60 balanced: **+1.77 pp**, 6,192 people, equity group **+985**; 60 min is the binding threshold; all-demand primary; equity group = vulnerability ∩ EARI; protected/flood-100 excluded |
-| Isolation index | **EARI** adopted as the R1 priority/display index; old R1 score kept as reference; R2 health equity group = **vulnerability ∩ EARI** (38 douars / 13,295 people) |
+| Geoinfo bundle | Verified 37/37; 146 communes, 3,017 douars, 792 access rows (580 located), metrics match |
+| M1 baseline | Ridge surrogate: spatial CV MAE **13.9 min**, R² **0.58**, conformal 80% interval |
+| Desk validation | Confidence-aware R1: high-confidence gap **22.7 pp** vs **26.1 pp** all located; top-20 stable **18/20**; 212 unlocated reported separately |
+| M2 candidate sites + suitability | 511 feasible; **474 eligible** after protected-area/100-yr-flood exclusions; 33 located health centres; AUC **0.934** / AP **0.650** |
+| R2 scenarios | 27 plans; 8M/60 efficient/balanced: **+3.49 pp**, 9,198 people, equity group **+928**; equity-first **+1.88 pp / 1,462 equity**; 60 min is the binding threshold; all-located demand primary; equity group = vulnerability ∩ EARI; protected/flood-100 excluded |
+| Isolation index | **EARI** adopted as the R1 priority/display index; old R1 score kept as reference; R2 health equity group = **vulnerability ∩ EARI** (29 douars / 9,697 people) |
 | Sensitivity | Direction robust to ±15 min, ±20% budget/cost and demand weights; exact sites are scenario-dependent |
-| School siting | Official **151 schools**; HCP **7–12** demand; **58.6%** within 30 min, **19,532** beyond; 4M/30 efficient **+2.62 pp / 1,235 children** vs equity-first **179 equity children**; school EARI group = 40 douars / 2,216 children |
+| School siting | Official **151 schools** (142 located); HCP **7–12** demand in 580 located douars; **62.6%** within 30 min, **13,383** beyond; 4M/30 efficient **+3.04 pp / 1,088 children** vs equity-first **298 equity children**; school EARI group = 35 douars / 1,653 children |
 | Capacity diagnostic | No beds/staff/classrooms; relative health pressure table + selected-site pressure (`docs/capacity.md`) |
 | Engineering evidence | Model-family comparisons, MCLP vs greedy/p-median/M2 ranking, executed notebooks (`docs/engineering-evidence.md`) |
-| Handoff package | Stable CSV/JSON contract for the dashboard/API in `output/handoff/` (schema v1.5.0, health + school, primary-age demand, EARI/equity/constraints) |
+| Handoff package | Stable CSV/JSON contract for the dashboard/API in `output/handoff/` (schema v1.6.0, health + school, primary-age demand, EARI/equity/constraints, explicit unlocated counts) |
 | Platform API | PostGIS + FastAPI, 15 endpoints, 27 health + 27 school plans, regional M1; Docker stack documented in `docs/platform-handoff.md` |
 | Final report draft | `docs/final-report.md`: findings, trade-off, limits and 10-minute pitch outline |
 | System report | `docs/system-report.md`: data flow, both ML models, decision layer, validation and improvement roadmap |

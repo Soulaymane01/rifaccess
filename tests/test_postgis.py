@@ -79,7 +79,7 @@ def test_douars_geolocated_table(db_engine):
         )
         assert "high" in conf_counts and conf_counts["high"] > 1000
         assert "medium" in conf_counts
-        assert "low" in conf_counts
+        assert "unlocated" in conf_counts and conf_counts["unlocated"] == 1078
 
 
 def test_r1_m1_table(db_engine):
@@ -114,8 +114,8 @@ def test_spatial_query_point_in_commune(db_engine):
                 """
             )
         ).scalar()
-        # Most douars fall strictly inside the commune boundary
-        assert result > 700
+        # Located douars fall strictly inside the commune boundary
+        assert result > 500
 
 
 def test_school_tables(db_engine):
@@ -128,7 +128,7 @@ def test_school_tables(db_engine):
 
 
 def test_handoff_schema_1_4_columns(db_engine):
-    """The PostGIS tables expose the 1.5.0 EARI, primary-age and constraint fields."""
+    """The PostGIS tables expose the 1.6.0 EARI, primary-age and constraint fields."""
     with db_engine.connect() as conn:
         village_cols = {
             r[0]

@@ -29,7 +29,9 @@ class FacilityFeature(BaseModel):
     """Standard GeoJSON Feature for a facility."""
     type: str = "Feature"
     id: str
-    geometry: GeometryPoint
+    geometry: Optional[GeometryPoint] = Field(
+        None, description="Null for facilities whose coordinates are not known"
+    )
     properties: FacilityProperties
 
 

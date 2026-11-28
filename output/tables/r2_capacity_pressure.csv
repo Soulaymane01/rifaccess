@@ -1,55 +1,55 @@
 ﻿plan_id,site_id,commune_name_fr,constraint_status,newly_assigned_population,douars,threshold_min,objective,supply_weight_assumption,demand_per_supply,pressure_vs_existing_median,overload_flag
-balanced_12M_120min,M2-0511,Bni Mansour,flagged_near_river_100m,1204.0,1,120,balanced,0.5,2408.0,0.11672321861366941,0
-balanced_12M_120min,M2-0468,Tizgane,eligible,245.0,1,120,balanced,0.5,490.0,0.02375181774115366,0
-balanced_12M_120min,M2-0480,Bni Smih,flagged_near_river_100m,90.0,1,120,balanced,0.5,180.0,0.00872515753756665,0
-balanced_12M_60min,M2-0389,Mansoura,eligible,5063.0,4,60,balanced,0.5,10126.0,0.490838584585555,0
-balanced_12M_60min,M2-0502,Ouaouzgane,eligible,3377.0,6,60,balanced,0.5,6754.0,0.3273873000484731,0
-balanced_12M_60min,M2-0462,Tizgane,eligible,1129.0,3,60,balanced,0.5,2258.0,0.10945225399903054,0
-balanced_12M_90min,M2-0511,Bni Mansour,flagged_near_river_100m,1204.0,1,90,balanced,0.5,2408.0,0.11672321861366941,0
-balanced_12M_90min,M2-0190,Derdara,eligible,1202.0,3,90,balanced,0.5,2404.0,0.11652932622394571,0
-balanced_12M_90min,M2-0022,Bab Berred,eligible,617.0,1,90,balanced,0.5,1234.0,0.05981580222976248,0
-balanced_4M_120min,M2-0468,Tizgane,eligible,245.0,1,120,balanced,0.5,490.0,0.02375181774115366,0
-balanced_4M_60min,M2-0483,Bni Smih,eligible,1268.0,3,60,balanced,0.5,2536.0,0.12292777508482793,0
-balanced_4M_90min,M2-0190,Derdara,eligible,1202.0,3,90,balanced,0.5,2404.0,0.11652932622394571,0
-balanced_8M_120min,M2-0511,Bni Mansour,flagged_near_river_100m,1204.0,1,120,balanced,0.5,2408.0,0.11672321861366941,0
-balanced_8M_120min,M2-0468,Tizgane,eligible,245.0,1,120,balanced,0.5,490.0,0.02375181774115366,0
-balanced_8M_60min,M2-0389,Mansoura,eligible,5063.0,4,60,balanced,0.5,10126.0,0.490838584585555,0
-balanced_8M_60min,M2-0462,Tizgane,eligible,1129.0,3,60,balanced,0.5,2258.0,0.10945225399903054,0
-balanced_8M_90min,M2-0511,Bni Mansour,flagged_near_river_100m,1204.0,1,90,balanced,0.5,2408.0,0.11672321861366941,0
-balanced_8M_90min,M2-0190,Derdara,eligible,1202.0,3,90,balanced,0.5,2404.0,0.11652932622394571,0
-efficient_12M_120min,M2-0511,Bni Mansour,flagged_near_river_100m,1204.0,1,120,efficient,0.5,2408.0,0.11672321861366941,0
-efficient_12M_120min,M2-0468,Tizgane,eligible,245.0,1,120,efficient,0.5,490.0,0.02375181774115366,0
-efficient_12M_120min,M2-0480,Bni Smih,flagged_near_river_100m,90.0,1,120,efficient,0.5,180.0,0.00872515753756665,0
-efficient_12M_60min,M2-0389,Mansoura,eligible,5063.0,4,60,efficient,0.5,10126.0,0.490838584585555,0
-efficient_12M_60min,M2-0502,Ouaouzgane,eligible,3377.0,6,60,efficient,0.5,6754.0,0.3273873000484731,0
-efficient_12M_60min,M2-0483,Bni Smih,eligible,1268.0,3,60,efficient,0.5,2536.0,0.12292777508482793,0
-efficient_12M_90min,M2-0511,Bni Mansour,flagged_near_river_100m,1204.0,1,90,efficient,0.5,2408.0,0.11672321861366941,0
-efficient_12M_90min,M2-0190,Derdara,eligible,1202.0,3,90,efficient,0.5,2404.0,0.11652932622394571,0
-efficient_12M_90min,M2-0022,Bab Berred,eligible,617.0,1,90,efficient,0.5,1234.0,0.05981580222976248,0
-efficient_4M_120min,M2-0511,Bni Mansour,flagged_near_river_100m,1204.0,1,120,efficient,0.5,2408.0,0.11672321861366941,0
-efficient_4M_60min,M2-0389,Mansoura,eligible,5063.0,4,60,efficient,0.5,10126.0,0.490838584585555,0
-efficient_4M_90min,M2-0190,Derdara,eligible,1202.0,3,90,efficient,0.5,2404.0,0.11652932622394571,0
-efficient_8M_120min,M2-0511,Bni Mansour,flagged_near_river_100m,1204.0,1,120,efficient,0.5,2408.0,0.11672321861366941,0
-efficient_8M_120min,M2-0468,Tizgane,eligible,245.0,1,120,efficient,0.5,490.0,0.02375181774115366,0
-efficient_8M_60min,M2-0389,Mansoura,eligible,5063.0,4,60,efficient,0.5,10126.0,0.490838584585555,0
-efficient_8M_60min,M2-0502,Ouaouzgane,eligible,3377.0,6,60,efficient,0.5,6754.0,0.3273873000484731,0
-efficient_8M_90min,M2-0511,Bni Mansour,flagged_near_river_100m,1204.0,1,90,efficient,0.5,2408.0,0.11672321861366941,0
-efficient_8M_90min,M2-0190,Derdara,eligible,1202.0,3,90,efficient,0.5,2404.0,0.11652932622394571,0
-equity_first_12M_120min,M2-0511,Bni Mansour,flagged_near_river_100m,1204.0,1,120,equity_first,0.5,2408.0,0.11672321861366941,0
-equity_first_12M_120min,M2-0468,Tizgane,eligible,245.0,1,120,equity_first,0.5,490.0,0.02375181774115366,0
-equity_first_12M_120min,M2-0480,Bni Smih,flagged_near_river_100m,90.0,1,120,equity_first,0.5,180.0,0.00872515753756665,0
-equity_first_12M_60min,M2-0483,Bni Smih,eligible,1268.0,3,60,equity_first,0.5,2536.0,0.12292777508482793,0
-equity_first_12M_60min,M2-0462,Tizgane,eligible,1129.0,3,60,equity_first,0.5,2258.0,0.10945225399903054,0
-equity_first_12M_60min,M2-0426,Bni Bouzra,eligible,165.0,1,60,equity_first,0.5,330.0,0.015996122152205527,0
-equity_first_12M_90min,M2-0511,Bni Mansour,flagged_near_river_100m,1204.0,1,90,equity_first,0.5,2408.0,0.11672321861366941,0
-equity_first_12M_90min,M2-0190,Derdara,eligible,1202.0,3,90,equity_first,0.5,2404.0,0.11652932622394571,0
-equity_first_12M_90min,M2-0022,Bab Berred,eligible,617.0,1,90,equity_first,0.5,1234.0,0.05981580222976248,0
-equity_first_4M_120min,M2-0468,Tizgane,eligible,245.0,1,120,equity_first,0.5,490.0,0.02375181774115366,0
-equity_first_4M_60min,M2-0462,Tizgane,eligible,1129.0,3,60,equity_first,0.5,2258.0,0.10945225399903054,0
-equity_first_4M_90min,M2-0190,Derdara,eligible,1202.0,3,90,equity_first,0.5,2404.0,0.11652932622394571,0
-equity_first_8M_120min,M2-0511,Bni Mansour,flagged_near_river_100m,1204.0,1,120,equity_first,0.5,2408.0,0.11672321861366941,0
-equity_first_8M_120min,M2-0468,Tizgane,eligible,245.0,1,120,equity_first,0.5,490.0,0.02375181774115366,0
-equity_first_8M_60min,M2-0483,Bni Smih,eligible,1268.0,3,60,equity_first,0.5,2536.0,0.12292777508482793,0
-equity_first_8M_60min,M2-0462,Tizgane,eligible,1129.0,3,60,equity_first,0.5,2258.0,0.10945225399903054,0
-equity_first_8M_90min,M2-0511,Bni Mansour,flagged_near_river_100m,1204.0,1,90,equity_first,0.5,2408.0,0.11672321861366941,0
-equity_first_8M_90min,M2-0190,Derdara,eligible,1202.0,3,90,equity_first,0.5,2404.0,0.11652932622394571,0
+balanced_12M_120min,M2-0482,M'tioua,eligible,299.0,2,120,balanced,0.5,598.0,0.028623396515412597,0
+balanced_12M_120min,M2-0457,Tizgane,eligible,245.0,1,120,balanced,0.5,490.0,0.023453953666475204,0
+balanced_12M_120min,M2-0494,Ouaouzgane,eligible,0.0,0,120,balanced,0.5,0.0,0.0,0
+balanced_12M_60min,M2-0381,Mansoura,eligible,5297.0,5,60,balanced,0.5,10594.0,0.5070840513115068,0
+balanced_12M_60min,M2-0395,Oued Malha,eligible,4089.0,8,60,balanced,0.5,8178.0,0.3914417001723148,0
+balanced_12M_60min,M2-0499,Bni Mansour,flagged_near_river_100m,3701.0,10,60,balanced,0.5,7402.0,0.3542982959984683,0
+balanced_12M_90min,M2-0016,Bab Berred,eligible,617.0,1,90,balanced,0.5,1234.0,0.05906567107026613,0
+balanced_12M_90min,M2-0504,Bni Mansour,flagged_near_river_100m,543.0,2,90,balanced,0.5,1086.0,0.05198161975875933,0
+balanced_12M_90min,M2-0296,Tanaqoub,eligible,465.0,2,90,balanced,0.5,930.0,0.04451464675473866,0
+balanced_4M_120min,M2-0457,Tizgane,eligible,245.0,1,120,balanced,0.5,490.0,0.023453953666475204,0
+balanced_4M_60min,M2-0499,Bni Mansour,flagged_near_river_100m,3701.0,10,60,balanced,0.5,7402.0,0.3542982959984683,0
+balanced_4M_90min,M2-0504,Bni Mansour,flagged_near_river_100m,543.0,2,90,balanced,0.5,1086.0,0.05198161975875933,0
+balanced_8M_120min,M2-0482,M'tioua,eligible,299.0,2,120,balanced,0.5,598.0,0.028623396515412597,0
+balanced_8M_120min,M2-0457,Tizgane,eligible,245.0,1,120,balanced,0.5,490.0,0.023453953666475204,0
+balanced_8M_60min,M2-0380,Mansoura,eligible,5497.0,11,60,balanced,0.5,10994.0,0.5262301359372008,0
+balanced_8M_60min,M2-0499,Bni Mansour,flagged_near_river_100m,3701.0,10,60,balanced,0.5,7402.0,0.3542982959984683,0
+balanced_8M_90min,M2-0016,Bab Berred,eligible,617.0,1,90,balanced,0.5,1234.0,0.05906567107026613,0
+balanced_8M_90min,M2-0504,Bni Mansour,flagged_near_river_100m,543.0,2,90,balanced,0.5,1086.0,0.05198161975875933,0
+efficient_12M_120min,M2-0482,M'tioua,eligible,299.0,2,120,efficient,0.5,598.0,0.028623396515412597,0
+efficient_12M_120min,M2-0457,Tizgane,eligible,245.0,1,120,efficient,0.5,490.0,0.023453953666475204,0
+efficient_12M_120min,M2-0494,Ouaouzgane,eligible,0.0,0,120,efficient,0.5,0.0,0.0,0
+efficient_12M_60min,M2-0381,Mansoura,eligible,5297.0,5,60,efficient,0.5,10594.0,0.5070840513115068,0
+efficient_12M_60min,M2-0395,Oued Malha,eligible,4089.0,8,60,efficient,0.5,8178.0,0.3914417001723148,0
+efficient_12M_60min,M2-0499,Bni Mansour,flagged_near_river_100m,3701.0,10,60,efficient,0.5,7402.0,0.3542982959984683,0
+efficient_12M_90min,M2-0016,Bab Berred,eligible,617.0,1,90,efficient,0.5,1234.0,0.05906567107026613,0
+efficient_12M_90min,M2-0504,Bni Mansour,flagged_near_river_100m,543.0,2,90,efficient,0.5,1086.0,0.05198161975875933,0
+efficient_12M_90min,M2-0296,Tanaqoub,eligible,465.0,2,90,efficient,0.5,930.0,0.04451464675473866,0
+efficient_4M_120min,M2-0482,M'tioua,eligible,299.0,2,120,efficient,0.5,598.0,0.028623396515412597,0
+efficient_4M_60min,M2-0380,Mansoura,eligible,5497.0,11,60,efficient,0.5,10994.0,0.5262301359372008,0
+efficient_4M_90min,M2-0504,Bni Mansour,flagged_near_river_100m,543.0,2,90,efficient,0.5,1086.0,0.05198161975875933,0
+efficient_8M_120min,M2-0482,M'tioua,eligible,299.0,2,120,efficient,0.5,598.0,0.028623396515412597,0
+efficient_8M_120min,M2-0457,Tizgane,eligible,245.0,1,120,efficient,0.5,490.0,0.023453953666475204,0
+efficient_8M_60min,M2-0380,Mansoura,eligible,5497.0,11,60,efficient,0.5,10994.0,0.5262301359372008,0
+efficient_8M_60min,M2-0499,Bni Mansour,flagged_near_river_100m,3701.0,10,60,efficient,0.5,7402.0,0.3542982959984683,0
+efficient_8M_90min,M2-0016,Bab Berred,eligible,617.0,1,90,efficient,0.5,1234.0,0.05906567107026613,0
+efficient_8M_90min,M2-0504,Bni Mansour,flagged_near_river_100m,543.0,2,90,efficient,0.5,1086.0,0.05198161975875933,0
+equity_first_12M_120min,M2-0482,M'tioua,eligible,299.0,2,120,equity_first,0.5,598.0,0.028623396515412597,0
+equity_first_12M_120min,M2-0457,Tizgane,eligible,245.0,1,120,equity_first,0.5,490.0,0.023453953666475204,0
+equity_first_12M_120min,M2-0494,Ouaouzgane,eligible,0.0,0,120,equity_first,0.5,0.0,0.0,0
+equity_first_12M_60min,M2-0499,Bni Mansour,flagged_near_river_100m,3701.0,10,60,equity_first,0.5,7402.0,0.3542982959984683,0
+equity_first_12M_60min,M2-0470,Bni Smih,eligible,1268.0,3,60,equity_first,0.5,2536.0,0.12138617652690024,0
+equity_first_12M_60min,M2-0451,Tizgane,eligible,409.0,2,60,equity_first,0.5,818.0,0.039153743059544326,0
+equity_first_12M_90min,M2-0016,Bab Berred,eligible,617.0,1,90,equity_first,0.5,1234.0,0.05906567107026613,0
+equity_first_12M_90min,M2-0504,Bni Mansour,flagged_near_river_100m,543.0,2,90,equity_first,0.5,1086.0,0.05198161975875933,0
+equity_first_12M_90min,M2-0296,Tanaqoub,eligible,465.0,2,90,equity_first,0.5,930.0,0.04451464675473866,0
+equity_first_4M_120min,M2-0457,Tizgane,eligible,245.0,1,120,equity_first,0.5,490.0,0.023453953666475204,0
+equity_first_4M_60min,M2-0499,Bni Mansour,flagged_near_river_100m,3701.0,10,60,equity_first,0.5,7402.0,0.3542982959984683,0
+equity_first_4M_90min,M2-0504,Bni Mansour,flagged_near_river_100m,543.0,2,90,equity_first,0.5,1086.0,0.05198161975875933,0
+equity_first_8M_120min,M2-0482,M'tioua,eligible,299.0,2,120,equity_first,0.5,598.0,0.028623396515412597,0
+equity_first_8M_120min,M2-0457,Tizgane,eligible,245.0,1,120,equity_first,0.5,490.0,0.023453953666475204,0
+equity_first_8M_60min,M2-0499,Bni Mansour,flagged_near_river_100m,3701.0,10,60,equity_first,0.5,7402.0,0.3542982959984683,0
+equity_first_8M_60min,M2-0470,Bni Smih,eligible,1268.0,3,60,equity_first,0.5,2536.0,0.12138617652690024,0
+equity_first_8M_90min,M2-0016,Bab Berred,eligible,617.0,1,90,equity_first,0.5,1234.0,0.05906567107026613,0
+equity_first_8M_90min,M2-0504,Bni Mansour,flagged_near_river_100m,543.0,2,90,equity_first,0.5,1086.0,0.05198161975875933,0

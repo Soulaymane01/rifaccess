@@ -197,6 +197,12 @@ def main() -> None:
         demand = attach_official_school_access(demand, access)
     else:
         print("WARNING: official school access missing; EARI/ABI use old Stage 05 school times")
+    n_total_demand = len(demand)
+    demand = demand[demand["time_health_centre_winter_moderate_min"].notna()].reset_index(drop=True)
+    print(
+        f"located demand: {len(demand)} of {n_total_demand} douars "
+        f"({n_total_demand - len(demand)} unlocated excluded)"
+    )
     demand = add_eari(demand, params)
     demand = demand.sort_values("douar_code").reset_index(drop=True)
 

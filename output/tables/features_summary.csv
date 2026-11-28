@@ -1,2 +1,2 @@
-﻿province_fr,douars,population,median_target_min,p90_target_min,high_confidence,low_confidence
-Chefchaouen,792,349519.0,32.075,80.86299999999999,454,212
+﻿province_fr,douars,population,median_target_min,p90_target_min,high_confidence,medium_confidence,unlocated,located
+Chefchaouen,792,349519.0,35.09,78.25,454,126,212,580

@@ -75,7 +75,7 @@ def list_facilities(
 
     features = []
     for r in rows:
-        geom_data = json.loads(r.geom_json) if r.geom_json else {"type": "Point", "coordinates": [0.0, 0.0]}
+        geom_data = json.loads(r.geom_json) if r.geom_json else None
         props = FacilityProperties(
             facility_id=r.facility_id,
             name=r.name,
@@ -89,7 +89,7 @@ def list_facilities(
         features.append(
             FacilityFeature(
                 id=r.facility_id,
-                geometry=GeometryPoint(**geom_data),
+                geometry=GeometryPoint(**geom_data) if geom_data else None,
                 properties=props,
             )
         )
@@ -129,7 +129,7 @@ def get_facility(
             detail=f"Facility '{facility_id}' not found.",
         )
 
-    geom_data = json.loads(row.geom_json) if row.geom_json else {"type": "Point", "coordinates": [0.0, 0.0]}
+    geom_data = json.loads(row.geom_json) if row.geom_json else None
     props = FacilityProperties(
         facility_id=row.facility_id,
         name=row.name,
@@ -143,6 +143,6 @@ def get_facility(
 
     return FacilityFeature(
         id=row.facility_id,
-        geometry=GeometryPoint(**geom_data),
+        geometry=GeometryPoint(**geom_data) if geom_data else None,
         properties=props,
     )

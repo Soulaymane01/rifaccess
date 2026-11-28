@@ -57,7 +57,7 @@ def health_check(db: Session = Depends(get_db)) -> HealthResponse:
         database=database_status,
         postgis_version=postgis_version,
         tables=tables,
-        version="0.5.0",
+        version="0.6.0",
         timestamp=datetime.now(timezone.utc).isoformat(),
     )
 

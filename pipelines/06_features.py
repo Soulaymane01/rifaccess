@@ -46,21 +46,32 @@ def normalize_code(series: pd.Series) -> pd.Series:
 
 
 def add_spatial_context(df: pd.DataFrame) -> pd.DataFrame:
-    """Population in 5/10/15 km, distance to commune centroid, commune context."""
-    points = gpd.GeoDataFrame(
-        df[["douar_code", "commune_code", "population", "lat", "lon"]].copy(),
-        geometry=gpd.points_from_xy(df["lon"], df["lat"]),
-        crs="EPSG:4326",
-    ).to_crs(METRIC_CRS)
-    coords = np.column_stack([points.geometry.x, points.geometry.y])
-    tree = cKDTree(coords)
+    """Population in 5/10/15 km, distance to commune centroid, commune context.
 
+    Spatial context is computed only for douars with real coordinates. Unlocated
+    douars keep ``NaN`` context; no synthetic point is substituted.
+    """
+    out = df.copy()
+    located = out["lat"].notna() & out["lon"].notna()
     for radius_km in (5, 10, 15):
-        idx = tree.query_ball_point(coords, r=radius_km * 1000.0)
-        pop = df["population"].to_numpy()
-        df[f"population_{radius_km}km"] = [
-            float(pop[np.asarray(ii)].sum()) for ii in idx
-        ]
+        out[f"population_{radius_km}km"] = np.nan
+    out["dist_commune_centroid_km"] = np.nan
+
+    if located.any():
+        points = gpd.GeoDataFrame(
+            out.loc[located, ["douar_code", "commune_code", "population", "lat", "lon"]].copy(),
+            geometry=gpd.points_from_xy(out.loc[located, "lon"], out.loc[located, "lat"]),
+            crs="EPSG:4326",
+        ).to_crs(METRIC_CRS)
+        coords = np.column_stack([points.geometry.x, points.geometry.y])
+        tree = cKDTree(coords)
+        pop = out.loc[located, "population"].to_numpy()
+
+        for radius_km in (5, 10, 15):
+            idx = tree.query_ball_point(coords, r=radius_km * 1000.0)
+            out.loc[located, f"population_{radius_km}km"] = [
+                float(pop[np.asarray(ii)].sum()) for ii in idx
+            ]
 
     communes = gpd.read_file(INTERIM_DIR / "osm" / "tth_communes.gpkg")
     communes["commune_code"] = communes["commune_code"].astype(str)
@@ -77,16 +88,19 @@ def add_spatial_context(df: pd.DataFrame) -> pd.DataFrame:
     cent_map = dict(zip(cent_df["commune_code"], zip(cent_df["centroid_x"], cent_df["centroid_y"])))
     area_map = dict(zip(cent_df["commune_code"], cent_df["commune_area_km2"]))
 
-    cx = df["commune_code"].map(lambda c: cent_map.get(c, (np.nan, np.nan))[0]).to_numpy()
-    cy = df["commune_code"].map(lambda c: cent_map.get(c, (np.nan, np.nan))[1]).to_numpy()
-    df["dist_commune_centroid_km"] = np.hypot(coords[:, 0] - cx, coords[:, 1] - cy) / 1000.0
-    df["commune_area_km2"] = df["commune_code"].map(area_map)
+    if located.any():
+        cx = out.loc[located, "commune_code"].map(lambda c: cent_map.get(c, (np.nan, np.nan))[0]).to_numpy()
+        cy = out.loc[located, "commune_code"].map(lambda c: cent_map.get(c, (np.nan, np.nan))[1]).to_numpy()
+        out.loc[located, "dist_commune_centroid_km"] = (
+            np.hypot(coords[:, 0] - cx, coords[:, 1] - cy) / 1000.0
+        )
+    out["commune_area_km2"] = out["commune_code"].map(area_map)
 
-    commune_pop = df.groupby("commune_code")["population"].sum()
-    commune_n = df.groupby("commune_code").size()
-    df["commune_population"] = df["commune_code"].map(commune_pop)
-    df["commune_douar_count"] = df["commune_code"].map(commune_n)
-    return df
+    commune_pop = out.groupby("commune_code")["population"].sum()
+    commune_n = out.groupby("commune_code").size()
+    out["commune_population"] = out["commune_code"].map(commune_pop)
+    out["commune_douar_count"] = out["commune_code"].map(commune_n)
+    return out
 
 
 def main() -> None:
@@ -146,7 +160,7 @@ def main() -> None:
             "commune_area_km2", "commune_douar_count",
         ],
         "confidence": [
-            "confidence_score", "conf_high", "conf_medium", "conf_low",
+            "confidence_score", "conf_high", "conf_medium", "conf_unlocated",
         ],
         "geolocation": [c for c in df.columns if c.startswith("geo_")],
     }
@@ -163,7 +177,9 @@ def main() -> None:
         median_target_min=(TARGET, "median"),
         p90_target_min=(TARGET, lambda s: s.quantile(0.9)),
         high_confidence=("confidence", lambda s: (s == "high").sum()),
-        low_confidence=("confidence", lambda s: (s == "low").sum()),
+        medium_confidence=("confidence", lambda s: (s == "medium").sum()),
+        unlocated=("confidence", lambda s: (s == "unlocated").sum()),
+        located=("lat", lambda s: s.notna().sum()),
     ).reset_index()
     summary.to_csv(OUTPUT_DIR / "tables" / "features_summary.csv", index=False, encoding="utf-8-sig")
 

@@ -33,20 +33,24 @@ def read_parquet(path: Path) -> pd.DataFrame:
 
 
 def metrics(df: pd.DataFrame) -> dict:
-    pop = df["population"].to_numpy(dtype=float)
+    valid = df[df[TARGET].notna()].copy()
+    pop = valid["population"].to_numpy(dtype=float)
     total = pop.sum()
     out = {
         "n": len(df),
-        "population": int(total),
-        "rai_classic_pct": 100 * np.sum(df["rai_classic_flag"].to_numpy() * pop) / total,
-        "rai_time_summer_pct": 100 * np.sum(df["rai_time_summer_flag"].to_numpy() * pop) / total,
-        "rai_time_winter_pct": 100 * np.sum(df["rai_time_winter_moderate_flag"].to_numpy() * pop) / total,
+        "n_located": int(len(valid)),
+        "n_unlocated": int(len(df) - len(valid)),
+        "population_total": int(df["population"].sum()),
+        "population_located": int(total),
+        "rai_classic_pct": 100 * np.sum(valid["rai_classic_flag"].to_numpy(dtype=float) * pop) / total,
+        "rai_time_summer_pct": 100 * np.sum(valid["rai_time_summer_flag"].to_numpy(dtype=float) * pop) / total,
+        "rai_time_winter_pct": 100 * np.sum(valid["rai_time_winter_moderate_flag"].to_numpy(dtype=float) * pop) / total,
     }
     out["isolation_gap_summer_pp"] = out["rai_classic_pct"] - out["rai_time_summer_pct"]
     out["isolation_gap_winter_pp"] = out["rai_classic_pct"] - out["rai_time_winter_pct"]
     for season in ("summer", "winter_moderate"):
         col = f"time_health_centre_{season}_min"
-        out[f"pop_over_60_health_{season}"] = int(pop[df[col].to_numpy() > 60].sum())
+        out[f"pop_over_60_health_{season}"] = int(pop[valid[col].to_numpy() > 60].sum())
     return out
 
 
@@ -98,8 +102,8 @@ def main() -> int:
         gr = read_parquet(R / "interim/douars_geolocated.parquet")
         add("douars rows", 3017, len(gb), len(gr), "PASS" if len(gb) == 3017 else "FAIL")
         counts = gb["confidence"].value_counts().to_dict()
-        add("confidence tiers", "high/medium/low", str(counts), str(gr["confidence"].value_counts().to_dict()),
-            "PASS" if set(counts) == {"high", "medium", "low"} else "FAIL")
+        add("confidence tiers", "high/medium/unlocated", str(counts), str(gr["confidence"].value_counts().to_dict()),
+            "PASS" if set(counts) == {"high", "medium", "unlocated"} else "FAIL")
         add("confidence distribution", str(gr["confidence"].value_counts().to_dict()),
             str(counts), str(gr["confidence"].value_counts().to_dict()),
             "PASS" if counts == gr["confidence"].value_counts().to_dict() else "WARN")
@@ -116,7 +120,8 @@ def main() -> int:
         add("access target present", TARGET, TARGET in ab.columns, TARGET in ar.columns,
             "PASS" if TARGET in ab.columns else "FAIL")
         mb, mr = metrics(ab), metrics(ar)
-        for key in ("rai_classic_pct", "rai_time_summer_pct", "rai_time_winter_pct",
+        for key in ("n_located", "n_unlocated", "population_located", "population_total",
+                    "rai_classic_pct", "rai_time_summer_pct", "rai_time_winter_pct",
                     "isolation_gap_summer_pp", "isolation_gap_winter_pp",
                     "pop_over_60_health_summer", "pop_over_60_health_winter_moderate"):
             add(f"metric:{key}", round(mr[key], 1), round(mb[key], 1), round(mr[key], 1),
@@ -128,8 +133,8 @@ def main() -> int:
     try:
         fb = read_parquet(B / "interim/facilities_tth.parquet")
         fr = read_parquet(R / "interim/facilities_tth.parquet")
-        add("facilities rows", "~1522", len(fb), len(fr),
-            "PASS" if abs(len(fb) - len(fr)) <= 2 else "WARN")
+        add("facilities rows", 1502, len(fb), len(fr),
+            "PASS" if len(fb) == 1502 and len(fr) == 1502 else "WARN")
         add("facility types", "4 types", str(fb["type"].value_counts().to_dict()),
             str(fr["type"].value_counts().to_dict()),
             "PASS" if fb["type"].value_counts().to_dict() == fr["type"].value_counts().to_dict() else "FAIL",

@@ -1,14 +1,14 @@
 {
   "label": "health_centre_presence",
-  "n_positives": 65,
+  "n_positives": 33,
   "n_pseudo_absences": 320,
   "spatial_cv": {
-    "auc": 0.9544711538461539,
-    "average_precision": 0.814094367598398
+    "auc": 0.934375,
+    "average_precision": 0.6499406336179645
   },
   "random_cv": {
-    "auc": 0.9832692307692308,
-    "average_precision": 0.9374979120789152
+    "auc": 0.9754734848484848,
+    "average_precision": 0.8551609023027322
   },
   "features": [
     "elevation_m",

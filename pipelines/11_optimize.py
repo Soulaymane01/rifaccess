@@ -16,7 +16,7 @@ Outputs
 -------
 output/tables/r2_plans.csv
 output/tables/r2_sites.csv
-output/maps/r2_plans.png
+output/maps/r2_plans.png + .svg
 """
 
 from __future__ import annotations
@@ -33,6 +33,12 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from rifaccess.cartography import (
+    draw_base_context,
+    draw_categorical_points,
+    ensure_crs,
+    render_project_map,
+)  # noqa: E402
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
 from rifaccess.index import add_eari, attach_official_school_access  # noqa: E402
@@ -93,6 +99,12 @@ def main() -> None:
         print(f"official school access: {len(access)} douars (EARI/ABI use official school times)")
     else:
         print("WARNING: official school access missing; EARI/ABI use old Stage 05 school times")
+    n_total_demand = len(demand)
+    demand = demand[demand["time_health_centre_winter_moderate_min"].notna()].reset_index(drop=True)
+    print(
+        f"located demand: {len(demand)} of {n_total_demand} douars "
+        f"({n_total_demand - len(demand)} unlocated excluded)"
+    )
     demand = add_eari(demand, params)
     n_all = len(demand)
     if args.confidence == "high":
@@ -222,24 +234,55 @@ def main() -> None:
     if map_plan:
         plan_id, selected_sites, after_cov, threshold = map_plan
         communes = gpd.read_file(INTERIM_DIR / "osm" / "tth_communes.gpkg")
-        prov = communes[communes["province"] == "Chefchaouen"]
-        fig, ax = plt.subplots(figsize=(12, 10))
-        prov.plot(ax=ax, color="#F9FAFB", edgecolor="#9CA3AF", linewidth=0.8)
-        dem = gpd.GeoDataFrame(demand, geometry=gpd.points_from_xy(demand["lon"], demand["lat"]), crs="EPSG:4326")
-        dem.plot(ax=ax, color=np.where(after_cov, "#059669", "#DC2626"), markersize=8, alpha=0.6)
-        sel = gpd.GeoDataFrame(selected_sites, geometry=gpd.points_from_xy(selected_sites["lon"], selected_sites["lat"]), crs="EPSG:4326")
-        sel.plot(ax=ax, color="#111827", marker="*", markersize=260)
-        from matplotlib.lines import Line2D
-        handles = [
-            Line2D([0], [0], marker="o", linestyle="", color="#059669", markersize=7, label=f"Covered within {threshold} min"),
-            Line2D([0], [0], marker="o", linestyle="", color="#DC2626", markersize=7, label=f"Still beyond {threshold} min"),
-            Line2D([0], [0], marker="*", linestyle="", color="#111827", markersize=14, label="Selected sites"),
-        ]
-        ax.set_title(f"R2 — {plan_id} ({args.confidence} demand, winter ≤ {threshold} min)", fontsize=14, weight="bold")
-        ax.set_axis_off(); ax.legend(handles=handles, loc="lower left")
-        plt.tight_layout()
-        fig.savefig(OUTPUT_DIR / "maps" / "r2_plans.png", dpi=180, bbox_inches="tight")
-        plt.close(fig)
+        prov_only = communes[communes["province"] == "Chefchaouen"]
+        dem_map = demand.copy()
+        dem_map["statut"] = np.where(
+            after_cov, f"Couvert ≤ {threshold} min", f"Encore > {threshold} min"
+        )
+        dem_gdf = ensure_crs(
+            gpd.GeoDataFrame(dem_map, geometry=gpd.points_from_xy(dem_map["lon"], dem_map["lat"]), crs="EPSG:4326")
+        )
+        sel = ensure_crs(
+            gpd.GeoDataFrame(selected_sites, geometry=gpd.points_from_xy(selected_sites["lon"], selected_sites["lat"]), crs="EPSG:4326")
+        )
+        colors = {
+            f"Couvert ≤ {threshold} min": "#009E73",
+            f"Encore > {threshold} min": "#D55E00",
+        }
+
+        def draw(ax, communes_m, provinces_m, roads_m, hillshade):
+            draw_base_context(ax, communes_m, provinces_m, roads_m, hillshade)
+            draw_categorical_points(
+                ax, dem_gdf, "statut", colors,
+                legend_title=f"Demande localisée ({args.confidence})",
+                markersize=9,
+                order=list(colors),
+            )
+            sel.plot(
+                ax=ax, color="#111827", marker="*", markersize=280,
+                linewidth=0.8, zorder=9, label=f"Sites retenus ({len(sel)})",
+            )
+            handles, labels = ax.get_legend_handles_labels()
+            if handles:
+                ax.legend(
+                    handles=handles, labels=labels, loc="upper left",
+                    frameon=True, framealpha=0.92, fontsize=8,
+                    title="Portefeuille R2", title_fontsize=8.5,
+                )
+
+        render_project_map(
+            communes_gdf=prov_only,
+            title=f"R2 — portefeuille {plan_id}",
+            subtitle=(
+                f"Seuil hiver ≤ {threshold} min ; budget 8 M MAD ; "
+                f"{len(sel)} site(s) ; demande {args.confidence} ({len(demand)} douars localisés)"
+            ),
+            sources_text="HCP RGPH 2024, OpenStreetMap, Copernicus DEM GLO-30 ; RifAccess Stages 05–11",
+            out_stem=OUTPUT_DIR / "maps" / "r2_plans",
+            panel_draw_fns=[draw],
+            dem_metric_path=INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif",
+            figsize=(12, 10),
+        )
 
     print(plans[["plan_id", "coverage_before_pct", "coverage_after_pct", "coverage_gain_pp",
                  "people_reached", "most_vulnerable_after_pct", "sites_selected"]].round(2).to_string(index=False))

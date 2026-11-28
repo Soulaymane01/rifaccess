@@ -17,7 +17,8 @@ Executed notebooks:
 - `notebooks/02_m2_model_selection.ipynb`
 - `notebooks/03_decision_algorithms.ipynb`
 
-Fold-level variability is included as `*_fold_mean` / `*_fold_std` columns in the CSVs; the tables below show the out-of-fold headline.
+Fold-level variability is included as `*_fold_mean` / `*_fold_std` columns in
+the CSVs; the tables below show the out-of-fold headline.
 
 Machine-readable outputs:
 
@@ -34,6 +35,8 @@ Machine-readable outputs:
 ### M1 — regression
 
 - Target: `time_health_centre_winter_moderate_min` (GIS estimate).
+- **580 located douars only.** The 212 unlocated douars have no target and are
+  excluded, not imputed.
 - **GroupKFold by commune, 5 folds.** All douars of a commune are held out
   together, so the model never sees a neighbouring village from the same
   commune.
@@ -42,8 +45,8 @@ Machine-readable outputs:
 
 ### M2 — presence classification
 
-- Positive: existing health centres / official primary schools.
-- Negative: candidate sites more than 2 km from any existing facility
+- Positive: 33 existing health centres / 142 located official primary schools.
+- Negative: 320 candidate sites more than 2 km from any existing facility
   (pseudo-absences).
 - **StratifiedGroupKFold by commune, 5 folds.**
 - Metrics: **AUC**, **average precision (AP)**, Brier. AP is the primary metric
@@ -51,75 +54,81 @@ Machine-readable outputs:
 
 ### R2 — decision algorithms
 
-- Same 792 douars, 456 eligible health sites, same travel-time matrix.
+- Same **580 located douars**, **457 new eligible health sites**, same
+  **296,380-row** travel-time matrix.
 - Same budget, threshold and per-site cost.
 - Metrics: coverage gain, people reached, equity-group people newly covered,
   mean time after, cost.
 
 ---
 
-## 2. M1 — why LightGBM?
+## 2. M1 — why Ridge?
 
 | Model | MAE | RMSE | MedAE | R² | Spearman | Bias |
 |---|---:|---:|---:|---:|---:|---:|
-| **LightGBM** | **15.41** | 31.78 | **9.67** | 0.460 | **0.768** | −2.97 |
-| Random forest | 15.55 | 31.36 | 9.58 | 0.474 | 0.761 | −1.22 |
-| HistGradientBoosting | 15.56 | **30.43** | 10.03 | **0.504** | 0.741 | −0.89 |
-| Ridge | 16.71 | 51.47 | 10.70 | −0.418 | 0.758 | −1.95 |
-| Median baseline | 23.32 | 44.42 | 14.28 | −0.056 | −0.105 | −10.09 |
+| **Ridge** | **13.88** | **18.95** | **10.09** | **0.580** | **0.687** | 0.08 |
+| Random forest | 15.11 | 20.50 | 11.80 | 0.509 | 0.666 | 0.09 |
+| LightGBM | 15.53 | 21.64 | 11.95 | 0.453 | 0.677 | −0.87 |
+| HistGradientBoosting | 15.72 | 21.21 | 11.73 | 0.474 | 0.646 | 0.79 |
+| Median baseline | 21.03 | 29.96 | 15.95 | −0.049 | −0.154 | −5.78 |
 
-**Decision: LightGBM.**
+**Decision: Ridge(alpha=1.0) with median imputation and standardisation.**
 
-- It has the **lowest MAE** and the **best Spearman rank correlation**—the two
-  metrics closest to R1 prioritisation.
-- HistGradientBoosting has better RMSE/R². That is a real trade-off and is not
-  hidden; R1 ranks villages, so MAE/rank are the decision-relevant metrics.
-- LightGBM gives native **quantile objectives** for the 10–90% interval and
-  **TreeSHAP** for explanation, both used in the product.
-- It handles the 20.7% missing HCP fields without a separate imputer.
-- Training is seconds for 792 douars.
+- It has the **lowest MAE** and the **best Spearman rank correlation** — the
+  two metrics closest to R1 prioritisation.
+- It also has the **best R²** and RMSE on this sample. There is no metric on
+  which a tree model clearly wins.
+- The fold-to-fold MAE standard deviation is 2.91 min for Ridge, versus 1.79
+  for random forest and 1.87 for LightGBM. Ridge's headline advantage is not
+  concentrated in one commune split; the notebook shows the fold table.
+- The model is transparent: standardised coefficients are directly inspectable.
+- The 80% interval is built from out-of-fold residual quantiles and reaches
+  nominal coverage (80.0%, mean width 45.5 min). A separate quantile model is
+  not required.
 
-**Not claimed:** LightGBM is not universally best. If the objective were pure
-RMSE, HistGradientBoosting would be defensible.
+**Not claimed:** Ridge is not universally best. LightGBM remains a defensible
+choice when native missing-value handling, a very large feature set or
+TreeSHAP is required. On this dataset, the measured evidence points to Ridge.
 
 ### Feature ablation — are the OSM road distances worth it?
 
-Removing the OSM road/path distances and keeping only the HCP self-reported road
-distances degrades the best M1 MAE from **15.41** to **20.85 min**, and the best
-rank correlation from **0.768** to roughly **0.50**. The full feature set is not
-decoration; it carries a large part of the spatial signal. The notebook shows
-the full comparison.
+For the winning Ridge model, removing the OSM road/path distances and keeping
+only the HCP self-reported road distances degrades MAE from **13.88** to
+**20.63 min**, R² from **0.58** to **0.073**, and rank correlation from
+**0.687** to **0.407**. The full feature set is not decoration; it carries a
+large part of the spatial signal. The notebook shows the full comparison.
 
 ---
 
-## 3. M2 — why LightGBM for health, and the school caveat
+## 3. M2 — LightGBM for health, the school caveat
 
 ### Health centres
 
 | Model | AUC | AP | Brier |
 |---|---:|---:|---:|
-| **LightGBM** | **0.954** | **0.814** | 0.081 |
-| HistGradientBoosting | 0.941 | 0.781 | 0.080 |
-| Random forest | 0.934 | 0.726 | 0.069 |
-| Logistic regression | 0.863 | 0.634 | 0.130 |
-| Prevalence baseline | 0.399 | 0.144 | 0.142 |
+| **LightGBM** | 0.934 | **0.650** | **0.064** |
+| Logistic regression | **0.939** | 0.630 | 0.087 |
+| Random forest | 0.889 | 0.645 | 0.064 |
+| HistGradientBoosting | 0.887 | 0.498 | 0.076 |
+| Prevalence baseline | 0.337 | 0.076 | 0.087 |
 
-**Decision: LightGBM.** Best AUC and AP; the non-linear terrain/road context is
-real (logistic regression loses ~0.09 AUC and ~0.18 AP).
+**Decision: LightGBM.** Best average precision and calibration on the positive
+class. Logistic regression has a marginally higher AUC but loses AP and is much
+less well calibrated. For a presence prior, AP is the primary metric.
 
 ### Primary schools
 
 | Model | AUC | AP | Brier |
 |---|---:|---:|---:|
-| Random forest | **0.959** | **0.941** | **0.066** |
-| **LightGBM** | 0.951 | 0.934 | 0.082 |
-| HistGradientBoosting | 0.950 | 0.931 | 0.084 |
-| Logistic regression | 0.889 | 0.856 | 0.124 |
-| Prevalence baseline | 0.455 | 0.299 | 0.219 |
+| Random forest | **0.957** | **0.942** | **0.066** |
+| **LightGBM** | 0.945 | 0.929 | 0.079 |
+| HistGradientBoosting | 0.943 | 0.926 | 0.081 |
+| Logistic regression | 0.900 | 0.863 | 0.116 |
+| Prevalence baseline | 0.483 | 0.299 | 0.213 |
 
 **Decision: keep LightGBM, document the caveat.**
 
-- Random forest is marginally better (≤ 0.008 AUC, ≤ 0.007 AP, better Brier).
+- Random forest is better (0.012 AUC, 0.013 AP, Brier 0.066 vs 0.079).
 - LightGBM is retained for one model family, native NaN handling, quantile /
   TreeSHAP tooling and consistency with the health model.
 - If the school model were optimised in isolation, **Random forest is a
@@ -133,14 +142,14 @@ At **8M MAD / 60 min / 4M MAD per site**, 2 sites:
 
 | Algorithm | Sites | Coverage gain | People reached | Equity newly covered | Mean time after |
 |---|---:|---:|---:|---:|---:|
-| **MCLP efficient** | 2 | **+2.41 pp** | **8,440** | 0 | 36.03 |
-| **MCLP balanced** | 2 | +1.77 pp | 6,192 | 985 | 36.25 |
-| **MCLP equity-first** | 2 | +0.69 pp | 2,397 | **1,519** | 36.62 |
-| MCLP efficient — no commune cap | 2 | +2.41 pp | 8,440 | 0 | 36.03 |
-| Exact p-median (k = 2) | 2 | 0.00 pp | 0 | 0 | 36.75 |
-| Greedy max coverage | 2 | +2.41 pp | 8,440 | 0 | 36.03 |
-| Greedy p-median | 2 | +0.05 pp | 165 | 165 | 36.77 |
-| M2 suitability top-k | 2 | 0.00 pp | 0 | 0 | 36.83 |
+| **MCLP efficient** | 2 | **+3.49 pp** | **9,198** | 928 | 35.17 |
+| **MCLP balanced** | 2 | +3.49 pp | 9,198 | 928 | 35.17 |
+| **MCLP equity-first** | 2 | +1.88 pp | 4,969 | **1,462** | 36.03 |
+| MCLP efficient — no commune cap | 2 | +4.00 pp | 10,560 | 0 | 35.02 |
+| Exact p-median (k = 2) | 2 | 0.00 pp | 0 | 0 | 36.43 |
+| Greedy max coverage | 2 | +3.49 pp | 9,198 | 928 | 35.38 |
+| Greedy p-median | 2 | +0.06 pp | 165 | 165 | 36.59 |
+| M2 suitability top-k | 2 | 0.00 pp | 0 | 0 | 36.79 |
 
 **Decision: MCLP.**
 
@@ -157,7 +166,9 @@ At **8M MAD / 60 min / 4M MAD per site**, 2 sites:
   and seed 42 for repeatability. The exact solver also scales to larger budgets
   and the equity-first/balanced variants, which greedy does not.
 
-The notebook also shows 4M and 12M budgets; the same ordering holds.
+The notebook also shows 4M and 12M budgets; the same ordering holds. The
+production handoff (`r2_plans.csv`) and this table now use the same equity mask
+and agree exactly on the 8M/60 plans.
 
 ---
 
@@ -169,6 +180,8 @@ The notebook also shows 4M and 12M budgets; the same ordering holds.
 - It does not prove the selected coordinates are optimal in reality; they are
   options under the stated scenario.
 - It does not replace the capacity/land data gaps; those are data questions.
+- It does not model the 212 unlocated pilot douars; they are outside the
+  routing and are reported separately.
 
 It does prove that the **model family and decision algorithm were chosen with
 measured evidence and explicit trade-offs**, not by preference.

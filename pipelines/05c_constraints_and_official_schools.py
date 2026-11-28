@@ -101,7 +101,7 @@ def norm_fr(text: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 1. Candidate Site Constraints (523 sites) + GPKG + README
+# 1. Candidate Site Constraints (dynamic grid) + GPKG + README
 # ---------------------------------------------------------------------------
 
 def _sample_jrc_flood_flags(coords: list[tuple[float, float]], tif_path: Path) -> list[int | float]:
@@ -126,8 +126,9 @@ def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str)
     if not sites_path.exists():
         sites_path = INTERIM_DIR / "m2_suitability_sites.csv"
     sites_df = pd.read_csv(sites_path, dtype={"site_id": str, "commune_code": str})
-    if len(sites_df) != 523 or sites_df["site_id"].nunique() != 523:
-        raise AssertionError(f"Expected 523 unique sites, got {len(sites_df)}")
+    if sites_df["site_id"].nunique() != len(sites_df):
+        raise AssertionError(f"Duplicate site IDs in {sites_path}")
+    print(f"Candidate sites: {len(sites_df)} (dynamic grid, Stage 09/10)")
 
     sites_gdf = gpd.GeoDataFrame(
         sites_df,
@@ -269,14 +270,14 @@ def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str)
     readme_text = f"""# Candidate Site Constraints — Chefchaouen (`candidate_sites_constraints_chefchaouen.csv`)
 
 **Generated:** {datetime.now(timezone.utc).isoformat()}  
-**Rows:** 523 (`M2-0001` .. `M2-0523`, matching `m2_suitability_sites.csv`)  
+**Rows:** {len(out_df)} (`{out_df['site_id'].iloc[0]}` .. `{out_df['site_id'].iloc[-1]}`, matching `m2_suitability_sites.csv`)
 **Computation CRS:** `EPSG:32630` (UTM Zone 30N, metres)  
 **Optional Vector Audit File:** `data/interim/chefchaouen_constraints.gpkg` (layers: `protected_areas`, `forest`, `rivers` in `EPSG:4326`)
 
 ## Sources & Filters
 - **OSM Extract:** `data/raw/osm/morocco-latest.osm.pbf` (Geofabrik extract recorded in `data/raw/MANIFEST.csv` on `2026-11-19`, SHA-256 `f7481770c1789e15bec8716f04d2c6a7f609077712e2b19bf1d61d1b977d72f8`).
-- **Protected Areas (`in_protected_area_osm`):** OSM `multipolygons` where `boundary IN ('protected_area', 'national_park')` or `leisure = 'nature_reserve'`. In Chefchaouen, this captures **Parc National de Talassemtane** (`{int(out_df['in_protected_area_osm'].sum())}` of 523 sites inside).
-- **Forest / Woodland Proxy (`in_forest_osm`):** OSM `multipolygons` where `landuse = 'forest'` or `natural = 'wood'` (`{int(out_df['in_forest_osm'].sum())}` of 523 sites inside).
+- **Protected Areas (`in_protected_area_osm`):** OSM `multipolygons` where `boundary IN ('protected_area', 'national_park')` or `leisure = 'nature_reserve'`. In Chefchaouen, this captures **Parc National de Talassemtane** (`{int(out_df['in_protected_area_osm'].sum())}` of {len(out_df)} sites inside).
+- **Forest / Woodland Proxy (`in_forest_osm`):** OSM `multipolygons` where `landuse = 'forest'` or `natural = 'wood'` (`{int(out_df['in_forest_osm'].sum())}` of {len(out_df)} sites inside).
 - **River Proximity Proxy (`dist_river_m`, `near_river_100m`, `near_river_200m`):** Euclidean distance in `EPSG:32630` to OSM `lines` where `waterway IN ('river', 'stream', 'canal', 'dam')` (`{int(out_df['near_river_100m'].sum())}` sites <= 100 m; `{int(out_df['near_river_200m'].sum())}` sites <= 200 m).
 - **JRC Flood Zones (`flood_zone_100yr_jrc`, `flood_zone_500yr_jrc`):** {jrc_status}
 
@@ -287,7 +288,7 @@ def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str)
 - **Protected area:** Uses the OSM boundary for Parc National de Talassemtane rather than an external WDPA download.
 """
     (INTERIM_DIR / "candidate_sites_constraints_README.md").write_text(readme_text, encoding="utf-8")
-    print(f"Wrote {out_csv} (523 rows): {int(out_df['in_protected_area_osm'].sum())} in park, {int(out_df['in_forest_osm'].sum())} in forest, {int(out_df['near_river_100m'].sum())} <=100m river, {n_f100} JRC 100yr, {n_f500} JRC 500yr.")
+    print(f"Wrote {out_csv} ({len(out_df)} rows): {int(out_df['in_protected_area_osm'].sum())} in park, {int(out_df['in_forest_osm'].sum())} in forest, {int(out_df['near_river_100m'].sum())} <=100m river, {n_f100} JRC 100yr, {n_f500} JRC 500yr.")
     return out_df
 
 
@@ -381,7 +382,9 @@ def geocode_official_primary_schools(
                          "norm_ar": norm_ar(nm_ar), "label": str(r.get("name") or ""), "geometry": pt})
     hot_df = pd.DataFrame(hot_rows)
 
-    chef_douars = douars_gdf[douars_gdf["province_fr"] == "Chefchaouen"].to_crs("EPSG:4326").copy()
+    chef_douars = douars_gdf[
+        (douars_gdf["province_fr"] == "Chefchaouen") & douars_gdf.geometry.notna()
+    ].to_crs("EPSG:4326").copy()
     chef_douars["commune_code"] = chef_douars["commune_code"].astype(str)
     chef_douars["norm_ar"] = chef_douars["douar_ar"].apply(norm_ar)
 

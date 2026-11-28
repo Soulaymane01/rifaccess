@@ -77,7 +77,7 @@ def test_handoff_contract():
 
     handoff = OUTPUT_DIR / "handoff"
     manifest = json.loads((handoff / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["schema_version"] == "1.5.0"
+    assert manifest["schema_version"] == "1.6.0"
     assert manifest["province"] == "Chefchaouen"
 
     villages = pd.read_csv(handoff / "r1_villages.csv", dtype={"douar_code": str})
@@ -88,7 +88,9 @@ def test_handoff_contract():
                 "equity_intersection", "service_bundle", "school_eari",
                 "school_equity_intersection", "primary_age_population"}
     assert required <= set(villages.columns)
-    assert villages["m1_pred_winter_min"].notna().all()
+    assert villages["m1_pred_winter_min"].notna().sum() == 580
+    assert villages.loc[villages["geolocation_confidence"] == "unlocated", "m1_pred_winter_min"].isna().all()
+    assert villages.loc[villages["geolocation_confidence"] == "unlocated", "eari"].isna().all()
 
     communes = pd.read_csv(handoff / "r1_communes.csv", dtype={"commune_code": str})
     assert len(communes) == 27
@@ -104,8 +106,8 @@ def test_handoff_contract():
     assert set(school_sites["plan_id"]).issubset(set(school_plans["plan_id"]))
     assert (school_plans["equity_group"] == "primary_age_intersection_school_eari").all()
     assert "school" in manifest["headline"]
-    assert manifest["headline"]["school"]["equity_group_children"] == 2216
-    assert manifest["headline"]["r1_school_eari"]["equity_intersection_children"] == 2216
+    assert manifest["headline"]["school"]["equity_group_children"] == 1653
+    assert manifest["headline"]["r1_school_eari"]["equity_intersection_children"] == 1653
     caveats = " ".join(manifest["caveats"]).lower()
     assert "protected areas" in caveats and "100-year flood" in caveats
     assert "no land tenure, flood" not in caveats
@@ -138,8 +140,10 @@ def test_index_spike_artifacts_exist():
     summary = OUTPUT_DIR / "tables" / "index_spike_summary.json"
     assert summary.exists()
     data = json.loads(summary.read_text(encoding="utf-8"))
-    assert data["n_douars"] == 792
-    assert data["comparison"]["spearman"] > 0.9
+    assert data["n_douars"] == 580
+    assert data["n_douars_total"] == 792
+    assert data["douars_unlocated"] == 212
+    assert data["comparison"]["spearman"] > 0.85
     assert (OUTPUT_DIR / "maps" / "index_old.png").exists()
     assert (OUTPUT_DIR / "maps" / "index_eari.png").exists()
 
@@ -155,7 +159,7 @@ def test_school_validation_and_capacity_artifacts_exist():
     assert capacity.exists()
 
     v = json.loads(validation.read_text(encoding="utf-8"))
-    assert v["n"] == 628
+    assert v["n"] == 466
     assert -1.0 <= v["spearman_all"] <= 1.0
 
     c = json.loads(capacity.read_text(encoding="utf-8"))

@@ -13,7 +13,7 @@
   const state = {
     season: "winter",
     indicator: "score",
-    conf: new Set(["high", "medium", "low"]),
+    conf: new Set(["high", "medium", "unlocated"]),
     selected: null,          // douar_code
     commune: null,           // commune_code
     villages: [], communes: [], manifest: null, communeGeo: null, facilities: null,
@@ -21,7 +21,7 @@
     view: "map",
     scen: { type: "health", budget: null, threshold: null, objective: "balanced", data: {}, mode: "pre", custom: null },
     scope: "pilot", source: "files", region: null,
-    list: { commune: "", level: "", conf: new Set(["high", "medium", "low"]), q: "", sort: "isolation_rank", dir: 1 },
+    list: { commune: "", level: "", conf: new Set(["high", "medium", "unlocated"]), q: "", sort: "isolation_rank", dir: 1 },
     brief: { commune: "" },
     byCode: new Map(), communeByCode: new Map(),
     map: null, mapReady: false,
@@ -58,6 +58,7 @@
       const n = Number(v);
       rec[k] = Number.isNaN(n) ? v : n; // keep text columns (e.g. "high", "Q1 lowest") as text
     }
+    if (rec.geolocation_confidence === "low") rec.geolocation_confidence = "unlocated";
     return rec;
   }
   async function fetchText(name) {
@@ -92,7 +93,7 @@
     return {
       douar_code: String(p.douar_code), douar_name_ar: p.douar_ar || "", commune_code: String(p.commune_code),
       commune_name_fr: p.commune_fr || "", province: p.province_fr || "",
-      lat: p.lat ?? g[1], lon: p.lon ?? g[0], geolocation_confidence: p.confidence || "low", confidence_score: p.confidence_score,
+      lat: p.lat ?? g[1] ?? null, lon: p.lon ?? g[0] ?? null, geolocation_confidence: (p.confidence === "low" ? "unlocated" : p.confidence) || "unlocated", confidence_score: p.confidence_score,
       population: p.population, households: p.households, vulnerability_pct: p.vulnerability_pct,
       share_60_plus: p.share_60_plus ?? null, share_under_15: p.share_under_15 ?? null,
       time_health_winter_min: p.time_health_winter_min, time_health_summer_min: p.time_health_summer_min,
@@ -241,7 +242,7 @@
     warn: '<svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 3 2 20h20z" fill="#dc2626"/><path d="M12 10v4M12 17h.01" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
     ok: '<svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#16a34a"/><path d="M7 12l3 3 7-7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>',
   };
-  const CONF_COLOR = { high: "#16a34a", medium: "#d97706", low: "#dc2626" };
+  const CONF_COLOR = { high: "#16a34a", medium: "#d97706", unlocated: "#dc2626" };
 
   // ---------- Sidebar headline ----------
   function renderHeadline() {
@@ -394,7 +395,7 @@
         <span class="badge" style="background:${lvl.color}">${lvl.label} · ${fmt(v.isolation_score_winter)}/100</span>
         <span class="conf" style="color:${CONF_COLOR[v.geolocation_confidence]}"><i style="background:${CONF_COLOR[v.geolocation_confidence]}"></i>confiance ${confLbl}</span>
       </div>
-      ${v.geolocation_confidence === "low" ? `<div class="warnbox">Position peu fiable : ne pas décider sur ce douar seul.</div>` : ""}
+      ${v.geolocation_confidence === "unlocated" ? `<div class="warnbox">Sans coordonnées : ce douar est conservé dans l'inventaire mais ne peut pas être cartographié ni évalué sur l'accès.</div>` : ""}
       <div class="rows">
         ${svcRow(I.health, "Centre de santé", "health", "health_centre", "health_centre_", summer || severe ? null : `M1 ${fmt(p10)}–${fmt(v.m1_q90_winter_min)}`)}
         ${severe ? "" : legsBar(v, summer)}
@@ -440,7 +441,7 @@
     const field = indicatorField();
     return {
       type: "FeatureCollection",
-      features: state.villages.map((v) => ({
+      features: state.villages.filter((v) => v.lat != null && v.lon != null && Number.isFinite(+v.lat) && Number.isFinite(+v.lon)).map((v) => ({
         type: "Feature",
         geometry: { type: "Point", coordinates: [v.lon, v.lat] },
         properties: { code: v.douar_code, commune: v.commune_code, conf: v.geolocation_confidence, pop: v.population || 0, val: v[field] ?? -1 },
@@ -524,7 +525,7 @@
           id: "region-douars", type: "circle", source: "region", layout: { visibility: "none" },
           paint: {
             "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, ["interpolate", ["linear"], ["sqrt", ["get", "pop"]], 3, 1.5, 60, 6], 12, ["interpolate", ["linear"], ["sqrt", ["get", "pop"]], 3, 4, 60, 14]],
-            "circle-color": "#e2e8f0", "circle-opacity": ["case", ["==", ["get", "conf"], "low"], 0.35, 0.7],
+            "circle-color": "#e2e8f0", "circle-opacity": ["case", ["==", ["get", "conf"], "unlocated"], 0.35, 0.7],
             "circle-stroke-color": "#475569", "circle-stroke-width": 1,
           },
         });
@@ -540,9 +541,9 @@
         paint: {
           "circle-radius": radius,
           "circle-color": colorExpr(),
-          "circle-opacity": ["case", ["==", ["get", "conf"], "low"], 0.35, 0.95],
-          "circle-stroke-color": ["case", ["==", ["get", "conf"], "low"], "#64748b", "#ffffff"],
-          "circle-stroke-width": ["case", ["==", ["get", "conf"], "low"], 1.5, 1.6],
+          "circle-opacity": ["case", ["==", ["get", "conf"], "unlocated"], 0.35, 0.95],
+          "circle-stroke-color": ["case", ["==", ["get", "conf"], "unlocated"], "#64748b", "#ffffff"],
+          "circle-stroke-width": ["case", ["==", ["get", "conf"], "unlocated"], 1.5, 1.6],
         },
       });
       map.addLayer({
@@ -990,8 +991,8 @@
     if (state.mapReady) {
       const m = state.map;
       m.setPaintProperty("douars", "circle-opacity", view === "scen"
-        ? ["case", ["==", ["get", "conf"], "low"], 0.12, 0.4]
-        : ["case", ["==", ["get", "conf"], "low"], 0.35, 0.95]);
+        ? ["case", ["==", ["get", "conf"], "unlocated"], 0.12, 0.4]
+        : ["case", ["==", ["get", "conf"], "unlocated"], 0.35, 0.95]);
       if (m.getLayer("facilities")) m.setFilter("facilities", facilityFilter());
     }
     if (view === "scen") {
@@ -1080,7 +1081,7 @@
       .map((c) => `<option value="${esc(c.commune_code)}" ${c.commune_code === L.commune ? "selected" : ""}>${esc(c.commune_name_fr)}</option>`).join("");
     const levelOpts = C.levels.map((l) => `<option value="${l.id}" ${l.id === L.level ? "selected" : ""}>${l.label}</option>`).join("");
     const head = LIST_COLS.map((c) => `<th data-sort="${c.k}" class="${c.num ? "num" : ""}${L.sort === c.k ? " sorted" : ""}">${c.label}${L.sort === c.k ? (L.dir === 1 ? " ▲" : " ▼") : ""}</th>`).join("");
-    const body = rows.map((v) => `<tr data-code="${v.douar_code}" class="${v.douar_code === state.selected ? "sel" : ""}${v.geolocation_confidence === "low" ? " low" : ""}">
+    const body = rows.map((v) => `<tr data-code="${v.douar_code}" class="${v.douar_code === state.selected ? "sel" : ""}${v.geolocation_confidence === "unlocated" ? " low" : ""}">
         <td class="num">${fmt(v.isolation_rank)}</td>
         <td dir="rtl" lang="ar" class="ar">${esc(v.douar_name_ar)}</td>
         <td>${esc(v.commune_name_fr)}</td>
@@ -1097,11 +1098,11 @@
         <input type="search" id="list-q" placeholder="Nom, code ou commune…" value="${esc(L.q)}">
         <select id="list-commune"><option value="">Toutes les communes</option>${communeOpts}</select>
         <select id="list-level"><option value="">Tous les niveaux</option>${levelOpts}</select>
-        <span class="chips">${["high", "medium", "low"].map((c) => `<button data-lconf="${c}" class="${L.conf.has(c) ? "on" : ""}">${C.confidenceLabels[c]}</button>`).join("")}</span>
+        <span class="chips">${["high", "medium", "unlocated"].map((c) => `<button data-lconf="${c}" class="${L.conf.has(c) ? "on" : ""}">${C.confidenceLabels[c]}</button>`).join("")}</span>
       </div>
       <div class="ls"><b>${fmt(rows.length)}</b> douars · ${fmt(pop)} hab. · <b style="color:var(--red)">${fmt(iso.length)}</b> isolés en hiver (${fmt(iso.reduce((s, v) => s + (v.population || 0), 0))} hab.)</div>
       <div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="8" class="empty">Aucun douar ne correspond aux filtres.</td></tr>`}</tbody></table></div>
-      <div class="lnote">Score et temps en hiver · rouge = au-delà de ${C.thresholdMin} min · point = confiance de géolocalisation (vert haute, orange moyenne, rouge faible) · lignes pâles = position peu fiable.</div>`;
+      <div class="lnote">Score et temps en hiver · rouge = au-delà de ${C.thresholdMin} min · point = confiance de géolocalisation (vert haute, orange moyenne, rouge sans coordonnées) · lignes pâles = non cartographiées.</div>`;
     if (state.mapReady) {
       state.map.setFilter("douars-commune", ["==", ["get", "commune"], L.commune || ""]);
       if (state.map.getLayer("communes-selected")) state.map.setFilter("communes-selected", ["==", ["get", "commune_code"], L.commune || ""]);
@@ -1309,8 +1310,8 @@
     const pct = (x, d = 1) => `${fmt(x, d)} %`;
     const rai = (k) => T.rai && T.rai.find((r) => r.confidence === k);
     const hi = rai("high"), all = rai("all");
-    const confN = { high: 0, medium: 0, low: 0 };
-    state.villages.forEach((v) => confN[v.geolocation_confidence]++);
+    const confN = { high: 0, medium: 0, unlocated: 0 };
+    state.villages.forEach((v) => { if (confN[v.geolocation_confidence] != null) confN[v.geolocation_confidence]++; });
     const W = C.method.weights, TH = C.method.thresholds;
     const bar = (v, color) => `<div class="mbar"><i style="width:${Math.max(0, Math.min(100, v))}%;background:${color}"></i><b>${pct(v)}</b></div>`;
 
@@ -1323,7 +1324,7 @@
       <p><b>Écart d'isolement = ${fmt(hi.gap_winter_pp, 1)} points</b> (douars à géolocalisation haute confiance, ${fmt(hi.population)} hab.). En incluant tous les douars, l'écart monte à ${fmt(all.gap_winter_pp, 1)} points, mais une partie vient des positions peu fiables : c'est pourquoi le chiffre retenu est ${fmt(hi.gap_winter_pp, 1)}.</p>` : "<p>Table de validation introuvable.</p>";
 
     const m1 = T.m1 ? `<table class="bt"><thead><tr><th>Douars</th><th class="num">Nombre</th><th class="num">Erreur moyenne</th><th class="num">R²</th><th class="num">Intervalle 80 % respecté</th></tr></thead><tbody>
-      ${T.m1.map((r) => `<tr><td>${r.confidence === "all" ? "Tous" : "Confiance " + C.confidenceLabels[r.confidence].toLowerCase()}</td><td class="num">${fmt(r.n)}</td><td class="num${r.confidence === "low" ? " over" : ""}">${fmt(r.mae, 1)} min</td><td class="num">${fmt(r.r2, 2)}</td><td class="num">${pct(100 * r.coverage_80, 0)}</td></tr>`).join("")}</tbody></table>` : "";
+      ${T.m1.map((r) => `<tr><td>${r.confidence === "all" ? "Tous" : "Confiance " + C.confidenceLabels[r.confidence].toLowerCase()}</td><td class="num">${fmt(r.n)}</td><td class="num${r.confidence === "unlocated" ? " over" : ""}">${fmt(r.mae, 1)} min</td><td class="num">${fmt(r.r2, 2)}</td><td class="num">${pct(100 * r.coverage_80, 0)}</td></tr>`).join("")}</tbody></table>` : "";
     const base = T.cv && T.cv.find((r) => r.model === "baseline_median"), full = T.cv && T.cv.find((r) => r.model === "m1_full_spatial_cv");
 
     const thr = T.thr ? `<table class="bt"><thead><tr><th>Seuil santé</th><th class="num">Habitants au-delà</th><th class="num">Part de la population</th></tr></thead><tbody>
@@ -1343,19 +1344,19 @@
         <section><h2>2. La chaîne de calcul</h2>
           <ol class="steps">
             <li><b>Données</b> : douars et population (HCP RGPH 2024), routes et équipements (OpenStreetMap, listes officielles), relief (Copernicus 30 m), population fine (WorldPop 2024), neige et pluie (ERA5).</li>
-            <li><b>Géolocalisation</b> : le fichier HCP n'a pas de coordonnées ; chaque douar est placé sur la carte avec une confiance haute (${confN.high}), moyenne (${confN.medium}) ou faible (${confN.low}).</li>
+            <li><b>Géolocalisation</b> : le fichier HCP n'a pas de coordonnées ; les douars localisés portent une confiance haute (${confN.high}) ou moyenne (${confN.medium}) ; ${confN.unlocated} douars restent sans coordonnées et sont exclus de la carte, jamais inventés.</li>
             <li><b>Temps de trajet</b> : marche jusqu'à la route selon la pente (loi de Tobler), puis trajet en voiture sur le réseau routier. En hiver, la marche est 1,5 fois plus lente, davantage au-dessus de 1 200 m.</li>
             <li><b>Score d'isolement (0–100)</b> : combine le temps vers chaque service par rapport à son seuil :
               <table class="bt mini"><thead><tr><th>Service</th><th class="num">Seuil</th><th class="num">Poids</th></tr></thead><tbody>
               ${Object.keys(W).map((k) => `<tr><td>${C.method.labels[k]}</td><td class="num">${TH[k]} min</td><td class="num">${fmt(100 * W[k])} %</td></tr>`).join("")}</tbody></table>
               Un douar est « isolé » s'il est à plus de ${C.thresholdMin} min d'un centre de santé en hiver.</li>
-            <li><b>Modèle M1</b> : un modèle d'apprentissage (LightGBM) estime le temps hivernal là où le calcul SIG est fragile et donne une fourchette à 80 %.</li>
-            <li><b>Scénarios</b> : ${fmt(523)} sites candidats (pente ≤ 15 %, route à moins de 2 km, au moins 1 000 habitants à 5 km), puis une optimisation choisit les sites qui couvrent le plus de population sous le seuil, avec trois objectifs : efficace, équilibré, équité d'abord.</li>
+            <li><b>Modèle M1</b> : une régression Ridge estime le temps hivernal là où le calcul SIG est fragile et donne une fourchette à 80 %.</li>
+            <li><b>Scénarios</b> : ${fmt(511)} sites candidats (pente ≤ 15 %, route à moins de 2 km, au moins 1 000 habitants à 5 km), puis une optimisation choisit les sites qui couvrent le plus de population sous le seuil, avec trois objectifs : efficace, équilibré, équité d'abord.</li>
           </ol></section>
 
         <section><h2>3. Qualité du modèle M1</h2>
           <p>Validation croisée par commune (le modèle n'a jamais vu la commune qu'il prédit). Erreur moyenne : <b>${full ? fmt(full.mae, 1) : "–"} min</b>, contre ${base ? fmt(base.mae, 1) : "–"} min pour une estimation naïve.</p>${m1}
-          <p class="bn">Sur les douars à position peu fiable, l'erreur est 1,6 fois plus grande : ils servent au diagnostic, pas à la décision. M1 sous-estime les douars les plus isolés (plus de 200 min) : pour eux, on garde le temps SIG.</p></section>
+          <p class="bn">Les douars sans coordonnées sont exclus du modèle et de la carte. M1 reste un substitut : pour les douars les plus isolés, on garde le temps SIG et son incertitude.</p></section>
 
         ${importanceSection(T)}
 

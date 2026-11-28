@@ -42,7 +42,7 @@ We use open data:
 - **Ministry lists:** schools and health facilities.
 - **Field knowledge:** teachers, health workers, local associations.
 
-**The missing piece:** the census village list has no coordinates. We locate each village using satellite-detected buildings, OpenStreetMap place names and desk checks. Every location gets a confidence level: **high**, **medium** or **low**. We show low-confidence villages differently instead of pretending every point is exact.
+**The missing piece:** the census village list has no coordinates. We locate each village using satellite-detected buildings, OpenStreetMap place names and desk checks. Every location gets a confidence level: **high**, **medium** or **unlocated**. We show unlocated villages separately instead of pretending every point is exact.
 
 ---
 

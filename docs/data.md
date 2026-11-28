@@ -114,6 +114,10 @@ See `output/maps/tth_facilities.png`. The visual is the argument for **entity re
 |---|---|---|
 | HCP RGPH 2024 — commune indicators | https://www.hcp.ma/file/242671/ | `data/raw/hcp/rgph2024_commune_indicators.xlsx` |
 | HCP CEE 2023/2024 — economic establishments | https://www.hcp.ma/file/242672/ | `data/raw/hcp/cee2023_2024_commune.xlsx` |
+| HCP CEE 2023/2024 — final supplement | HCP email | `data/raw/data_supp/cartographie_des_etablissements_economiques__cee_2023_2024_,_principaux_resultats_par_commune,_rgph_2024,_tta (2) (1).xlsx` |
+| HCP RGPH 2024 — demographic/socio-economic supplement | HCP email | `data/raw/hcp/demographic_socioeconomic_indicators_tta_rgph2024.xlsx` |
+| HCP RGPH 2024 — urban housing supplement | HCP email | `data/raw/hcp/housing_indicators_tta_2024.xlsx` |
+| HCP — official XY for Tanger-Assilah douars | HCP email | `data/raw/data_supp/XY_Douars_Tanger Assilah (2) (1).xlsx` |
 | HCP — douars, population and households (TTH) | https://www.hcp.ma/region-tanger/attachment/2814273/ | `data/raw/hcp/douars_tta_rgph2024.xlsx` |
 | HCP — regional note RGPH 2024 (PDF) | https://m.hcp.ma/file/244113 | `data/raw/hcp/note_regionale_rgph2024_tta.pdf` |
 | RGPH 2024 platform (Superset API) | https://resultats2024.rgphapps.ma | — |
@@ -245,8 +249,8 @@ The downloader only needs `requests` and works with the system Python. The prepa
 | `output/tables/hcp_douars_by_province.csv` | Douars, population, median road and health distances by province |
 | `output/maps/tth_communes.png` | Verification map of the 146 communes |
 | `output/maps/tth_facilities.png` | Health and education points — shows the urban bias |
-| `data/interim/douars_geolocated.parquet` | 3,017 geolocated douars with confidence tiers (Geo pipeline) |
-| `data/interim/douars_access_chefchaouen.parquet` | 792 Chefchaouen douars with two-leg access, E2SFCA and isolation scores (Geo pipeline) |
+| `data/interim/douars_geolocated.parquet` | 3,017 douars with confidence tiers; 1,939 located / 1,078 unlocated, null geometry for the latter (Geo pipeline) |
+| `data/interim/douars_access_chefchaouen.parquet` | 792 Chefchaouen douars (580 located / 212 unlocated) with two-leg access, E2SFCA and isolation scores; unlocated rows are blank (Geo pipeline) |
 | `data/interim/facilities_tth.parquet` | Fused TTH facility inventory (Geo pipeline) |
 | `data/interim/rasters/` | Chefchaouen DEM, slope, cost and access surfaces |
 

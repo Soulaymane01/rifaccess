@@ -14,7 +14,7 @@ Outputs
 -------
 data/interim/candidate_sites_chefchaouen.parquet
 data/interim/candidate_sites_chefchaouen.csv
-output/maps/m2_candidate_sites.png
+output/maps/m2_candidate_sites.png + .svg
 """
 
 from __future__ import annotations
@@ -37,6 +37,12 @@ from shapely.geometry import Point
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from rifaccess.cartography import (
+    draw_base_context,
+    draw_classed_points,
+    ensure_crs,
+    render_project_map,
+)  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, RAW_DIR, load_parameters  # noqa: E402
 from rifaccess.constraints import apply_constraint_policy  # noqa: E402
 
@@ -146,9 +152,10 @@ def main() -> None:
     road_m = sample_raster(dist_road, transform, x, y)
     paved_m = sample_raster(dist_paved, transform, x, y)
 
-    # Population context from the geolocated douars
+    # Population context from the geolocated douars. Unlocated douars have no
+    # coordinates and are excluded; no synthetic point is substituted.
     douars = gpd.read_parquet(INTERIM_DIR / "douars_geolocated.parquet")
-    douars = douars[douars["province_fr"] == province].to_crs(METRIC)
+    douars = douars[(douars["province_fr"] == province) & douars.geometry.notna()].to_crs(METRIC)
     dcoords = np.column_stack([douars.geometry.x, douars.geometry.y])
     dtree = cKDTree(dcoords)
     dpop = douars["population"].to_numpy(dtype=float)
@@ -161,6 +168,7 @@ def main() -> None:
 
     # Existing health centres (bundle handoff = official inventory)
     facilities = gpd.read_parquet(INTERIM_DIR / "facilities_tth.parquet")
+    facilities = facilities[facilities.geometry.notna()]
     hc = facilities[
         (facilities["type"] == "health_centre")
         & facilities["province"].astype(str).str.contains(province, case=False, na=False)
@@ -210,29 +218,51 @@ def main() -> None:
     policy = params.get("constraints", {})
     constraints_path = INTERIM_DIR / f"candidate_sites_constraints_{slug}.csv"
     constraint_cols = []
+    constraints_usable = False
     if constraints_path.exists():
         cons = pd.read_csv(constraints_path, dtype={"site_id": str, "commune_code": str})
         cons["site_id"] = cons["site_id"].astype(str)
-        cand = cand.merge(cons, on="site_id", how="left", suffixes=("", "_constraint"))
-        cand = apply_constraint_policy(cand, policy)
-        constraint_cols = [
-            "in_protected_area_osm", "protected_area_name_osm", "dist_protected_area_m",
-            "in_forest_osm", "forest_type_osm", "dist_forest_m",
-            "dist_river_m", "near_river_100m", "near_river_200m",
-            "flood_zone_100yr_jrc", "flood_zone_500yr_jrc",
-            "constraint_summary", "eligible_for_r2", "constraint_status",
-        ]
-        print(
-            f"constraints: {int((cand['eligible_for_r2'] == 1).sum())} eligible / {len(cand)}; "
-            f"protected {int((cand['in_protected_area_osm'] == 1).sum())}, "
-            f"flood100 {int((cand['flood_zone_100yr_jrc'] == 1).sum())}, "
-            f"forest {int((cand['in_forest_osm'] == 1).sum())}"
+        # Site IDs are positional. If the grid changed, old constraint rows now
+        # describe different coordinates and must never be merged by ID alone.
+        check = cand[["site_id", "lon", "lat"]].merge(
+            cons[["site_id", "lon", "lat"]], on="site_id", suffixes=("", "_cons")
         )
-    else:
-        # Keep the absence visible downstream instead of silently dropping the
-        # columns; R2 still runs, but the handoff will show the status.
+        same_grid = (
+            len(check) == len(cand)
+            and len(check) == len(cons)
+            and np.allclose(check["lon"], check["lon_cons"], atol=1e-6)
+            and np.allclose(check["lat"], check["lat_cons"], atol=1e-6)
+        )
+        if same_grid:
+            constraints_usable = True
+            cand = cand.merge(cons, on="site_id", how="left", suffixes=("", "_constraint"))
+            cand = apply_constraint_policy(cand, policy)
+            constraint_cols = [
+                "in_protected_area_osm", "protected_area_name_osm", "dist_protected_area_m",
+                "in_forest_osm", "forest_type_osm", "dist_forest_m",
+                "dist_river_m", "near_river_100m", "near_river_200m",
+                "flood_zone_100yr_jrc", "flood_zone_500yr_jrc",
+                "constraint_summary", "eligible_for_r2", "constraint_status",
+            ]
+            print(
+                f"constraints: {int((cand['eligible_for_r2'] == 1).sum())} eligible / {len(cand)}; "
+                f"protected {int((cand['in_protected_area_osm'] == 1).sum())}, "
+                f"flood100 {int((cand['flood_zone_100yr_jrc'] == 1).sum())}, "
+                f"forest {int((cand['in_forest_osm'] == 1).sum())}"
+            )
+        else:
+            print(
+                "WARNING: existing Stage 05c constraints do not match the regenerated "
+                "candidate grid; they are ignored. Rerun Stage 05c on the new grid."
+            )
+    if not constraints_usable:
+        # Keep the limitation visible downstream instead of silently dropping
+        # the columns. The R2 solver remains usable, but the status is honest.
         cand["eligible_for_r2"] = 1
-        cand["constraint_status"] = "constraints_not_available"
+        cand["constraint_status"] = (
+            "constraints_stale_rerun_stage05c" if constraints_path.exists()
+            else "constraints_not_available"
+        )
         constraint_cols = ["eligible_for_r2", "constraint_status"]
 
     keep = [
@@ -247,23 +277,52 @@ def main() -> None:
     print(f"candidate sites: {before:,} grid cells -> {len(cand):,} feasible")
     print(cand[["slope_pct", "dist_road_m", "pop_5km", "dist_nearest_health_km"]].describe().round(1).to_string())
 
-    # Map
-    fig, ax = plt.subplots(figsize=(12, 10))
-    prov.plot(ax=ax, color="#F9FAFB", edgecolor="#9CA3AF", linewidth=0.8)
-    cand_gdf = gpd.GeoDataFrame(cand, geometry=gpd.points_from_xy(cand["lon"], cand["lat"]), crs="EPSG:4326")
-    cand_gdf.plot(ax=ax, column="pop_5km", cmap="viridis", markersize=14, legend=True,
-                  legend_kwds={"label": "Population within 5 km", "shrink": 0.6})
-    if len(hc):
-        hc.to_crs("EPSG:4326").plot(ax=ax, color="#DC2626", marker="+", markersize=45, label="Existing health centre")
-    ax.set_title(f"{province} — candidate sites for M2 ({len(cand):,} feasible)", fontsize=14, weight="bold")
-    ax.set_axis_off()
-    ax.legend(loc="lower left")
-    fig.text(0.01, 0.01, "Filters: slope ≤ 15%, road ≤ 2 km, population within 5 km ≥ 1,000. Constraints from Stage 05c; protected area and 100-year flood excluded in R2.",
-             fontsize=8, color="#6B7280")
-    plt.tight_layout()
-    fig.savefig(OUT / "m2_candidate_sites.png", dpi=180, bbox_inches="tight")
-    plt.close(fig)
-    print(f"wrote {OUT / 'm2_candidate_sites.png'}")
+    # Map — standardized 300 dpi PNG + SVG
+    cand_gdf = ensure_crs(
+        gpd.GeoDataFrame(cand, geometry=gpd.points_from_xy(cand["lon"], cand["lat"]), crs="EPSG:4326")
+    )
+    upper = max(40000.0, float(np.ceil(cand["pop_5km"].max() / 5000.0) * 5000.0))
+    boundaries = [0, 1000, 2500, 5000, 10000, 20000, upper]
+    if boundaries[-1] <= boundaries[-2]:
+        boundaries[-1] = boundaries[-2] + 1000
+
+    def draw(ax, communes_m, provinces_m, roads_m, hillshade):
+        draw_base_context(ax, communes_m, provinces_m, roads_m, hillshade)
+        draw_classed_points(
+            ax, cand_gdf, "pop_5km", boundaries,
+            cmap_name="YlGnBu",
+            legend_title="Population à 5 km",
+            unit="hab.",
+            markersize=15,
+        )
+        if len(hc):
+            ensure_crs(hc.to_crs("EPSG:4326")).plot(
+                ax=ax, color="#D55E00", marker="+", markersize=55,
+                linewidth=1.1, zorder=8, label="Centre de santé existant",
+            )
+            handles, labels = ax.get_legend_handles_labels()
+            if handles:
+                ax.legend(
+                    handles=handles, labels=labels, loc="upper left",
+                    frameon=True, framealpha=0.92, fontsize=8, title="Repères",
+                    title_fontsize=8.5,
+                )
+
+    prov_only = prov[prov["province"].astype(str) == province]
+    render_project_map(
+        communes_gdf=prov_only,
+        title=f"{province} — sites candidats pour un centre de santé",
+        subtitle=(
+            f"Grille de 1 km ; pente ≤ {args.max_slope_pct:g} %, route ≤ {args.max_road_m/1000:g} km, "
+            f"population à 5 km ≥ {args.min_pop_5km:,.0f} hab. ; n = {len(cand):,} sites feasibles"
+        ),
+        sources_text="HCP RGPH 2024, OpenStreetMap, Copernicus DEM GLO-30 ; RifAccess Stage 09",
+        out_stem=OUT / "m2_candidate_sites",
+        panel_draw_fns=[draw],
+        dem_metric_path=INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif",
+        figsize=(12, 10),
+    )
+    print(f"wrote {OUT / 'm2_candidate_sites.png'} and .svg")
 
 
 if __name__ == "__main__":
