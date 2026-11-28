@@ -6,7 +6,7 @@ platform/frontend can build the R1 map, village cards and R2 scenario views
 without reading the research pipeline internals.
 
 Outputs (all UTF-8 CSV, no BOM):
-    output/handoff/r1_villages.csv     one row per douar (792)
+    output/handoff/r1_villages.csv     one row per douar (792; 580 located)
     output/handoff/r1_communes.csv     one row per commune (27)
     output/handoff/r2_plans.csv        27 scenarios
     output/handoff/r2_sites.csv        selected sites per scenario
@@ -37,7 +37,7 @@ from rifaccess.index import (  # noqa: E402
 )
 
 HANDOFF = OUTPUT_DIR / "handoff"
-SCHEMA_VERSION = "1.5.0"
+SCHEMA_VERSION = "1.6.0"
 
 
 def clean_columns(df: pd.DataFrame) -> pd.DataFrame:
@@ -71,19 +71,25 @@ def main() -> None:
     villages = allocate_primary_age(villages, primary)
     print(f"primary-age demand: {villages['primary_age_population'].sum():,.0f} children (HCP 7-12)")
 
-    villages = add_eari(villages, params)
-    villages = add_access_burden(
-        villages, params, primary_children=villages["primary_age_population"]
+    # EARI/ABI are defined only for located douars. Compute them on that
+    # subset, then merge the derived fields back so unlocated rows stay blank.
+    villages_all = villages.copy()
+    located = villages_all["time_health_centre_winter_moderate_min"].notna()
+    villages_loc = villages_all[located].copy()
+    villages_loc = add_eari(villages_loc, params)
+    villages_loc = add_access_burden(
+        villages_loc, params, primary_children=villages_loc["primary_age_population"]
     )
     if has_official_access:
-        villages = add_school_eari(
-            villages, params, need_share=villages["primary_age_share"]
+        villages_loc = add_school_eari(
+            villages_loc, params, need_share=villages_loc["primary_age_share"]
         )
     else:
         print("WARNING: official school access missing; school EARI not added to handoff")
-
-    pop = villages["population"].fillna(0).to_numpy(dtype=float)
-    vuln = villages["vulnerability_pct"].fillna(villages["vulnerability_pct"].median()).to_numpy(dtype=float)
+    derived = [c for c in villages_loc.columns if c not in villages_all.columns]
+    villages = villages_all.merge(
+        villages_loc[["douar_code", *derived]], on="douar_code", how="left", validate="one_to_one"
+    )
 
     v = pd.DataFrame({
         "douar_code": villages["douar_code"],
@@ -109,14 +115,14 @@ def main() -> None:
         "time_hospital_winter_min": villages["time_hospital_winter_moderate_min"],
         "time_road_winter_min": villages["time_road_winter_moderate_min"],
         "isolation_score_winter": villages["isolation_score_winter_moderate"],
-        "isolated_flag_winter": villages["isolated_flag_winter_moderate"].astype(int),
-        "rai_classic": villages["rai_classic_flag"].astype(int),
-        "rai_time_winter": villages["rai_time_winter_moderate_flag"].astype(int),
+        "isolated_flag_winter": villages["isolated_flag_winter_moderate"].astype("Int64"),
+        "rai_classic": villages["rai_classic_flag"].astype("Int64"),
+        "rai_time_winter": villages["rai_time_winter_moderate_flag"].astype("Int64"),
         "reasons_winter": villages["reason_codes_winter"],
         "eari": villages["eari"],
-        "eari_rank": villages["eari_rank"],
-        "eari_top20": villages["eari_top20"].astype(int),
-        "equity_intersection": villages["equity_intersection"].astype(int),
+        "eari_rank": villages["eari_rank"].astype("Int64"),
+        "eari_top20": villages["eari_top20"].astype("Int64"),
+        "equity_intersection": villages["equity_intersection"].astype("Int64"),
         "service_bundle": villages["service_bundle"],
         "access_deficit": villages["access_deficit"],
         "seasonal_penalty": villages["seasonal_penalty"],
@@ -124,9 +130,9 @@ def main() -> None:
         "abi_total": villages["abi_total"],
         "abi_per_capita": villages["abi_per_capita"],
         "school_eari": villages["school_eari"] if "school_eari" in villages else np.nan,
-        "school_eari_rank": villages["school_eari_rank"] if "school_eari_rank" in villages else np.nan,
-        "school_eari_top20": villages["school_eari_top20"].astype(int) if "school_eari_top20" in villages else np.nan,
-        "school_equity_intersection": villages["school_equity_intersection"].astype(int) if "school_equity_intersection" in villages else np.nan,
+        "school_eari_rank": villages["school_eari_rank"].astype("Int64") if "school_eari_rank" in villages else np.nan,
+        "school_eari_top20": villages["school_eari_top20"].astype("Int64") if "school_eari_top20" in villages else np.nan,
+        "school_equity_intersection": villages["school_equity_intersection"].astype("Int64") if "school_equity_intersection" in villages else np.nan,
         "school_access_deficit": villages["school_access_deficit"] if "school_access_deficit" in villages else np.nan,
         "school_seasonal_penalty": villages["school_seasonal_penalty"] if "school_seasonal_penalty" in villages else np.nan,
         "nearest_primary_school_id": villages["nearest_primary_school_id"] if "nearest_primary_school_id" in villages else np.nan,
@@ -143,7 +149,7 @@ def main() -> None:
         "m1_interval_width": "m1_interval_width_min",
         "m1_residual": "m1_residual_min",
     })
-    v["isolation_rank"] = v["isolation_score_winter"].rank(method="min", ascending=False).astype(int)
+    v["isolation_rank"] = v["isolation_score_winter"].rank(method="min", ascending=False).astype("Int64")
     v = clean_columns(v).sort_values("douar_code").reset_index(drop=True)
 
     # Commune view: what the dashboard summary cards need.
@@ -151,25 +157,46 @@ def main() -> None:
         p = g["population"].fillna(0).to_numpy(dtype=float)
         winter = g["time_health_winter_min"].to_numpy(dtype=float)
         summer = g["time_health_summer_min"].to_numpy(dtype=float)
+        located = np.isfinite(winter) & np.isfinite(summer)
+        p_loc = p[located]
+        w_loc = winter[located]
+        s_loc = summer[located]
+
+        def weighted_mean(values) -> float:
+            values = np.asarray(values, dtype=float)
+            valid = np.isfinite(values) & np.isfinite(p)
+            return float(np.average(values[valid], weights=p[valid])) if valid.any() and p[valid].sum() > 0 else np.nan
+
+        eq = g["equity_intersection"].fillna(0).to_numpy(dtype=int).astype(bool)
+        school_eq = (
+            g["school_equity_intersection"].fillna(0).to_numpy(dtype=int).astype(bool)
+            if "school_equity_intersection" in g
+            else np.zeros(len(g), dtype=bool)
+        )
         return pd.Series({
             "douars": len(g),
+            "douars_located": int(located.sum()),
+            "douars_unlocated": int((~located).sum()),
             "population": float(p.sum()),
+            "population_located": float(p_loc.sum()),
+            "population_unlocated": float(p[~located].sum()),
             "pct_douars_high_confidence": float(100.0 * (g["geolocation_confidence"] == "high").mean()),
-            "pct_covered_60_winter": float(100.0 * p[winter <= 60].sum() / p.sum()) if p.sum() else np.nan,
-            "pct_covered_60_summer": float(100.0 * p[summer <= 60].sum() / p.sum()) if p.sum() else np.nan,
-            "population_beyond_60_winter": int(p[winter > 60].sum()),
-            "mean_time_health_winter_min": float(np.average(winter, weights=p)) if p.sum() else np.nan,
-            "mean_vulnerability_pct": float(np.average(g["vulnerability_pct"], weights=p)) if p.sum() else np.nan,
+            "pct_douars_located": float(100.0 * located.mean()),
+            "pct_covered_60_winter": float(100.0 * p_loc[w_loc <= 60].sum() / p_loc.sum()) if p_loc.sum() else np.nan,
+            "pct_covered_60_summer": float(100.0 * p_loc[s_loc <= 60].sum() / p_loc.sum()) if p_loc.sum() else np.nan,
+            "population_beyond_60_winter": int(p_loc[w_loc > 60].sum()),
+            "mean_time_health_winter_min": weighted_mean(winter),
+            "mean_vulnerability_pct": weighted_mean(g["vulnerability_pct"]),
             "mean_isolation_score_winter": float(g["isolation_score_winter"].mean()),
-            "mean_eari": float(np.average(g["eari"], weights=p)) if p.sum() else np.nan,
-            "equity_intersection_douars": int(g["equity_intersection"].sum()),
-            "equity_intersection_population": int(p[g["equity_intersection"] == 1].sum()),
+            "mean_eari": weighted_mean(g["eari"]),
+            "equity_intersection_douars": int(eq.sum()),
+            "equity_intersection_population": int(p[eq].sum()),
             "primary_age_population": float(g["primary_age_population"].sum()),
-            "mean_primary_enrollment_pct": float(np.average(g["primary_enrollment_pct"], weights=p)) if p.sum() else np.nan,
-            "mean_school_eari": float(np.average(g["school_eari"], weights=p)) if "school_eari" in g and p.sum() else np.nan,
-            "school_equity_intersection_douars": int(g["school_equity_intersection"].sum()) if "school_equity_intersection" in g else 0,
-            "school_equity_intersection_population": int(p[g["school_equity_intersection"] == 1].sum()) if "school_equity_intersection" in g else 0,
-            "school_equity_intersection_children": float(g.loc[g["school_equity_intersection"] == 1, "primary_age_population"].sum()) if "school_equity_intersection" in g else 0.0,
+            "mean_primary_enrollment_pct": weighted_mean(g["primary_enrollment_pct"]),
+            "mean_school_eari": weighted_mean(g["school_eari"]) if "school_eari" in g else np.nan,
+            "school_equity_intersection_douars": int(school_eq.sum()),
+            "school_equity_intersection_population": int(p[school_eq].sum()),
+            "school_equity_intersection_children": float(g.loc[school_eq, "primary_age_population"].sum()),
         })
 
     c = (
@@ -177,9 +204,15 @@ def main() -> None:
         .apply(commune_view, include_groups=False)
         .reset_index(drop=True)
     )
-    c["douars"] = c["douars"].astype(int)
-    c["population"] = c["population"].round().astype(int)
-    c["population_beyond_60_winter"] = c["population_beyond_60_winter"].astype(int)
+    for col in ("douars", "douars_located", "douars_unlocated"):
+        c[col] = c[col].astype(int)
+    for col in (
+        "population", "population_located", "population_unlocated",
+        "population_beyond_60_winter", "equity_intersection_douars",
+        "equity_intersection_population", "school_equity_intersection_douars",
+        "school_equity_intersection_population",
+    ):
+        c[col] = c[col].round().astype("Int64")
 
     ranking = pd.read_csv(OUTPUT_DIR / "tables" / "chefchaouen_commune_ranking.csv")
     ranking["commune_code"] = ranking["commune_code"].astype(str)
@@ -230,6 +263,11 @@ def main() -> None:
         "r2_sites.csv": {"rows": len(sites), "columns": list(sites.columns)},
     }
     headline = {
+        "r1_douars_total": int(len(v)),
+        "r1_douars_located": int(v["lat"].notna().sum()),
+        "r1_douars_unlocated": int(v["lat"].isna().sum()),
+        "r1_population_total": int(v["population"].sum()),
+        "r1_population_unlocated": int(v.loc[v["lat"].isna(), "population"].sum()),
         "r1_gap_winter_all_pp": round(rai["all"]["gap_winter_pp"], 1),
         "r1_gap_winter_high_confidence_pp": round(rai["high"]["gap_winter_pp"], 1),
         "m1_mae_all_min": round(m1["all"]["mae"], 1),
@@ -314,7 +352,8 @@ def main() -> None:
         ],
         "caveats": [
             "desk validation only; no field visits or interviews",
-            "M1 is a GIS surrogate, not ground truth; low-confidence geolocation is not decision-grade",
+            "M1 is a GIS surrogate, not ground truth; medium-confidence geolocation is not decision-grade",
+            "212 Chefchaouen douars (85,688 people) have no coordinates and keep blank access/EARI/ABI fields; they are counted, not imputed",
             "protected areas and the JRC 100-year flood zone are excluded for new sites; "
             "the 500-year flood, forest and river proximity are flags",
             "no legal land-tenure or forest-domain layer; forest and river proximity are OSM proxies",

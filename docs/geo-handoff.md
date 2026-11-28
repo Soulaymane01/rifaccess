@@ -10,7 +10,9 @@
 
 PR #1 was merged as the **Chefchaouen pilot baseline** after an end-to-end reproduction.
 
-**Matches:** 146 communes, 3,017 douars, 792 Chefchaouen douars; classic RAI 90.6%; time-based RAI 72.7% summer / 60.7% winter; Isolation Gap 17.8 / 29.9 pp; +35,267 people beyond 60 min in winter.
+**Matches:** 146 communes, 3,017 douars, 792 Chefchaouen douars (580 located);
+classic RAI 91.8%; time-based RAI 77.5% summer / 65.7% winter; Isolation Gap
+14.3 / 26.1 pp; +30,009 located people beyond 60 min in winter.
 
 **Fix applied before merge:** `02_boundaries.py` now enriches `hcp_douars.csv` with `commune_code` and `commune_fr` using the verified `"1" + zfill(13)[:7]` formula; `requirements.txt` now includes `rapidfuzz`, `scipy` and `pyarrow`.
 
@@ -18,11 +20,11 @@ PR #1 was merged as the **Chefchaouen pilot baseline** after an end-to-end repro
 
 1. **Performance:** the road-graph build took **10,418 s (2.9 h)** for Chefchaouen. Optimize the `iterrows`/junction counting and reduce the gateway count before scaling to 3,017 douars.
 2. **Validation:** Spearman correlation with HCP distances is **0.24** (paved road) and **0.327** (health). Interpret this before claiming validation.
-3. **Geocoding:** Ouezzane is **96% low-confidence** (489/509). Outside the pilot, but the limitation must stay visible.
+3. **Geocoding:** Ouezzane is **96% unlocated** (489/509). Outside the pilot, but the limitation must stay visible.
 4. **Tests:** add schema smoke tests for stages 02–05.
-5. **M1 baseline:** spatial CV MAE 15.4 min, R² 0.46, calibrated 80% interval; see `../m1-baseline.md`.
-6. **Desk validation:** high-confidence Isolation Gap 22.7 pp vs 29.9 pp for all douars; low-confidence geolocation has negative HCP correlation and the top-20 ranking is unstable. See `../desk-validation.md`.
-7. **R2 matrix received and validated:** 414,216 rows (523 × 792), no missing; validation gate 0.0024 min vs Stage 05. R2 scenarios in `../r2-scenarios.md`.
+5. **M1 baseline:** Ridge spatial CV MAE 13.9 min, R² 0.58, conformal 80% interval; see `../m1-baseline.md`.
+6. **Desk validation:** high-confidence Isolation Gap 22.7 pp vs 26.1 pp for all located douars; the medium tier has a larger gap (40.5 pp) and the top-20 ranking is now 18/20 stable. See `../desk-validation.md`.
+7. **R2 matrix regenerated and validated:** 296,380 rows (511 × 580), no missing; validation gate 0.0023 min vs Stage 05. R2 scenarios in `../r2-scenarios.md`.
 
 ---
 
@@ -115,7 +117,7 @@ PR #1 was merged as the **Chefchaouen pilot baseline** after an end-to-end repro
 ### E. Stage 05b — Site × Douar Matrix & Road Edges (for M2/R2)
 * **Script:** `pipelines/05b_site_matrix.py` (uses the exact Stage 05 two-leg Tobler walk + road Dijkstra engine).
 * **Option A — Site × Douar Matrix (`data/interim/chefchaouen_site_douar_times.parquet`):**
-  * `303,340` rows (`523` candidate sites `M2-0001`..`M2-0523` × `580` located Chefchaouen douars; `212` `unlocated` excluded), **0 nulls**, `time_winter_min >= time_summer_min` everywhere.
+  * `296,380` rows (`511` candidate sites `M2-0001`..`M2-0511` × `580` located Chefchaouen douars; `212` `unlocated` excluded), **0 nulls**, `time_winter_min >= time_summer_min` everywhere.
   * **Columns:** `site_id` (str), `douar_code` (str), `time_winter_min` (float64, health-centre tier under `winter_moderate`), `time_summer_min` (float64).
   * **Metadata:** `data/interim/chefchaouen_site_douar_times_metadata.json` (`label`: `"decision-grade (Stage 05 network)"`).
 * **Option B — Directed Road-Graph Edges (`data/interim/chefchaouen_road_edges.parquet`):**
@@ -133,7 +135,7 @@ PR #1 was merged as the **Chefchaouen pilot baseline** after an end-to-end repro
 * **Script:** `pipelines/05c_constraints_and_official_schools.py`
 * **Full Details:** See [geo-constraints-schools-capacity.md](geo-constraints-schools-capacity.md) for methods, safeguards, validation gate (`0.0026–0.0027 min` median diff), and known baseline duplicates; see [ml-audit-zero-fallback-handoff.md](ml-audit-zero-fallback-handoff.md) for the ML/Platform zero-fallback handoff.
 * **Outputs in `data/interim/`:**
-  * `candidate_sites_constraints_chefchaouen.csv` + `candidate_sites_constraints_README.md` (`523` rows, protected area / forest / river proxies + JRC CEMS-GLOFAS 100yr [`17` sites] and 500yr [`18` sites] flood flags)
+  * `candidate_sites_constraints_chefchaouen.csv` + `candidate_sites_constraints_README.md` (`511` rows, protected area / forest / river proxies + JRC CEMS-GLOFAS 100yr [`17` sites] and 500yr [`18` sites] flood flags)
   * `chefchaouen_constraints.gpkg` (`protected_areas`, `forest`, `rivers` in `EPSG:4326`)
   * `primary_schools_official_chefchaouen.csv` (`151` official MENPS schools: `132` high, `10` medium, `9` `unlocated` at `NaN`; capacity columns blank)
   * `douars_access_chefchaouen_official_schools.parquet` (`792` rows: `580` located across 3 seasons + `212` `unlocated` at `NaN` using the Stage 05 engine)
@@ -152,14 +154,14 @@ PR #1 was merged as the **Chefchaouen pilot baseline** after an end-to-end repro
 * **Build Stage 06 (`06_features.py`) & M1 (`07_m1.py`) directly on `douars_access_chefchaouen.parquet`:**
   * You now have the complete weak-supervision access targets (`time_*_min`, `e2sfca_*`, `isolation_score_*`) alongside `douars_chefchaouen_terrain.csv` and `hcp_douars.csv`.
   * Compute neighborhood spatial context features (`population within 5/10/15 km`, neighbor isolation) in `EPSG:32630`.
-* **Leakage & Sensitivity Rules:** Exclude GIS access time columns when training M1 to predict access time (or train as a residual model), use commune-level spatial block CV, and keep `confidence` (`high`/`medium`/`low`) visible for `High only vs All` sensitivity checks.
+* **Leakage & Sensitivity Rules:** Exclude GIS access time columns when training M1 to predict access time (or train as a residual model), use commune-level spatial block CV, and keep `confidence` (`high`/`medium`/`unlocated`) visible for `High only vs All` sensitivity checks.
 * **Siting & Optimization (`08_sites.py`, `09_optimize.py`):** Use `facilities_tth.parquet` as existing supply and `chefchaouen_gateways.parquet` + `time_health_centre_*` as baseline coverage when running MCLP / p-median.
 
 ### 3. Product & Frontend Lead
 * **Map & Dashboard Prototyping:** Load `tth_communes.geojson`, `facilities_tth.geojson`, `douars_access_chefchaouen.csv`, and `chefchaouen_commune_ranking.csv` directly into **MapLibre GL** and charts.
-* **Visual Confidence Rule (Ethics / Section 12):** Style `high` confidence douars as solid points and `low` confidence douars as **hollow/muted points** so the jury sees honest spatial uncertainty.
+* **Visual Confidence Rule (Ethics / Section 12):** Style `high` confidence douars as solid points and `unlocated` douars in a separate **“no coordinates”** panel; never place them at (0, 0).
 * **Pitch & Slides (Ready Headline Story):** Embed `output/maps/pilot_chefchaouen_access.png` and lead with the Chefchaouen finding:
-  * *"Classic distance says 90.6% of Chefchaouen is accessible, while time-based winter access drops to 60.7% (a 29.9 pp Isolation Gap). In Amtar, classic RAI claims 100% access while winter time-based RAI is 37.8%—and 35,267 people lose 60-minute access to a health centre when winter hits."*
+  * *"Classic distance says 91.8% of located Chefchaouen is accessible, while time-based winter access drops to 65.7% (a 26.1 pp Isolation Gap). In Amtar, classic RAI claims 100% access while winter time-based RAI is 37.8%—and 30,009 located people lose 60-minute access to a health centre when winter hits."*
 
 ---
 

@@ -1,8 +1,8 @@
 {
-  "existing_facilities": 39,
-  "existing_assigned_population": 349519.0,
-  "existing_median_demand_per_supply": 20630.0,
-  "existing_p90_demand_per_supply": 38688.000000000015,
+  "existing_facilities": 24,
+  "existing_assigned_population": 263831.0,
+  "existing_median_demand_per_supply": 20892.0,
+  "existing_p90_demand_per_supply": 44866.6,
   "selected_site_rows": 54,
   "new_site_supply_weight_assumption": 0.5,
   "selected_overload_sites": 0,

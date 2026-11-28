@@ -8,7 +8,7 @@ Notebooks are for **evidence and comparison**. The pipeline scripts in
 | Notebook | Question |
 |---|---|
 | `00_data_engineering.ipynb` | Are the base layers, candidate filters, matrix and school inventory complete and consistent? |
-| `01_m1_model_selection.ipynb` | Which regression family for M1, and why LightGBM? |
+| `01_m1_model_selection.ipynb` | Which regression family for M1, and why Ridge? |
 | `02_m2_model_selection.ipynb` | LightGBM vs Random forest / HistGB / logistic for health and school presence |
 | `03_decision_algorithms.ipynb` | MCLP vs greedy coverage, p-median and M2 suitability ranking |
 

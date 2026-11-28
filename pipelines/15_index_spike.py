@@ -42,6 +42,13 @@ from matplotlib.lines import Line2D
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from rifaccess.cartography import (
+    draw_base_context,
+    draw_categorical_points,
+    draw_classed_points,
+    ensure_crs,
+    render_project_map,
+)  # noqa: E402
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
 from rifaccess.demographics import allocate_primary_age, load_primary_age_by_commune  # noqa: E402
@@ -72,10 +79,15 @@ def build_metrics(df: pd.DataFrame, params: dict) -> pd.DataFrame:
     out["service_bundle_gap"] = 1.0 - out["service_bundle"] / 5.0
 
     beta = float(params["isolation"]["beta_vulnerability"])
-    out["old_score"] = out["isolation_score_winter_moderate"]
+    out["old_score_raw"] = out["isolation_score_winter_moderate"]
     out["old_recomputed"] = (
         100.0 * out["access_deficit"] * (1.0 + beta * out["need"]) / (1.0 + beta)
     )
+    # Stage 05 leaves the old index blank when the HCP vulnerability index is
+    # suppressed (114 located douars). Reconstruct it from the same documented
+    # formula and flag those rows; this is not a location or target fallback.
+    out["old_score_reconstructed"] = out["old_score_raw"].isna() & out["access_deficit"].notna()
+    out["old_score"] = out["old_score_raw"].fillna(out["old_recomputed"])
     out["old_flag"] = (out["old_score"] >= 60.0).astype(int)
 
     # Ranks: 1 = most isolated; percentile 0–100, higher = more isolated.
@@ -186,84 +198,136 @@ def r2_equity_comparison(df: pd.DataFrame, params: dict) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def plot_points(df: pd.DataFrame, column: str, title: str, out_path: Path, *, cmap: str = "YlOrRd", vmin=None, vmax=None, label=None):
+def _point_map(
+    df: pd.DataFrame,
+    column: str,
+    title: str,
+    subtitle: str,
+    out_path: Path,
+    *,
+    boundaries: list[float],
+    cmap_name: str,
+    legend_title: str,
+    unit: str = "",
+    markersize: float = 14,
+) -> None:
     communes = gpd.read_file(INTERIM_DIR / "osm" / "tth_communes.gpkg")
     prov = communes[communes["province"].astype(str) == "Chefchaouen"]
-    points = gpd.GeoDataFrame(
-        df, geometry=gpd.points_from_xy(df["lon"], df["lat"]), crs="EPSG:4326"
+    points = ensure_crs(
+        gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(df["lon"], df["lat"]), crs="EPSG:4326")
     )
-    fig, ax = plt.subplots(figsize=(11, 9))
-    prov.plot(ax=ax, color="#F8FAFC", edgecolor="#94A3B8", linewidth=0.7)
-    sc = points.plot(
-        ax=ax, column=column, cmap=cmap, vmin=vmin, vmax=vmax,
-        markersize=13, edgecolor="white", linewidth=0.2, legend=True,
-        legend_kwds={"shrink": 0.55, "label": label or column},
+
+    def draw(ax, communes_m, provinces_m, roads_m, hillshade):
+        draw_base_context(ax, communes_m, provinces_m, roads_m, hillshade)
+        draw_classed_points(
+            ax, points, column, boundaries,
+            cmap_name=cmap_name,
+            legend_title=legend_title,
+            unit=unit,
+            markersize=markersize,
+        )
+
+    render_project_map(
+        communes_gdf=prov,
+        title=title,
+        subtitle=subtitle,
+        sources_text="HCP RGPH 2024, OpenStreetMap, Copernicus DEM GLO-30 ; RifAccess Stage 15",
+        out_stem=out_path.with_suffix(""),
+        panel_draw_fns=[draw],
+        dem_metric_path=INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif",
+        figsize=(11, 9),
     )
-    ax.set_title(title, fontsize=15, weight="bold", loc="left")
-    ax.set_axis_off()
-    fig.text(0.01, 0.01, "Chefchaouen pilot · 792 douars · desk-validated", fontsize=8, color=SLATE)
-    plt.tight_layout()
-    fig.savefig(out_path, dpi=170, bbox_inches="tight")
-    plt.close(fig)
+
+
+def plot_points(df: pd.DataFrame, column: str, title: str, out_path: Path, *, cmap: str = "YlOrBr", vmin=None, vmax=None, label=None):
+    if column == "pct_change":
+        boundaries = [-50, -30, -15, 0, 15, 30, 50]
+        cmap_name = "RdBu"
+        legend_title = "Variation de rang (points de percentile)"
+        subtitle = "Positif = l'EARI classe le douar comme plus isolé ; échelle divergente commune"
+    else:
+        boundaries = [0, 20, 40, 60, 80, 100]
+        cmap_name = "YlOrBr"
+        legend_title = label or column
+        subtitle = "Douars localisés uniquement ; 212 douars sans coordonnées exclus"
+    _point_map(
+        df, column, title, subtitle, out_path,
+        boundaries=boundaries, cmap_name=cmap_name,
+        legend_title=legend_title, unit="/100" if column != "pct_change" else "pts",
+    )
 
 
 def plot_service_bundle(df: pd.DataFrame, out_path: Path):
     communes = gpd.read_file(INTERIM_DIR / "osm" / "tth_communes.gpkg")
     prov = communes[communes["province"].astype(str) == "Chefchaouen"]
-    points = gpd.GeoDataFrame(
-        df, geometry=gpd.points_from_xy(df["lon"], df["lat"]), crs="EPSG:4326"
+    points = ensure_crs(
+        gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(df["lon"], df["lat"]), crs="EPSG:4326")
     )
-    colors = ["#B91C1C", "#DC2626", "#F59E0B", "#84CC16", "#059669", "#047857"]
-    cmap = ListedColormap(colors)
-    norm = BoundaryNorm(np.arange(-0.5, 6.5, 1), cmap.N)
-    fig, ax = plt.subplots(figsize=(11, 9))
-    prov.plot(ax=ax, color="#F8FAFC", edgecolor="#94A3B8", linewidth=0.7)
-    points.plot(
-        ax=ax, column="service_bundle", cmap=cmap, norm=norm,
-        markersize=15, edgecolor="white", linewidth=0.2,
+    points["bundle_label"] = points["service_bundle"].astype("Int64").astype(str)
+    colors = {
+        "0": "#D55E00", "1": "#E69F00", "2": "#F0E442",
+        "3": "#56B4E9", "4": "#009E73", "5": "#0072B2",
+    }
+
+    def draw(ax, communes_m, provinces_m, roads_m, hillshade):
+        draw_base_context(ax, communes_m, provinces_m, roads_m, hillshade)
+        draw_categorical_points(
+            ax, points, "bundle_label", colors,
+            legend_title="Services dans le seuil (sur 5)",
+            markersize=15,
+            order=[str(i) for i in range(6)],
+        )
+
+    render_project_map(
+        communes_gdf=prov,
+        title="Panier de services essentiels — Chefchaouen",
+        subtitle="Route 30 · école 30 · collège 60 · santé 60 · hôpital 120 min (hiver) ; 580 douars localisés",
+        sources_text="HCP RGPH 2024, OpenStreetMap, Copernicus DEM GLO-30 ; RifAccess Stage 15",
+        out_stem=out_path.with_suffix(""),
+        panel_draw_fns=[draw],
+        dem_metric_path=INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif",
+        figsize=(11, 9),
     )
-    handles = [
-        Line2D([0], [0], marker="o", linestyle="", color=colors[i], markersize=8, label=f"{i} of 5")
-        for i in range(6)
-    ]
-    ax.legend(handles=handles, title="Services within threshold", loc="lower left", frameon=True)
-    ax.set_title("Service bundle — how many of 5 essential services are within policy thresholds",
-                 fontsize=14, weight="bold", loc="left")
-    ax.set_axis_off()
-    fig.text(0.01, 0.01, "Road 30 · primary 30 · collège 60 · health 60 · hospital 120 min, winter", fontsize=8, color=SLATE)
-    plt.tight_layout()
-    fig.savefig(out_path, dpi=170, bbox_inches="tight")
-    plt.close(fig)
 
 
 def plot_equity_groups(df: pd.DataFrame, out_path: Path):
     communes = gpd.read_file(INTERIM_DIR / "osm" / "tth_communes.gpkg")
     prov = communes[communes["province"].astype(str) == "Chefchaouen"]
-    points = gpd.GeoDataFrame(
-        df, geometry=gpd.points_from_xy(df["lon"], df["lat"]), crs="EPSG:4326"
+    points = ensure_crs(
+        gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(df["lon"], df["lat"]), crs="EPSG:4326")
     )
     category = np.select(
         [df["vuln_q5"] & df["eari_top20"], df["eari_top20"], df["vuln_q5"]],
-        ["Both", "EARI only", "Vulnerability only"],
-        default="Neither",
+        ["Les deux", "EARI seul", "Vulnérabilité seule"],
+        default="Aucun",
     )
     points["equity_group"] = category
-    colors = {"Both": "#7C3AED", "EARI only": "#0F766E", "Vulnerability only": "#EA580C", "Neither": "#CBD5E1"}
-    fig, ax = plt.subplots(figsize=(11, 9))
-    prov.plot(ax=ax, color="#F8FAFC", edgecolor="#94A3B8", linewidth=0.7)
-    for name, color in colors.items():
-        sub = points[points["equity_group"] == name]
-        if len(sub):
-            sub.plot(ax=ax, color=color, markersize=16 if name != "Neither" else 7,
-                     edgecolor="white" if name != "Neither" else "none", linewidth=0.2, label=f"{name} ({len(sub)})")
-    ax.legend(loc="lower left", title="Equity group", frameon=True)
-    ax.set_title("Equity group alternatives — vulnerability Q5 vs EARI top 20%",
-                 fontsize=14, weight="bold", loc="left")
-    ax.set_axis_off()
-    fig.text(0.01, 0.01, "Intersection = high vulnerability AND high EARI; recommended for the R2 equity constraint.", fontsize=8, color=SLATE)
-    plt.tight_layout()
-    fig.savefig(out_path, dpi=170, bbox_inches="tight")
-    plt.close(fig)
+    colors = {
+        "Les deux": "#CC79A7",
+        "EARI seul": "#0072B2",
+        "Vulnérabilité seule": "#D55E00",
+        "Aucun": "#CBD5E1",
+    }
+
+    def draw(ax, communes_m, provinces_m, roads_m, hillshade):
+        draw_base_context(ax, communes_m, provinces_m, roads_m, hillshade)
+        draw_categorical_points(
+            ax, points, "equity_group", colors,
+            legend_title="Groupe d'équité",
+            markersize=15,
+            order=list(colors),
+        )
+
+    render_project_map(
+        communes_gdf=prov,
+        title="Groupes d'équité — vulnérabilité vs EARI",
+        subtitle="Intersection = forte vulnérabilité ET fort EARI ; recommandée pour la contrainte d'équité R2",
+        sources_text="HCP RGPH 2024, OpenStreetMap, Copernicus DEM GLO-30 ; RifAccess Stage 15",
+        out_stem=out_path.with_suffix(""),
+        panel_draw_fns=[draw],
+        dem_metric_path=INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif",
+        figsize=(11, 9),
+    )
 
 
 def main() -> None:
@@ -285,8 +349,13 @@ def main() -> None:
         print("WARNING: official school access missing; EARI/ABI use old Stage 05 school times")
 
     primary = load_primary_age_by_commune(set(demand["commune_code"]))
-    demand = allocate_primary_age(demand, primary)
-    demand = demand.sort_values("douar_code").reset_index(drop=True)
+    demand_all = allocate_primary_age(demand, primary)
+    demand_all = demand_all.sort_values("douar_code").reset_index(drop=True)
+    demand = demand_all[demand_all["time_health_centre_winter_moderate_min"].notna()].reset_index(drop=True)
+    print(
+        f"located demand: {len(demand)} of {len(demand_all)} douars "
+        f"({len(demand_all) - len(demand)} unlocated excluded from the index)"
+    )
 
     df = build_metrics(demand, params)
 
@@ -359,11 +428,19 @@ def main() -> None:
 
     summary = {
         "pilot": "Chefchaouen",
+        "n_douars_total": int(len(demand_all)),
+        "n_douars_located": int(len(df)),
+        "douars_unlocated": int(len(demand_all) - len(df)),
+        "population_total": int(demand_all["population"].sum()),
+        "population_located": int(df["population"].sum()),
+        "population_unlocated": int(demand_all.loc[demand_all["confidence"] == "unlocated", "population"].sum()),
         "n_douars": int(len(df)),
         "population": int(df["population"].sum()),
         "weights": EARI_WEIGHTS,
         "trip_frequency": TRIP_FREQUENCY,
         "old_recomputed_max_abs_diff": round(old_max_diff, 4),
+        "old_score_available_n": int(df["old_score_raw"].notna().sum()),
+        "old_score_reconstructed_n": int(df["old_score_reconstructed"].sum()),
         "old": {
             "mean": round(float(df["old_score"].mean()), 2),
             "median": round(float(df["old_score"].median()), 2),
@@ -412,14 +489,15 @@ def main() -> None:
         "r2_equity_comparison": rpm.to_dict(orient="records"),
         "confidence": {
             c: {
-                "n": int((df["confidence"] == c).sum()),
-                "mean_old": round(float(df.loc[df["confidence"] == c, "old_score"].mean()), 1),
-                "mean_eari": round(float(df.loc[df["confidence"] == c, "eari"].mean()), 1),
-                "mean_access_deficit": round(float(df.loc[df["confidence"] == c, "access_deficit"].mean()), 3),
-                "mean_seasonal_penalty": round(float(df.loc[df["confidence"] == c, "seasonal_penalty"].mean()), 3),
-                "mean_capacity_gap": round(float(df.loc[df["confidence"] == c, "capacity_gap"].mean()), 3),
+                "n": int((demand_all["confidence"] == c).sum()),
+                "population": int(demand_all.loc[demand_all["confidence"] == c, "population"].sum()),
+                "mean_old": round(float(df.loc[df["confidence"] == c, "old_score"].mean()), 1) if (df["confidence"] == c).any() else None,
+                "mean_eari": round(float(df.loc[df["confidence"] == c, "eari"].mean()), 1) if (df["confidence"] == c).any() else None,
+                "mean_access_deficit": round(float(df.loc[df["confidence"] == c, "access_deficit"].mean()), 3) if (df["confidence"] == c).any() else None,
+                "mean_seasonal_penalty": round(float(df.loc[df["confidence"] == c, "seasonal_penalty"].mean()), 3) if (df["confidence"] == c).any() else None,
+                "mean_capacity_gap": round(float(df.loc[df["confidence"] == c, "capacity_gap"].mean()), 3) if (df["confidence"] == c).any() else None,
             }
-            for c in ("high", "medium", "low")
+            for c in ("high", "medium", "unlocated")
         },
         "top_movers": movers[["douar_code", "commune_fr", "direction", "old_score", "eari", "rank_change"]].round(2).to_dict(orient="records"),
         "top20_changes": top20_changes[

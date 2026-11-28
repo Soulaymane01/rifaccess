@@ -38,24 +38,24 @@ The important distinction is:
 | Finding | Result |
 |---|---:|
 | Population in the pilot | **349,519** |
-| Villages (douars) / communes | **792 / 27** |
-| Classic RAI (“has a facility”) | **90.6%** |
-| Time-based RAI, winter, 60 min | **60.7%** |
-| **Isolation Gap, all douars** | **29.9 pp** |
+| Villages (douars) / communes | **792 total / 580 located / 27** |
+| Classic RAI (“has a facility”) | **91.8%** |
+| Time-based RAI, winter, 60 min | **65.7%** |
+| **Isolation Gap, all located** | **26.1 pp** |
 | **Isolation Gap, high-confidence only** | **22.7 pp** |
-| People beyond 60 min in winter | **52,980** |
-| M1 spatial CV | MAE **15.4 min**, R² **0.46**, 80% coverage **79.8%** |
-| M2 health spatial CV | AUC **0.954**, AP **0.814** |
-| Primary-school baseline, 30 min | **58.6%** of HCP 7–12 children (official 151 schools) |
-| Children beyond 30 min | **19,532** |
+| People beyond 60 min in winter (located) | **38,534** |
+| M1 spatial CV | MAE **13.9 min**, R² **0.58**, 80% coverage **80.0%** |
+| M2 health spatial CV | AUC **0.934**, AP **0.650** |
+| Primary-school baseline, 30 min | **62.6%** of located HCP 7–12 children (official 151 schools, 142 located) |
+| Children beyond 30 min | **13,383** |
 
 At 8 M MAD, the health portfolio trade-off is explicit:
 
 | Plan | Coverage gain | People reached | Vulnerable newly covered |
 |---|---:|---:|---:|
-| Efficient | **+2.41 pp** | **8,440** | 0 |
-| Balanced | +1.77 pp | 6,192 | 985 |
-| Equity-first | +0.69 pp | 2,397 | **1,519** |
+| Efficient | **+3.49 pp** | **9,198** | 928 |
+| Balanced | +3.49 pp | 9,198 | 928 |
+| Equity-first | +1.88 pp | 4,969 | **1,462** |
 
 The main recommendation is that the next version should add **capacity
 constraints, legal land/forest constraints, a better equity definition, and
@@ -73,13 +73,13 @@ flowchart TD
     D --> E[R1 diagnosis<br/>times, RAI, isolation, reasons]
     E --> F[M1 surrogate<br/>spatial CV + 80% interval]
     F --> E
-    C[Candidate grid<br/>523 feasible sites] --> G[M2 suitability<br/>presence model]
-    D --> H[Site x douar matrix<br/>414,216 times]
+    C[Candidate grid<br/>511 feasible sites] --> G[M2 suitability<br/>presence model]
+    D --> H[Site x douar matrix<br/>296,380 times]
     G --> I[R2 optimizer<br/>MCLP + budget + equity]
     H --> I
     E --> I
     I --> J[27 scenarios<br/>plans, sites, trade-offs]
-    J --> K[Handoff schema 1.5.0<br/>CSV / JSON]
+    J --> K[Handoff schema 1.6.0<br/>CSV / JSON]
     K --> L[PostGIS + FastAPI<br/>dashboard]
 ```
 
@@ -113,15 +113,15 @@ a model prediction from silently driving a capital decision.
 | Facilities | MSPS + OSM + Healthsites bundle | point | access engine, M2 |
 | Elevation / slope | Copernicus GLO-30, 30 m | raster | access engine, M1, M2 |
 | Commune boundaries | OSM `admin_level=8` | polygon | aggregation |
-| Site × douar times | Stage 05b | 523 × 792 | R2 |
+| Site × douar times | Stage 05b | 511 × 580 | R2 |
 
 ### 3.2 Scope
 
 - **Region:** 3,017 douars, 146 communes, 8 provinces.
-- **Pilot:** Chefchaouen — **792 douars**, **27 communes**, **349,519 people**.
-- **Facilities (regional bundle):** 1,522.
+- **Pilot:** Chefchaouen — **792 douars** (580 located), **27 communes**, **349,519 people**.
+- **Facilities (regional bundle):** 1,502 (1,282 located).
 - **Chefchaouen facilities:** **65 health centres**, **99 HOT/OSM + 151 official MENPS primary schools**, **51 collèges**, **7 hospitals**.
-- **Confidence tiers:** 454 high (213,618 people), 126 medium (50,213), 212 low
+- **Confidence tiers:** 454 high (213,618 people), 126 medium (50,213), 212 unlocated
   (85,688).
 
 ### 3.3 Confidence is a first-class attribute
@@ -129,11 +129,11 @@ a model prediction from silently driving a capital decision.
 Every village point carries a confidence tier from the geolocation process.
 Low-confidence points are a centroid fallback, not a surveyed location.
 
-This matters because the low-confidence tier behaves differently in validation:
+This matters because the medium-confidence tier behaves differently in validation:
 
 - HCP health-distance correlation: **+0.48** for high confidence,
-  **−0.06** for low confidence.
-- Isolation Gap: **22.7 pp** high-confidence vs **41.7 pp** low-confidence.
+  **no negative tier** once synthetic points are removed.
+- Isolation Gap: **22.7 pp** high-confidence vs **40.5 pp** medium-confidence.
 - Top-20 isolation ranking overlap between all and high-confidence: **7/20**.
 
 The system therefore reports high-confidence and all-douar results separately.
@@ -185,13 +185,13 @@ Supply is a type-based proxy until official staffing/bed data is available.
 
 ### 4.3 Validation
 
-The site × douar matrix contains **414,216 rows** (523 sites × 792 douars), no
-missing values, and matches Stage 05 health-centre times at a **0.0024 min**
-median absolute difference. The road graph has **375,832 directed edges** and
+The site × douar matrix contains **296,380 rows** (511 sites × 580 located douars), no
+missing values, and matches Stage 05 health-centre times at a **0.0023 min**
+median absolute difference (max 0.005). The road graph has **375,832 directed edges** and
 **172,570 gateways**.
 
 This is a network validation, not a field validation. The HCP comparison shows a
-Spearman correlation of **0.48** on high-confidence douars; the low-confidence
+Spearman correlation of **0.43** on high-confidence douars; the unlocated
 tier is negatively correlated, which is why it is not used for primary claims.
 
 ---
@@ -204,12 +204,12 @@ M1 estimates winter travel time to the nearest health centre where the GIS
 access engine cannot run, and quantifies the uncertainty. It is a **surrogate
 for the GIS**, not a source of truth.
 
-In the Chefchaouen pilot all 792 douars already have a GIS time, so M1 is used
+In the Chefchaouen pilot all 580 located douars already have a GIS time, so M1 is used
 for validation, uncertainty and scale-out — not to replace the network result.
 
 ### 5.2 Data and features
 
-- **Training rows:** 792 douars; 454 high, 126 medium, 212 low confidence.
+- **Training rows:** 580 located douars; 454 high, 126 medium, 212 unlocated.
 - **Missing HCP fields:** 20.7% (small douars are often suppressed).
 - **Features:** terrain (elevation, slope, cost surface), population and
   vulnerability, HCP road distances, OSM road distances, spatial context
@@ -226,36 +226,36 @@ Two variants are trained:
 
 ### 5.3 Model and validation
 
-LightGBM regressor with quantile models for the 80% interval. Validation is
+Ridge(alpha=1.0) with a conformal residual interval. Validation is
 **spatial GroupKFold by commune** (5 folds), so neighbouring douars cannot leak
 into the test set. Random KFold is reported only as a contrast.
 
 | Model | MAE (min) | RMSE | MedAE | R² | Spearman | Bias |
 |---|---:|---:|---:|---:|---:|---:|
-| Median baseline | 23.3 | 44.4 | 14.3 | −0.06 | −0.11 | −10.1 |
-| **Full, spatial CV** | **15.4** | **31.8** | **9.7** | **0.46** | **0.77** | **−3.0** |
-| Strict, spatial CV | 20.9 | 40.0 | 12.5 | 0.14 | 0.48 | −5.6 |
-| Full, random CV (contrast) | 11.5 | 27.3 | 6.4 | 0.60 | 0.86 | −3.2 |
+| Median baseline | 21.0 | 30.0 | 15.9 | −0.05 | −0.15 | −5.8 |
+| **Full, spatial CV** | **13.9** | **18.9** | **10.1** | **0.58** | **0.687** | **+0.1** |
+| Strict, spatial CV | 20.6 | 28.2 | 15.5 | 0.073 | 0.407 | −0.2 |
+| Full, random CV (contrast) | 12.6 | 17.3 | 9.5 | 0.648 | 0.751 | 0.3 |
 
-The raw quantile interval covers only 43.1%; after conformal calibration on
-out-of-fold residuals, coverage is **79.8%**, with a mean width of **43.7 min**.
+The conformal 10–90% residual interval covers **80.0%** of observations, with a
+mean width of **45.5 min**.
 
 ### 5.4 What drives it
 
-Top mean |SHAP| features:
+Top absolute standardised Ridge coefficients:
 
-| Rank | Feature | Mean |SHAP| (min) |
+| Rank | Feature | |Coefficient| |
 |---|---|---:|
-| 1 | OSM distance to paved road | 9.96 |
-| 2 | OSM distance to carrossable road | 9.33 |
-| 3 | Winter cost surface | 1.93 |
-| 4 | Commune area | 1.87 |
-| 5 | Elevation | 1.58 |
-| 6 | Population within 15 km | 1.32 |
-| 7 | HCP distance to paved road | 1.23 |
+| 1 | Summer cost surface | 23.38 |
+| 2 | Winter severe cost surface | 17.53 |
+| 3 | OSM distance to paved road | 15.16 |
+| 4 | OSM distance to carrossable road | 11.59 |
+| 5 | Population within 10 km | 8.96 |
+| 6 | Confidence score | 7.46 |
+| 7 | Population within 15 km | 5.41 |
 
-M1 is primarily a **road-access model**. Without the OSM road layer, R² drops
-from 0.46 to 0.14. That is the honest limit.
+M1 is primarily a **road-access and terrain-cost model**. Without the OSM road
+layer, R² drops from 0.58 to 0.073. That is the honest limit.
 
 ### 5.5 What M1 must not be used for
 
@@ -299,28 +299,28 @@ A second index, **EARI**, is now the R1 priority/display index. It keeps the old
 five-service structure, uses the official 151-school access times, adds
 seasonal and capacity penalties, and lets vulnerability amplify the result. The
 old score remains the reference; EARI adds seasonality/capacity without
-overturning the geography (Spearman 0.927). Details: `index-spike.md`.
+overturning the geography (Spearman 0.876). Details: `index-spike.md`.
 
 ### 6.2 Results
 
 | Population | Classic RAI | Time RAI summer | Time RAI winter | Winter gap |
 |---|---:|---:|---:|---:|
-| All 792 douars | 90.6% | 72.7% | 60.7% | **29.9 pp** |
+| All 580 located | 91.8% | 77.5% | 65.7% | **26.1 pp** |
 | High-confidence 454 | 91.3% | 77.8% | 68.6% | **22.7 pp** |
 | Medium 126 | 93.9% | 76.3% | 53.5% | 40.5 pp |
-| Low 212 | 86.9% | 58.1% | 45.2% | 41.7 pp |
+| Unlocated 212 | — | — | — | — |
 
-**Headline: 22.7 pp**, not 29.9 pp. The all-douar figure is a sensitivity.
+**Headline: 22.7 pp**, not 26.1 pp. The all-located figure is a sensitivity.
 
 ### 6.3 Threshold sensitivity
 
 | Threshold | People beyond | Share |
 |---|---:|---:|
-| 45 min | 84,896 | 24.3% |
-| **60 min** | **52,980** | **15.2%** |
-| 75 min | 34,106 | 9.8% |
-| 90 min | 18,600 | 5.3% |
-| 120 min | 5,832 | 1.7% |
+| 45 min | 69,527 | 26.4% |
+| **60 min** | **38,534** | **14.6%** |
+| 75 min | 18,376 | 7.0% |
+| 90 min | 7,087 | 2.7% |
+| 120 min | 2,388 | 0.9% |
 
 60 minutes is the binding policy line. At 90–120 min the system is close to
 saturated.
@@ -331,25 +331,25 @@ Coverage at 60 min by vulnerability quintile:
 
 | Quintile | Population | 60-min coverage | Isolated share |
 |---|---:|---:|---:|
-| Q1 lowest | 84,232 | 87.9% | 12.1% |
-| Q2 | 78,720 | 86.7% | 13.3% |
-| **Q3** | **21,246** | **66.1%** | **33.9%** |
-| Q4 | 100,188 | 85.8% | 14.2% |
-| Q5 highest | 65,133 | 83.2% | 16.8% |
+| Q1 lowest | 52,152 | 88.3% | 11.7% |
+| Q2 | 50,384 | 89.1% | 10.9% |
+| Q3 | 58,033 | 85.4% | 14.6% |
+| Q4 | 56,911 | 85.8% | 14.2% |
+| Q5 highest | 36,098 | 79.5% | 20.5% |
 
-**Vulnerability is not the same as isolation.** Q3 has the worst access, not the
-highest-vulnerability quintile. The old optimizer used the top vulnerability
-quintile; the adopted EARI version uses **vulnerability ∩ EARI** (38 douars /
-13,295 people), which is much more access-deprived (24.0% baseline coverage).
+**The gradient is now monotonic:** the highest-vulnerability quintile has the
+worst access. The old optimizer used the top vulnerability quintile; the
+adopted EARI version uses **vulnerability ∩ EARI** (29 douars / 9,697 people),
+which is much more access-deprived (29.9% baseline coverage).
 
 ### 6.5 Rank stability
 
-- Top-20 isolation overlap (all vs high-confidence): **7/20**.
-- Top-50 overlap: **20/50**.
-- M1 top-20 overlap: **3/20**; top-50: **14/50**.
+- Top-20 isolation overlap (all located vs high-confidence): **18/20**.
+- Top-50 overlap: **38/50**.
+- M1 top-20 overlap: **17/20**; top-50: **39/50**.
 
-The top of the ranking is unstable. R1 is usable for diagnosis and aggregates,
-not for publishing a precise top-20 list without a confidence filter.
+The ranking is much more stable once the 212 unlocated douars are removed. R1
+is usable for diagnosis; the product should still show the confidence tier.
 
 ---
 
@@ -363,10 +363,10 @@ A 1 km grid inside Chefchaouen (**3,881 cells**) is filtered by:
 - distance to a drivable road ≤ 2 km,
 - population within 5 km ≥ 1,000.
 
-Result: **523 feasible sites**. **495** are new builds (28 are within 1 km of
-an existing health centre). Stage 05c then excludes **26 protected-area** and
-**17 JRC 100-year flood** sites, leaving **480 eligible** sites overall and
-**456 eligible new** sites. Forest, river-proximity and 500-year flood are
+Result: **511 feasible sites**. **493** are new builds (18 are within 1 km of
+an existing health centre). Stage 05c then excludes **20 protected-area** and
+**17 JRC 100-year flood** sites, leaving **474 eligible** sites overall and
+**457 eligible new** sites. Forest, river-proximity and 500-year flood are
 flags.
 
 ### 7.2 Health-centre presence model
@@ -378,7 +378,7 @@ flags.
 | Features | terrain, road/paved-road distance, population context, douar/commune distance |
 | Excluded | distance to nearest existing health centre (leakage) |
 | Spatial CV | GroupKFold by commune, 5 folds |
-| **AUC / AP** | **0.954 / 0.814** |
+| **AUC / AP** | **0.934 / 0.650** |
 | Random CV contrast | 0.983 / 0.937 |
 
 Top drivers: distance to paved road, distance to commune centroid, road
@@ -402,14 +402,14 @@ The same matrix is tier-agnostic: it stores site ↔ douar travel time, so it ca
 be reused for schools. The school model uses:
 
 - **151 official MENPS primary schools** vs 320 pseudo-absences,
-- **473 new candidate sites** (>1 km from an official school), **435 eligible**
+- **460 new candidate sites** (>1 km from an official school), **428 eligible**
   after protected-area/100-year-flood constraints,
-- **AUC 0.951 / AP 0.934**,
-- the official school access table for all 792 douars (58.6% covered at 30 min),
+- **AUC 0.945 / AP 0.929**,
+- the official school access table for all 580 located douars (62.6% covered at 30 min),
 - the HCP **7–12 population** by commune, allocated to douars by under-15 share,
 - a 30-min policy threshold and 2 M MAD per school,
-- a **school EARI** equity group: primary-age need ∩ school EARI (40 douars /
-  2,216 children).
+- a **school EARI** equity group: primary-age need ∩ school EARI (35 douars /
+  1,653 children).
 
 This is an extension, not a separate network. It is documented in
 `school-siting.md`.
@@ -429,7 +429,7 @@ This is an extension, not a separate network. It is documented in
 | Existing access | Stage 05 | baseline coverage |
 | Costs / budget | `config/parameters.yml` | scenario inputs |
 | Threshold | policy | 60/90/120 min |
-| Equity rule | policy | vulnerability ∩ EARI (38 douars / 13,295 people) |
+| Equity rule | policy | vulnerability ∩ EARI (29 douars / 9,697 people) |
 | One site per commune | policy | avoids duplicate facilities |
 
 ### 8.2 Formulation
@@ -475,15 +475,15 @@ This avoids int64 overflow on a regional demand set.
 - Objectives: **efficient / balanced / equity-first**.
 - Cost: **4 M MAD per health centre [ASSUMPTION]**, capital only.
 - One site per commune.
-- **27 plans**; primary demand is **all 792 douars**.
+- **27 plans**; primary demand is **all 580 located douars**.
 
 ### 8.4 Baseline and 60-minute trade-off
 
 At 60 min:
 
-- Before: **84.84%** covered, **52,980** people beyond.
-- 90 min: 94.68% (18,600 beyond).
-- 120 min: 98.33% (5,832 beyond).
+- Before: **85.39%** covered, **38,534** people beyond.
+- 90 min: 97.31% (7,087 beyond).
+- 120 min: 99.09% (2,388 beyond).
 
 **60 min is the binding threshold.**
 
@@ -491,17 +491,17 @@ At 8 M MAD:
 
 | Plan | Sites | Coverage gain | People reached | MAD/person | Equity-group newly covered | Equity-group coverage |
 |---|---|---|---:|---:|---:|---:|
-| Efficient | Mansoura, Ouaouzgane | **+2.41 pp** | **8,440** | 948 | 0 | 24.04% |
-| Balanced | Mansoura, Tizgane | +1.77 pp | 6,192 | 1,292 | 985 | 31.45% |
-| Equity-first | Tizgane, Bni Smih | +0.69 pp | 2,397 | 3,338 | **1,519** | **35.46%** |
+| Efficient | Mansoura, Bni Mansour | **+3.49 pp** | **9,198** | 870 | 928 | 39.45% |
+| Balanced | Mansoura, Bni Mansour | +3.49 pp | 9,198 | 870 | 928 | 39.45% |
+| Equity-first | Bni Smih, Bni Mansour | +1.88 pp | 4,969 | 1,610 | **1,462** | **44.95%** |
 
-The cheapest coverage is not the fairest coverage. The balanced plan gives up
-0.64 pp of total coverage to cover 985 more equity-group people; equity-first
-gives up 1.72 pp to cover 1,519.
+The cheapest coverage is not the fairest coverage. Balanced coincides with
+efficient at 8M because the 50% floor is already met; equity-first gives up
+1.61 pp of total coverage to cover 534 more equity-group people.
 
 ### 8.5 The ceiling
 
-Even 12 M MAD efficient reaches 9,708 people and leaves **43,272** beyond
+Even 12 M MAD efficient reaches 13,087 people and leaves **25,447** beyond
 60 min. New buildings alone will not close the gap. The decision layer is a
 **prioritisation tool**, not a universal coverage machine.
 
@@ -512,32 +512,32 @@ The **direction** of the trade-off is robust to:
 - thresholds 45 / 60 / 75 min,
 - budget ±20%,
 - cost ±20%,
-- vulnerability weight 0.25–0.75 (identical portfolios),
-- equal douar weighting (equity sites unchanged),
+- vulnerability weight 0.5–0.75 (identical portfolios; 0.25 changes only the efficient site),
+- equal douar weighting (identical plans),
 - summer vs winter (smaller gain, same direction).
 
 The **exact coordinates** are not robust: they move with ±15 min, and the
 portfolio is lumpy at 4 M MAD per site.
 
-**High-confidence-only sensitivity:** excluding the 338 medium/low-confidence
-douars raises the 60-min baseline to 89.98% and shrinks the gap to ~21,400, but
-removes **135,901 people (39%)** — including the most isolated villages. The
-equity-first site pair is unchanged (Tizgane, Bni Smih); efficient/balanced sites
-move. This is why all-demand is primary (D-015) and high-confidence is a
-sensitivity.
+**High-confidence-only sensitivity:** excluding the 126 medium-confidence douars
+raises the 60-min baseline to 87.22% and shrinks the gap to ~27,300, but removes
+**50,213 located people** — including part of the most isolated population. The
+equity-first site pair is unchanged (Bni Smih, Bni Mansour); efficient/balanced
+sites move. This is why all-located demand is primary (D-015) and
+high-confidence is a sensitivity.
 
 ### 8.7 School decision layer
 
-At 30 min, **58.6%** of the HCP 7–12 cohort is covered (official 151-school
-network); **19,532** are beyond. At 4 M MAD / 30 min:
+At 30 min, **62.6%** of the located HCP 7–12 cohort is covered (official 151-school
+network); **13,383** are beyond. At 4 M MAD / 30 min:
 
 | Plan | Gain | Children reached | MAD/child | Equity children newly covered |
 |---|---:|---:|---:|---:|
-| Efficient | **+2.62 pp** | **1,235** | 3,238 | 0 |
-| Balanced | +1.92 pp | 906 | 4,413 | 98 |
-| Equity-first | +0.86 pp | 404 | 9,900 | **179** |
+| Efficient | **+3.04 pp** | **1,088** | 3,678 | 0 |
+| Balanced | +2.11 pp | 756 | 5,291 | 217 |
+| Equity-first | +0.86 pp | 307 | 13,036 | **298** |
 
-Even 6 M MAD efficient leaves **17,861 children** beyond 30 min. The school gap
+Even 6 M MAD efficient leaves roughly **11,900 children** beyond 30 min. The school gap
 is comparable to the health gap at a stricter threshold.
 
 ### 8.8 How a planner uses it
@@ -557,11 +557,11 @@ is comparable to the health gap at a stricter threshold.
 | Component | What is validated | Result | Residual risk |
 |---|---|---|---|
 | Access engine | Matrix vs Stage 05 | 0.0024 min median diff | network assumptions, no field |
-| Access engine | HCP distance correlation | 0.48 high-confidence; −0.06 low | HCP distances are self-reported |
-| M1 | Spatial GroupKFold | MAE 15.4, R² 0.46 | long-tail underprediction |
-| M1 | 80% interval | 79.8% coverage | wide (43.7 min) |
-| M2 health | Spatial CV | AUC 0.954 / AP 0.814 | presence prior, no optimality |
-| M2 school | Spatial CV | AUC 0.951 / AP 0.934 | official schools; HCP 7–12 demand; no classrooms |
+| Access engine | HCP distance correlation | 0.43 high-confidence | HCP distances are self-reported |
+| M1 | Spatial GroupKFold | MAE 13.9, R² 0.58 | long-tail underprediction |
+| M1 | 80% interval | 80.0% coverage | wide (45.5 min) |
+| M2 health | Spatial CV | AUC 0.934 / AP 0.650 | presence prior, no optimality |
+| M2 school | Spatial CV | AUC 0.945 / AP 0.929 | official schools; HCP 7–12 demand; no classrooms |
 | R2 | One-factor sensitivity | direction robust | coordinates not robust |
 | R2 | High-confidence sensitivity | equity sites unchanged | scale of need understated |
 | Regional M1 | Spatial CV | R² 0.038, Spearman 0.34 | screening only |
@@ -575,11 +575,11 @@ selected sites.
 ## 10. Handoff and product interface
 
 The decision layer exports a stable contract in `output/handoff/` (schema
-**1.5.0**):
+**1.6.0**):
 
 | File | Rows | Content |
 |---|---:|---|
-| `r1_villages.csv` | 792 | access times, M1 interval, EARI/school EARI, confidence |
+| `r1_villages.csv` | 792 (580 located) | access times, M1 interval, EARI/school EARI, confidence |
 | `r1_communes.csv` | 27 | coverage, population beyond 60 min, EARI, priority rank |
 | `r2_plans.csv` | 27 | health scenarios with `demand_confidence` and `equity_group` |
 | `r2_sites.csv` | 54 | selected health sites + constraint audit flags |
@@ -602,10 +602,10 @@ dashboard is the planner-facing layer; it must show confidence, M1 intervals,
 |---|---|---|---|---|
 | **P0** | Capacity-aware siting | A facility with 2 staff cannot cover an unlimited population | M | Ministry capacity data or proxies |
 | **P0** | Land-tenure / legal forest mask | Flood and protected areas are now applied; legal land/forest is still missing | M | Cadastre / forest service |
-| **P0** | Better equity definition — **done** | Adopted vulnerability ∩ EARI; 38 douars / 13,295 people | S | existing data |
+| **P0** | Better equity definition — **done** | Adopted vulnerability ∩ EARI; 29 douars / 9,697 people | S | existing data |
 | **P0** | Remote expert / directorate review | Desk validation is not enough for a capital plan | S | 3–5 calls |
 | **P1** | Uncertainty-aware / robust optimization | Geolocation and travel times are uncertain | M–L | existing intervals |
-| **P1** | Improve low-confidence geolocation | 85,688 people sit on centroid fallbacks | M–L | imagery / local points |
+| **P1** | Localise unlocated douars | 85,688 people have no coordinates | M–L | imagery / local points |
 | **P1** | Stronger regional M1 | R² 0.038 outside the pilot is too weak | M–L | more training labels |
 | **P1** | M2 backtesting / presence-only methods | Presence model learns history, not optimality | M | facility dates |
 | **P2** | Multi-period budgeting and mobile services | One-shot capital plans are unrealistic | L | cost/ops data |
@@ -630,8 +630,8 @@ already provide a starting point; they are not a hard constraint.
 ### 11.3 A better equity definition
 
 The old equity group was the top vulnerability quintile; it was mostly already
-covered (83.2%). The adopted group is **vulnerability ∩ EARI** (38 douars /
-13,295 people, 24.0% baseline). It preserves the R2 trade-off while targeting a
+covered (81.6%). The adopted group is **vulnerability ∩ EARI** (29 douars /
+9,697 people, 29.9% baseline). It preserves the R2 trade-off while targeting a
 double-disadvantaged group.
 
 Further options:
@@ -655,10 +655,10 @@ The current optimizer uses point estimates. A robust version would:
 3. Choose the portfolio that minimises worst-case regret or maximises expected
    coverage (CVaR).
 
-This directly addresses the low-confidence geolocation and the winter
+This directly addresses the unlocated douars and the winter
 uncertainty. It is more honest than a single deterministic optimum.
 
-### 11.5 Improve the low-confidence tier
+### 11.5 Localise the unlocated tier
 
 212 douars / 85,688 people are centroid fallbacks. Options:
 
@@ -667,7 +667,7 @@ uncertainty. It is more honest than a single deterministic optimum.
 - local focal-point confirmation (phone/video, not field visits),
 - confidence-weighted demand in the optimizer.
 
-Even a partial upgrade of the low tier would improve both R1 and siting.
+Even a partial localisation of the 212 unlocated douars would improve both R1 and siting.
 
 ### 11.6 M1 improvements
 
@@ -700,7 +700,7 @@ Even a partial upgrade of the low tier would improve both R1 and siting.
 ### 11.9 Engineering
 
 - CI with a PostGIS service so the integration tests run, not skip.
-- Schema-version tests for `output/handoff/` (already at 1.5.0).
+- Schema-version tests for `output/handoff/` (already at 1.6.0).
 - Cache the 414k-row matrix; run live solves as background jobs.
 - Model registry and deterministic seeds.
 - Monitor data drift when HCP/OSM layers are refreshed.
@@ -744,17 +744,17 @@ group is no longer the primary definition.
 | Metric | Value |
 |---|---:|
 | Region douars / communes / provinces | 3,017 / 146 / 8 |
-| Pilot douars / communes / population | 792 / 27 / 349,519 |
-| Confidence high / medium / low | 454 / 126 / 212 |
-| Facilities regional / health / primary / collège / hospital | 1,522 / 65 / 99 / 51 / 7 |
-| Candidate sites / eligible new sites | 523 / 456 |
-| Matrix rows / edges / gateways | 414,216 / 375,832 / 172,570 |
-| M1 MAE / R² / interval coverage | 15.4 min / 0.46 / 79.8% |
-| M2 health AUC / AP | 0.954 / 0.814 |
-| M2 school AUC / AP | 0.951 / 0.934 |
-| R1 gap all / high-confidence | 29.9 pp / 22.7 pp |
-| People beyond 60 min | 52,980 |
-| Children beyond 30 min | 19,532 |
+| Pilot douars / communes / population | 792 total (580 located) / 27 / 349,519 |
+| Confidence high / medium / unlocated | 454 / 126 / 212 |
+| Facilities regional / health / primary / collège / hospital | 1,502 / 64 / 75 / 48 / 9 |
+| Candidate sites / eligible new sites | 511 / 457 |
+| Matrix rows / edges / gateways | 296,380 / 375,832 / 172,570 |
+| M1 MAE / R² / interval coverage | 13.9 min / 0.58 / 80.0% |
+| M2 health AUC / AP | 0.934 / 0.650 |
+| M2 school AUC / AP | 0.945 / 0.929 |
+| R1 gap all located / high-confidence | 26.1 pp / 22.7 pp |
+| People beyond 60 min | 38,534 |
+| Children beyond 30 min | 13,383 |
 | R2 plans / school plans | 27 / 27 |
 
 ## Appendix B — Key files

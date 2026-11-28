@@ -14,7 +14,7 @@
 
 | File | Rows | Content |
 |---|---:|---|
-| `candidate_sites_constraints_chefchaouen.csv` | 523 | Screening flags and distances per `site_id` |
+| `candidate_sites_constraints_chefchaouen.csv` | 511 | Screening flags and distances per `site_id` (dynamic Stage 09/10 grid) |
 | `candidate_sites_constraints_README.md` | — | Data-side copy of section 2 |
 | `chefchaouen_constraints.gpkg` | 3 layers | `protected_areas` (1), `forest` (651), `rivers` (217), EPSG:4326 |
 | `primary_schools_official_chefchaouen.csv` | 151 | Official MENPS schools (`142` located, `9` `unlocated` with blank coords) |
@@ -25,13 +25,13 @@
 
 ---
 
-## 2. Candidate-site constraints (523 sites)
+## 2. Candidate-site constraints (511 sites)
 
 - **Source:** `data/raw/osm/morocco-latest.osm.pbf`, Geofabrik extract downloaded 2026-11-19. Its SHA-256 is recorded in `data/raw/MANIFEST.csv`.
 - **CRS:** distances are computed in EPSG:32630 (metres). Booleans are 0/1.
-- **Protected areas:** `boundary IN (protected_area, national_park)` or `leisure = nature_reserve`. In Chefchaouen this is **Parc National de Talassemtane**. **26 sites** fall inside it. The boundary comes from OSM; no WDPA file was downloaded.
-- **Forest:** `landuse = forest` or `natural = wood`. **78 sites** fall inside. This is a **land-cover proxy, not a legal forest-domain boundary**.
-- **Rivers:** distance to `waterway IN (river, stream, canal, dam)`. **65 sites** are within 100 m and 85 within 200 m. This measures **closeness to a river, not a flood zone**.
+- **Protected areas:** `boundary IN (protected_area, national_park)` or `leisure = nature_reserve`. In Chefchaouen this is **Parc National de Talassemtane**. **20 sites** fall inside it. The boundary comes from OSM; no WDPA file was downloaded.
+- **Forest:** `landuse = forest` or `natural = wood`. **76 sites** fall inside. This is a **land-cover proxy, not a legal forest-domain boundary**.
+- **Rivers:** distance to `waterway IN (river, stream, canal, dam)`. **62 sites** are within 100 m and 81 within 200 m. This measures **closeness to a river, not a flood zone**.
 - **JRC flood:** `flood_zone_100yr_jrc` (**17 sites**) and `flood_zone_500yr_jrc` (**18 sites**) are sampled directly (`depth > 0 m` -> `1`, else `0`) from the JRC CEMS-GLOFAS Global Flood Hazard GeoTIFFs (`ID108_N40_W10_RP100_depth.tif` and `ID108_N40_W10_RP500_depth.tif`, 3-arcsec / ~90 m, `EPSG:4326`) stored in `data/raw/flood/` and logged in `data/raw/MANIFEST.csv`.
 - **No site is excluded.** The R2 optimizer decides which flags act as hard rules.
 
@@ -61,7 +61,7 @@
 ## 4. School access with the official schools (792 douars: 580 located, 212 `unlocated`)
 
 - **Engine:** the exact Stage 05 two-leg engine (anisotropic Tobler walk to 8 nearest gateways, then the seasonal road graph, plus a direct walk for destinations under 3 km). It uses the saved Stage 05b graph (`chefchaouen_road_edges.parquet`), so the result is identical to a rebuild.
-- **Validation gate:** the same engine is run with the original Stage 05 school destinations over located douars. It reproduces `douars_access_chefchaouen.parquet` with a median difference of **0.0026–0.0027 min** and a maximum of **0.005 min** in all 3 seasons. (Note: a rerun on a mismatched Stage 05/05b graph produces up to 24.77 min diff on 4 douars; see section 6.)
+- **Validation gate:** the same engine is run with the original Stage 05 school destinations over located douars. It reproduces `douars_access_chefchaouen.parquet` with a median difference of **0.0026–0.0027 min** and a maximum of **0.005 min** in all 3 seasons.
 - **Destinations:** the 142 located official schools (9 `unlocated` schools excluded rather than placed at commune centroids), plus the 190 located OSM primary schools **outside** the province but inside the Stage 05 road bbox. Stage 05 also lets border douars use those schools. 14 douars have their nearest school outside the province.
 - **Which school is nearest:** among the `580` located douars, for `502` douars it is a high-confidence school, for `64` a medium one, and for `14` an outside-province OSM school (`212` `unlocated` douars stay `NaN`).
 - **Effect versus the 99-OSM-school baseline** (population within, winter moderate, computed over the `580` located douars):
@@ -93,15 +93,19 @@
 
 ---
 
-## 6. Reproducibility note (known limitation)
+## 6. Reproducibility note
 
-The official-school access table is **validated output, not yet bit-reproducible** from the current saved graph.
+The official-school access table was rebuilt on 2026-11-28 from the same saved
+Stage 05 graph and passes its strict gate:
 
-- The shipped `douars_access_chefchaouen_official_schools.parquet` passed the gate at build time: median **0.0026 min**, max **0.005 min** against Stage 05.
-- A fresh rerun on 2026-11-25 kept the median at **0.0025 min** but hit a max of **24.7697 min** on four douars: `1510701204009`, `1510911203002`, `1510911202011`, `1510911203008`.
-- The likely cause is a saved-graph / Stage 05 graph-version mismatch, not a school-layer error: the shipped table's own values are unchanged and the official-school siting uses them consistently.
-- **Policy:** keep the validated table and its published numbers; do **not** silently loosen the gate. Before a full rerun, pin the Stage 05 and Stage 05b graph inputs to the versions used for `douars_access_chefchaouen.parquet`, then reproduce the gate at max ≤ 1 min.
-- The constraint outputs themselves reproduce exactly: 523 sites, 26 protected, 78 forest, 65 within 100 m of a river, 17 JRC 100-year, 18 JRC 500-year.
+- median **0.0026 min**, max **0.005 min** for summer;
+- median **0.0027 min**, max **0.005 min** for winter moderate;
+- median **0.0023 min**, max **0.005 min** for winter severe.
+
+The earlier 24.77 min outlier was caused by a graph-version mismatch and is
+resolved. The constraint outputs reproduce on the new 511-site grid: 20
+protected, 76 forest, 62 within 100 m of a river, 17 JRC 100-year, 18 JRC
+500-year.
 
 ## 7. Rerun
 

@@ -54,9 +54,9 @@ M1_FEATURES = [
     "population_5km", "population_10km", "population_15km",
     "dist_commune_centroid_km", "commune_population",
     "commune_area_km2", "commune_douar_count",
-    "confidence_score", "conf_high", "conf_medium", "conf_low",
-    "geo_commune_interior_fallback", "geo_osm_exact_ar",
-    "geo_osm_fraction_ar", "geo_osm_fuzzy_ar", "geo_osm_substring_ar",
+    "confidence_score", "conf_high", "conf_medium",
+    "geo_osm_exact_ar", "geo_osm_fraction_ar",
+    "geo_osm_fuzzy_ar", "geo_osm_substring_ar",
 ]
 
 M2_FEATURES = [
@@ -271,6 +271,7 @@ def build_decision_data(
         access = pd.read_parquet(official)
         access["douar_code"] = normalize_douar_code(access["douar_code"])
         demand = attach_official_school_access(demand, access)
+    demand = demand[demand["time_health_centre_winter_moderate_min"].notna()].reset_index(drop=True)
     demand = add_eari(demand, load_parameters())
     demand = demand.sort_values("douar_code").reset_index(drop=True)
 

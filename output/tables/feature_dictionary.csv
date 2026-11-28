@@ -27,9 +27,9 @@ context,commune_douar_count,int64
 confidence,confidence_score,float64
 confidence,conf_high,int64
 confidence,conf_medium,int64
-confidence,conf_low,int64
-geolocation,geo_commune_interior_fallback,int64
+confidence,conf_unlocated,int64
 geolocation,geo_osm_exact_ar,int64
 geolocation,geo_osm_fraction_ar,int64
 geolocation,geo_osm_fuzzy_ar,int64
 geolocation,geo_osm_substring_ar,int64
+geolocation,geo_unlocated,int64

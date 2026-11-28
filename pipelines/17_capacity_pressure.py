@@ -37,6 +37,7 @@ NEW_SITE_SUPPLY_WEIGHT = 0.5  # "other centre" Stage 05 assumption
 def existing_pressure() -> pd.DataFrame:
     demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
+    demand = demand[demand["time_health_centre_winter_moderate_min"].notna()].reset_index(drop=True)
     capacity = pd.read_csv(INTERIM_DIR / "health_facility_capacity_chefchaouen.csv")
 
     df = demand[[
@@ -71,6 +72,7 @@ def existing_pressure() -> pd.DataFrame:
 def selected_site_pressure() -> pd.DataFrame:
     demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
+    demand = demand[demand["time_health_centre_winter_moderate_min"].notna()].copy()
     demand = demand[[
         "douar_code",
         "population",

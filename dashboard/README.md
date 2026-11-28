@@ -49,7 +49,7 @@ make dashboard DASHBOARD_PORT=8080
 
 ### Display rules (from `output/handoff/README.md`)
 
-- Geolocation confidence is always visible; low-confidence douars are drawn muted and flagged as not decision-grade.
+- Geolocation confidence is always visible; unlocated douars are kept in the table with a “no coordinates” flag and are never drawn at (0, 0).
 - M1 is shown as an 80% range, never as a precise value. Headline times are the Stage 05 GIS times.
 - The three R2 plans are a trade-off, not a ranking. Site `suitability` is never shown.
 - Costs and thresholds are presented as scenario assumptions. "Desk-validated, not field-validated" is stated on every screen.

@@ -12,9 +12,9 @@
 | Slope ≤ 15% | filter |
 | Distance to a drivable road ≤ 2 km | filter |
 | Population within 5 km ≥ 1,000 | filter |
-| **Feasible candidate sites** | **523** |
-| Excluded: protected area / JRC 100-year flood | 26 / 17 |
-| **Eligible for R2** | **480** |
+| **Feasible candidate sites** | **511** |
+| Excluded: protected area / JRC 100-year flood | 20 / 17 |
+| **Eligible for R2** | **474** (457 also new) |
 
 The candidate table includes elevation, slope, distance to road, distance to
 paved road, population within 5/10/15 km, distance to the nearest douar,
@@ -29,7 +29,7 @@ still not modelled.
 Files:
 
 - `data/interim/candidate_sites_chefchaouen.parquet`
-- `output/maps/m2_candidate_sites.png`
+- `output/maps/m2_candidate_sites.png` + `.svg`
 
 ---
 
@@ -39,13 +39,13 @@ A presence model on existing health centres:
 
 | Item | Value |
 |---|---|
-| Positives | **65** existing health centres in Chefchaouen |
+| Positives | **33** located health centres in Chefchaouen |
 | Pseudo-absences | **320** feasible sites > 2 km from any health centre |
 | Features | terrain, road distance, population context, distance to douar/commune centroid |
 | Excluded | distance to nearest existing health centre (leakage) |
 | Spatial CV | StratifiedGroupKFold by commune, 5 folds |
-| **Spatial AUC / AP** | **0.954 / 0.814** |
-| Random CV (contrast) | 0.983 / 0.937 |
+| **Spatial AUC / AP** | **0.934 / 0.650** |
+| Random CV (contrast) | 0.975 / 0.855 |
 
 Top features: distance to paved road, distance to commune centroid, distance to
 road, slope, distance to the nearest douar, population within 10 km.
@@ -62,7 +62,7 @@ Files:
 - `models/m2_site_suitability/metrics.json`
 - `output/tables/m2_suitability_cv.csv`
 - `output/tables/m2_suitability_sites.csv`
-- `output/maps/m2_suitability.png`
+- `output/maps/m2_suitability.png` + `.svg`
 
 ---
 
@@ -72,16 +72,16 @@ The optimizer is implemented in `pipelines/11_optimize.py` and
 `src/rifaccess/optimize.py`:
 
 - **MCLP**: maximise weighted population covered within a time threshold.
-- **Demand**: all 792 douars (`demand_confidence = all`); high-confidence-only is a sensitivity (`--confidence high`).
+- **Demand**: the **580 located douars** (`demand_confidence = all`); high-confidence-only is a sensitivity (`--confidence high`). The 212 unlocated douars cannot be routed and are excluded from the optimisation.
 - **Budget**: 4 / 8 / 12 M MAD (cost per health centre = 4 M MAD **[ASSUMPTION]**).
 - **Thresholds**: 60 / 90 / 120 min winter health-centre time.
 - **Equity**: vulnerability ∩ EARI; balanced plan requires 50% of the maximum achievable equity coverage,
   equity-first maximises it subject to a total-coverage floor.
 - **Three plans**: efficient, balanced, equity-first.
 
-**Matrix received 2026-11-24:** 523 × 792 = 414,216 rows, no missing; validation
-gate **0.0024 min** median difference vs Stage 05. The R2 scenarios are in
-`r2-scenarios.md`.
+**Matrix regenerated 2026-11-28:** **511 × 580 = 296,380** rows, no missing;
+validation gate **0.0023 min** median difference vs Stage 05 (max 0.005 min).
+The R2 scenarios are in `r2-scenarios.md`.
 
 ---
 
@@ -90,8 +90,8 @@ gate **0.0024 min** median difference vs Stage 05. The R2 scenarios are in
 - `output/tables/r2_plans.csv` — 27 scenarios: coverage before/after, people reached,
   cost per person, most-vulnerable coverage, selected sites.
 - `output/tables/r2_sites.csv` — selected site details.
-- `output/maps/r2_plans.png` — balanced 8M / 60 min: selected sites and
-  covered/uncovered douars.
+- `output/maps/r2_plans.png` + `.svg` — balanced 8M / 60 min: selected sites
+  and covered/uncovered douars.
 
 ---
 
@@ -103,4 +103,5 @@ gate **0.0024 min** median difference vs Stage 05. The R2 scenarios are in
 - Facility cost is an assumption, not a tender price.
 - The suitability model is a feasibility prior, not an optimality label.
 - No field verification; desk validation only.
-- The matrix is the only missing input for R2.
+- 212 pilot douars have no coordinates and are outside the matrix; they are
+  reported separately in the handoff.
