@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
-"""Check that the core data files exist and have a plausible size."""
+"""Check core raw data files, SHA-256 manifest integrity, and Geo interim schemas."""
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(ROOT / "src"))
+
+from rifaccess.integrity import (  # noqa: E402
+    DataIntegrityError,
+    validate_geo_interim_outputs,
+    verify_raw_integrity,
+)
+
 CONFIG = ROOT / "config" / "sources.json"
 MANIFEST = ROOT / "data" / "raw" / "MANIFEST.csv"
 
@@ -24,7 +32,7 @@ def human(n: int) -> str:
     return f"{value:.1f} TB"
 
 
-def main() -> int:
+def _check_core_presence() -> int:
     sources = json.loads(CONFIG.read_text(encoding="utf-8"))["sources"]
     rows = {}
     if MANIFEST.exists():
@@ -48,7 +56,7 @@ def main() -> int:
     print(f"{'status':8s} {'size':10s} key / path")
     missing = 0
     total = 0
-    for key, path, row in checks:
+    for key, path, _row in checks:
         ok = path.exists() and path.stat().st_size > 0
         size = path.stat().st_size if path.exists() else 0
         total += size
@@ -61,6 +69,66 @@ def main() -> int:
         print("Run: python3 scripts/download_data.py --tier core")
         return 1
     return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Verify raw downloads, SHA-256 manifests, and Geo interim integrity."
+    )
+    parser.add_argument(
+        "--verify-sha256",
+        action="store_true",
+        help="Verify byte sizes and SHA-256 digests against MANIFEST.csv and MANIFEST_LOCAL.csv.",
+    )
+    parser.add_argument(
+        "--verify-interim",
+        action="store_true",
+        help="Run read-only schema, coordinate bounds, PK, and zero-fallback checks on data/interim/.",
+    )
+    parser.add_argument(
+        "--require-all-core",
+        action="store_true",
+        help="Fail if any optional entry in MANIFEST.csv is missing from disk.",
+    )
+    args = parser.parse_args(argv)
+
+    if not args.verify_sha256 and not args.verify_interim:
+        return _check_core_presence()
+
+    exit_code = 0
+    if args.verify_sha256:
+        try:
+            results = verify_raw_integrity(
+                ROOT,
+                require_all_manifest=args.require_all_core,
+            )
+            verified = [r for r in results if r["status"] == "VERIFIED"]
+            optional_missing = [r for r in results if r["status"] == "MISSING_OPTIONAL"]
+            print(f"{'status':16s} {'size':10s} {'key':36s} path")
+            for r in results:
+                print(
+                    f"{str(r['status']):16s} {human(int(r['bytes'])):10s} "
+                    f"{str(r['key']):36s} {r['path']}"
+                )
+            print(
+                f"\nSHA-256 raw integrity: {len(verified)} verified, "
+                f"{len(optional_missing)} optional not downloaded."
+            )
+        except DataIntegrityError as exc:
+            print(f"[ERROR] Raw integrity check failed:\n{exc}", file=sys.stderr)
+            exit_code = 1
+
+    if args.verify_interim:
+        try:
+            summary = validate_geo_interim_outputs()
+            print("\nGeo interim read-only audit PASSED:")
+            for dataset, count in summary.items():
+                print(f"  OK  {dataset:44s} {count:8d} rows")
+        except DataIntegrityError as exc:
+            print(f"[ERROR] Geo interim integrity check failed:\n{exc}", file=sys.stderr)
+            exit_code = 1
+
+    return exit_code
 
 
 if __name__ == "__main__":
