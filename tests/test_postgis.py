@@ -80,6 +80,10 @@ def test_douars_geolocated_table(db_engine):
         assert "high" in conf_counts and conf_counts["high"] > 1000
         assert "medium" in conf_counts
         assert "unlocated" in conf_counts and conf_counts["unlocated"] == 1078
+        null_geom_count = conn.execute(
+            text("SELECT COUNT(*) FROM douars_geolocated WHERE geometry IS NULL;")
+        ).scalar()
+        assert null_geom_count == conf_counts["unlocated"]
 
 
 def test_r1_m1_table(db_engine):

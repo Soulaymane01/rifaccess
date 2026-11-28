@@ -197,6 +197,11 @@ def load_douars_geolocated(engine) -> int:
     if gdf.crs is None or gdf.crs.to_epsg() != 4326:
         gdf = gdf.to_crs("EPSG:4326")
 
+    # Empty geometries must become SQL NULL, not POINT EMPTY.
+    empty_mask = gdf.geometry.notna() & gdf.geometry.is_empty
+    if empty_mask.any():
+        gdf.loc[empty_mask, "geometry"] = None
+
     gdf["douar_code"] = (
         gdf["douar_code"].astype(str).str.split(".").str[0].str.strip().str.zfill(13)
     )

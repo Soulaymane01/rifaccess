@@ -105,6 +105,25 @@ def test_douars_list():
         assert 0.0 <= props["confidence_score"] <= 1.0
 
 
+def test_unlocated_douars_have_null_geometry():
+    """Unlocated douars must return geometry=None, not a [0, 0] fallback point."""
+    resp = client.get("/api/v1/douars?confidence=unlocated&limit=5")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["total_count"] > 0
+    for feat in data["features"]:
+        assert feat["properties"]["confidence"] == "unlocated"
+        assert feat["properties"]["confidence_score"] == 0.0
+        assert feat["geometry"] is None
+        assert feat["properties"]["lat"] is None
+        assert feat["properties"]["lon"] is None
+
+    code = data["features"][0]["properties"]["douar_code"]
+    detail = client.get(f"/api/v1/douars/{code}")
+    assert detail.status_code == 200
+    assert detail.json()["geometry"] is None
+
+
 def test_douars_filter_by_province_and_confidence():
     """Filter douars by province and confidence tier."""
     response = client.get("/api/v1/douars?province=Chefchaouen&confidence=high&limit=5")
@@ -197,6 +216,22 @@ def test_facilities_list_and_type_filter():
     for feat in data["features"]:
         assert feat["properties"]["type"] == "health_centre"
         assert feat["geometry"] is None or feat["geometry"]["type"] == "Point"
+
+
+def test_unlocated_facilities_have_null_geometry():
+    """Unlocated facilities must return geometry=None, never a [0, 0] ocean point."""
+    resp = client.get("/api/v1/facilities?limit=2000")
+    assert resp.status_code == 200
+    features = resp.json()["features"]
+    for feat in features:
+        if feat["geometry"] is not None:
+            assert feat["geometry"]["coordinates"] != [0.0, 0.0]
+
+    unlocated = [f for f in features if f["geometry"] is None]
+    assert len(unlocated) > 0
+    detail = client.get(f"/api/v1/facilities/{unlocated[0]['id']}")
+    assert detail.status_code == 200
+    assert detail.json()["geometry"] is None
 
 
 def test_facility_detail():

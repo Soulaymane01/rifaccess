@@ -398,6 +398,6 @@ def get_douar(
 
     return DouarFeature(
         id=row.douar_code,
-        geometry=GeometryPoint(**geom_data),
+        geometry=GeometryPoint(**geom_data) if geom_data else None,
         properties=props,
     )
