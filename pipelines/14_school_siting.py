@@ -56,6 +56,12 @@ from sklearn.model_selection import StratifiedGroupKFold
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from rifaccess.cartography import (
+    draw_base_context,
+    draw_categorical_points,
+    ensure_crs,
+    render_project_map,
+)  # noqa: E402
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, MODELS_DIR, OUTPUT_DIR, RAW_DIR, load_parameters  # noqa: E402
 from rifaccess.demographics import allocate_primary_age, load_primary_age_by_commune  # noqa: E402
@@ -146,13 +152,17 @@ def main() -> None:
 
     primary = load_primary_age_by_commune(set(demand["commune_code"]))
     demand = allocate_primary_age(demand, primary)
-    print(f"primary-age demand: {demand['primary_age_population'].sum():,.0f} children (HCP 7-12, {len(primary)} communes)")
-    demand = add_school_eari(demand, params, need_share=demand["primary_age_share"])
     n_all = len(demand)
+    demand = demand[demand["time_primary_school_winter_moderate_min"].notna()].reset_index(drop=True)
+    demand = add_school_eari(demand, params, need_share=demand["primary_age_share"])
     if args.confidence == "high":
         demand = demand[demand["confidence"].astype(str).str.lower() == "high"].copy()
     demand = demand.sort_values("douar_code").reset_index(drop=True)
-    print(f"demand: {len(demand)} douars ({args.confidence} confidence; {n_all - len(demand)} excluded)")
+    print(
+        f"primary-age demand: {demand['primary_age_population'].sum():,.0f} children in "
+        f"{len(demand)} located douars of {n_all} (HCP 7-12, {len(primary)} communes; "
+        f"{n_all - len(demand)} unlocated excluded)"
+    )
     communes = gpd.read_file(INTERIM_DIR / "osm" / "tth_communes.gpkg")
     communes["commune_code"] = communes["commune_code"].astype(str)
     prov = communes[communes["province"].astype(str) == "Chefchaouen"].copy()
@@ -161,10 +171,12 @@ def main() -> None:
     if OFFICIAL_SCHOOLS.exists():
         off = pd.read_csv(OFFICIAL_SCHOOLS, dtype={"commune_code": str})
         off["commune_code"] = off["commune_code"].astype(str)
+        n_off_total = len(off)
+        off = off[off["lat"].notna() & off["lon"].notna()].reset_index(drop=True)
         schools = gpd.GeoDataFrame(
             off, geometry=gpd.points_from_xy(off["lon"], off["lat"]), crs="EPSG:4326"
         ).to_crs(METRIC)
-        print(f"official primary schools: {len(schools)}")
+        print(f"official primary schools: {len(schools)} located of {n_off_total} ({n_off_total - len(schools)} unlocated)")
     else:
         fac = gpd.read_parquet(FACILITIES)
         ch = fac[fac["province"].astype(str).str.contains("Chefchaouen", case=False, na=False)]
@@ -213,7 +225,9 @@ def main() -> None:
     d_paved = road_distance(roads[roads["is_paved"]])
 
     douars = gpd.read_parquet(INTERIM_DIR / "douars_geolocated.parquet")
-    douars = douars[douars["province_fr"] == "Chefchaouen"].to_crs(METRIC)
+    douars = douars[
+        (douars["province_fr"] == "Chefchaouen") & douars.geometry.notna()
+    ].to_crs(METRIC)
     dcoords = np.column_stack([douars.geometry.x, douars.geometry.y])
     dtree = cKDTree(dcoords)
     dpop = douars["population"].to_numpy(dtype=float)
@@ -259,6 +273,7 @@ def main() -> None:
     train[FEATURES] = train[FEATURES].apply(pd.to_numeric, errors="coerce")
     train = train.dropna(subset=["commune_code"]).reset_index(drop=True)
     print(f"school M2 rows: {len(train)} ({int(train.label.sum())} positives, {int((train.label == 0).sum())} pseudo-absences)")
+    train.to_parquet(INTERIM_DIR / "m2_school_training.parquet", index=False)
 
     X = train[FEATURES]
     y = train["label"].to_numpy()
@@ -454,31 +469,63 @@ def main() -> None:
     (model_dir / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     (model_dir / "features.json").write_text(json.dumps(FEATURES, indent=2), encoding="utf-8")
 
-    # Map: balanced 4M / 30 min
+    # Map — balanced 4M / 30 min, standardized 300 dpi PNG + SVG
     if map_plan:
         plan_id, selected, after_cov, threshold = map_plan
-        fig, ax = plt.subplots(figsize=(12, 10))
-        prov.plot(ax=ax, color="#F9FAFB", edgecolor="#9CA3AF", linewidth=0.8)
-        dem_gdf = gpd.GeoDataFrame(demand, geometry=gpd.points_from_xy(demand["lon"], demand["lat"]), crs="EPSG:4326")
-        dem_gdf.plot(ax=ax, color=np.where(after_cov, "#059669", "#DC2626"), markersize=8, alpha=0.6)
-        sel = gpd.GeoDataFrame(selected, geometry=gpd.points_from_xy(selected["lon"], selected["lat"]), crs="EPSG:4326")
-        sel.plot(ax=ax, color="#111827", marker="*", markersize=260)
-        schools.to_crs("EPSG:4326").plot(ax=ax, color="#2563EB", marker="^", markersize=28, alpha=0.8)
-        from matplotlib.lines import Line2D
-        handles = [
-            Line2D([0], [0], marker="o", linestyle="", color="#059669", markersize=7, label=f"Within {threshold} min"),
-            Line2D([0], [0], marker="o", linestyle="", color="#DC2626", markersize=7, label=f"Still beyond {threshold} min"),
-            Line2D([0], [0], marker="*", linestyle="", color="#111827", markersize=14, label="Selected new school"),
-            Line2D([0], [0], marker="^", linestyle="", color="#2563EB", markersize=8, label="Existing primary school"),
-        ]
-        ax.set_title(f"School siting — {plan_id} (winter ≤ {threshold} min)", fontsize=14, weight="bold")
-        ax.set_axis_off()
-        ax.legend(handles=handles, loc="lower left")
-        fig.text(0.01, 0.01, "Official MENPS schools. Demand: HCP 7-12 population. 2 M MAD per school [ASSUMPTION]. Protected area and 100-yr flood excluded.",
-                 fontsize=8, color="#6B7280")
-        plt.tight_layout()
-        fig.savefig(OUTPUT_DIR / "maps" / "school_siting.png", dpi=180, bbox_inches="tight")
-        plt.close(fig)
+        prov_only = prov[prov["province"].astype(str) == "Chefchaouen"]
+        dem_map = demand.copy()
+        dem_map["statut"] = np.where(
+            after_cov, f"Couvert ≤ {threshold} min", f"Encore > {threshold} min"
+        )
+        dem_gdf = ensure_crs(
+            gpd.GeoDataFrame(dem_map, geometry=gpd.points_from_xy(dem_map["lon"], dem_map["lat"]), crs="EPSG:4326")
+        )
+        sel = ensure_crs(
+            gpd.GeoDataFrame(selected, geometry=gpd.points_from_xy(selected["lon"], selected["lat"]), crs="EPSG:4326")
+        )
+        schools_4326 = ensure_crs(schools.to_crs("EPSG:4326"))
+        colors = {
+            f"Couvert ≤ {threshold} min": "#009E73",
+            f"Encore > {threshold} min": "#D55E00",
+        }
+
+        def draw(ax, communes_m, provinces_m, roads_m, hillshade):
+            draw_base_context(ax, communes_m, provinces_m, roads_m, hillshade)
+            draw_categorical_points(
+                ax, dem_gdf, "statut", colors,
+                legend_title=f"Demande localisée ({args.confidence})",
+                markersize=9,
+                order=list(colors),
+            )
+            schools_4326.plot(
+                ax=ax, color="#0072B2", marker="^", markersize=24,
+                alpha=0.85, zorder=8, label=f"École existante ({len(schools_4326)})",
+            )
+            sel.plot(
+                ax=ax, color="#111827", marker="*", markersize=280,
+                linewidth=0.8, zorder=9, label=f"Nouvelle école ({len(sel)})",
+            )
+            handles, labels = ax.get_legend_handles_labels()
+            if handles:
+                ax.legend(
+                    handles=handles, labels=labels, loc="upper left",
+                    frameon=True, framealpha=0.92, fontsize=8,
+                    title="Écoles et demande", title_fontsize=8.5,
+                )
+
+        render_project_map(
+            communes_gdf=prov_only,
+            title=f"Scolarisation primaire — portefeuille {plan_id}",
+            subtitle=(
+                f"Seuil hiver ≤ {threshold} min ; budget 4 M MAD ; {len(sel)} école(s) ; "
+                f"demande HCP 7–12 dans {len(demand)} douars localisés"
+            ),
+            sources_text="MENPS 2026, HCP RGPH 2024, OpenStreetMap, Copernicus DEM GLO-30 ; RifAccess Stages 05–14",
+            out_stem=OUTPUT_DIR / "maps" / "school_siting",
+            panel_draw_fns=[draw],
+            dem_metric_path=INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif",
+            figsize=(12, 10),
+        )
 
     card = f"""# School siting — primary schools (Chefchaouen)
 
@@ -489,7 +536,8 @@ The Stage 05b site×douar matrix is **tier-agnostic**, so it is reused directly.
 under-15 share (the census 7–12 cohort corresponds to ages 6–11). Commune
 totals are exact HCP figures. Total: **{children.sum():,.0f} children**.
 
-**Inventory.** {len(schools)} official MENPS primary schools.
+**Inventory.** {len(schools)} located official MENPS primary schools
+(out of {n_off_total if "n_off_total" in locals() else len(schools)}; the others have no coordinates).
 
 **Candidate sites.** {len(cand)} eligible sites at least 1 km from an official
 primary school (of {len(sites)} total, after protected-area/flood constraints).
@@ -506,9 +554,9 @@ of children are covered; **{int(children[existing > 30].sum()):,}** are beyond.
 by primary-age need. Equity group: high primary-age need ∩ high school EARI.
 
 **Scenarios.** 2/4/6 M MAD × 15/30/45 min × efficient/balanced/equity-first;
-**2 M MAD per school [ASSUMPTION]**; one school per commune; demand confidence
-**all 792 douars** (`demand_confidence = all`); `--confidence high` is a
-sensitivity. **Balanced** is
+**2 M MAD per school [ASSUMPTION]**; one school per commune; demand is the
+**{len(demand)} located douars** with official-school access
+(`demand_confidence = {args.confidence}`); `--confidence high` is a sensitivity. **Balanced** is
 the midpoint of the equity coverage achieved by the efficient and equity-first
 portfolios (a fixed 50% floor is non-binding for schools).
 
@@ -517,9 +565,11 @@ portfolios (a fixed 50% floor is non-binding for schools).
 
 **Limits.** No classroom capacity, teachers or students in the MENPS file;
 protected area and 100-year JRC flood are excluded, while forest/river/500-year
-flood are flags. Demand uses the HCP 7–12 cohort; allocation to douars is by under-15 share. Official school
-coordinates: 132 high / 8 medium / 11 low confidence. Desk validation only; no
-field visits. Selected sites are options under a scenario.
+flood are flags. Demand uses the HCP 7–12 cohort; allocation to douars is by under-15 share.
+Official school coordinates: {int(off["confidence"].eq("high").sum())} high /
+{int(off["confidence"].eq("medium").sum())} medium /
+{int(off["confidence"].eq("unlocated").sum())} unlocated. Desk validation only;
+no field visits. Selected sites are options under a scenario.
 
 **Files.**
 `output/tables/school_plans.csv`, `school_sites.csv`,

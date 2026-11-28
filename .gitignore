@@ -67,6 +67,15 @@ output/tables/*
 !output/maps/index_difference.png
 !output/maps/index_service_bundle.png
 !output/maps/index_equity_groups.png
+!output/maps/m2_candidate_sites.svg
+!output/maps/m2_suitability.svg
+!output/maps/r2_plans.svg
+!output/maps/school_siting.svg
+!output/maps/index_old.svg
+!output/maps/index_eari.svg
+!output/maps/index_difference.svg
+!output/maps/index_service_bundle.svg
+!output/maps/index_equity_groups.svg
 
 # Stable dashboard/API handoff
 !output/handoff/
@@ -78,16 +87,21 @@ models/m1_village_access/*
 !models/m1_village_access/CARD.md
 !models/m1_village_access/features.json
 !models/m1_village_access/metrics.json
+!models/m1_village_access/regional_metrics.json
+!models/m1_village_access/model.txt
+!models/m1_village_access/model.joblib
 !models/m2_site_suitability/
 models/m2_site_suitability/*
 !models/m2_site_suitability/CARD.md
 !models/m2_site_suitability/features.json
 !models/m2_site_suitability/metrics.json
+!models/m2_site_suitability/model.txt
 !models/school_site_suitability/
 models/school_site_suitability/*
 !models/school_site_suitability/CARD.md
 !models/school_site_suitability/features.json
 !models/school_site_suitability/metrics.json
+!models/school_site_suitability/model.txt
 
 # Geospatial and large files
 *.pbf

@@ -1,52 +1,52 @@
 {
   "target": "time_health_centre_winter_moderate_min",
-  "n": 792,
+  "n": 580,
   "spatial_cv": "GroupKFold by commune, 5 folds",
   "models": {
     "baseline_median": {
-      "n": 792,
-      "mae": 23.320012626262628,
-      "rmse": 44.423993135449734,
-      "medae": 14.2825,
-      "r2": -0.05612601144297513,
-      "spearman": -0.10518099687101497,
-      "bias": -10.092070707070707
+      "n": 580,
+      "mae": 21.03434482758621,
+      "rmse": 29.960772278384972,
+      "medae": 15.945000000000002,
+      "r2": -0.04882957473189231,
+      "spearman": -0.15378114716288804,
+      "bias": -5.781344827586206
     },
     "m1_full_spatial_cv": {
-      "n": 792,
-      "mae": 15.407843198730745,
-      "rmse": 31.77542103168049,
-      "medae": 9.671824677251205,
-      "r2": 0.4596649002843157,
-      "spearman": 0.767889039716111,
-      "bias": -2.9711984544576278
+      "n": 580,
+      "mae": 13.88171660962683,
+      "rmse": 18.949551959307943,
+      "medae": 10.085334974236902,
+      "r2": 0.5804373597508532,
+      "spearman": 0.6867672903571707,
+      "bias": 0.0836672855200324
     },
     "m1_strict_spatial_cv": {
-      "n": 792,
-      "mae": 20.851732272208466,
-      "rmse": 39.99073533080142,
-      "medae": 12.519842618250776,
-      "r2": 0.14414669529569624,
-      "spearman": 0.4795165491999031,
-      "bias": -5.588556813790987
+      "n": 580,
+      "mae": 20.6307589477849,
+      "rmse": 28.167253539692037,
+      "medae": 15.529284852885905,
+      "r2": 0.07298251945193512,
+      "spearman": 0.40666831406163073,
+      "bias": -0.20093126799212027
     },
     "m1_full_random_cv": {
-      "n": 792,
-      "mae": 11.549362221267653,
-      "rmse": 27.345104745257625,
-      "medae": 6.42187291847454,
-      "r2": 0.5998344158066453,
-      "spearman": 0.8614029801316165,
-      "bias": -3.2276514479364247
+      "n": 580,
+      "mae": 12.613419061540336,
+      "rmse": 17.349945683906764,
+      "medae": 9.510269392275845,
+      "r2": 0.6482815450545955,
+      "spearman": 0.7512866334634118,
+      "bias": 0.29750734456023925
     }
   },
   "intervals": {
-    "raw_quantile_coverage_80": 0.4305555555555556,
-    "raw_quantile_width_min": 22.822309432847756,
-    "calibrated_coverage_80": 0.797979797979798,
-    "calibrated_width_min": 43.65828244875765
+    "raw_quantile_coverage_80": 0.8,
+    "raw_quantile_width_min": 45.51720060061335,
+    "calibrated_coverage_80": 0.8,
+    "calibrated_width_min": 45.51720060061335
   },
-  "feature_importance_method": "mean_abs_shap",
+  "feature_importance_method": "abs_standardized_coefficient",
   "features": {
     "full": [
       "elevation_m",
@@ -77,8 +77,6 @@
       "confidence_score",
       "conf_high",
       "conf_medium",
-      "conf_low",
-      "geo_commune_interior_fallback",
       "geo_osm_exact_ar",
       "geo_osm_fraction_ar",
       "geo_osm_fuzzy_ar",
@@ -111,8 +109,6 @@
       "confidence_score",
       "conf_high",
       "conf_medium",
-      "conf_low",
-      "geo_commune_interior_fallback",
       "geo_osm_exact_ar",
       "geo_osm_fraction_ar",
       "geo_osm_fuzzy_ar",

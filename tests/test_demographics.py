@@ -5,6 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
+from rifaccess.config import INTERIM_DIR
 from rifaccess.demographics import allocate_primary_age, load_primary_age_by_commune
 
 
@@ -45,9 +46,10 @@ def test_missing_commune_primary_age_fails_loudly():
 
 
 def test_real_hcp_chefchaouen_primary_age_total():
-    demand = pd.read_parquet(
-        "data/interim/douars_access_chefchaouen.parquet"
-    )
+    parquet_path = INTERIM_DIR / "douars_access_chefchaouen.parquet"
+    if not parquet_path.exists():
+        pytest.skip("Interim parquet not available on this machine (gitignored)")
+    demand = pd.read_parquet(parquet_path)
     demand["commune_code"] = demand["commune_code"].astype(str)
     primary = load_primary_age_by_commune(set(demand["commune_code"]))
     out = allocate_primary_age(demand, primary)

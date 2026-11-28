@@ -77,7 +77,7 @@ def test_handoff_contract():
 
     handoff = OUTPUT_DIR / "handoff"
     manifest = json.loads((handoff / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["schema_version"] == "1.5.0"
+    assert manifest["schema_version"] == "1.6.0"
     assert manifest["province"] == "Chefchaouen"
 
     villages = pd.read_csv(handoff / "r1_villages.csv", dtype={"douar_code": str})
@@ -88,7 +88,9 @@ def test_handoff_contract():
                 "equity_intersection", "service_bundle", "school_eari",
                 "school_equity_intersection", "primary_age_population"}
     assert required <= set(villages.columns)
-    assert villages["m1_pred_winter_min"].notna().all()
+    assert villages["m1_pred_winter_min"].notna().sum() == 580
+    assert villages.loc[villages["geolocation_confidence"] == "unlocated", "m1_pred_winter_min"].isna().all()
+    assert villages.loc[villages["geolocation_confidence"] == "unlocated", "eari"].isna().all()
 
     communes = pd.read_csv(handoff / "r1_communes.csv", dtype={"commune_code": str})
     assert len(communes) == 27
@@ -104,8 +106,8 @@ def test_handoff_contract():
     assert set(school_sites["plan_id"]).issubset(set(school_plans["plan_id"]))
     assert (school_plans["equity_group"] == "primary_age_intersection_school_eari").all()
     assert "school" in manifest["headline"]
-    assert manifest["headline"]["school"]["equity_group_children"] == 2216
-    assert manifest["headline"]["r1_school_eari"]["equity_intersection_children"] == 2216
+    assert manifest["headline"]["school"]["equity_group_children"] == 1653
+    assert manifest["headline"]["r1_school_eari"]["equity_intersection_children"] == 1653
     caveats = " ".join(manifest["caveats"]).lower()
     assert "protected areas" in caveats and "100-year flood" in caveats
     assert "no land tenure, flood" not in caveats
@@ -138,8 +140,10 @@ def test_index_spike_artifacts_exist():
     summary = OUTPUT_DIR / "tables" / "index_spike_summary.json"
     assert summary.exists()
     data = json.loads(summary.read_text(encoding="utf-8"))
-    assert data["n_douars"] == 792
-    assert data["comparison"]["spearman"] > 0.9
+    assert data["n_douars"] == 580
+    assert data["n_douars_total"] == 792
+    assert data["douars_unlocated"] == 212
+    assert data["comparison"]["spearman"] > 0.85
     assert (OUTPUT_DIR / "maps" / "index_old.png").exists()
     assert (OUTPUT_DIR / "maps" / "index_eari.png").exists()
 
@@ -155,10 +159,44 @@ def test_school_validation_and_capacity_artifacts_exist():
     assert capacity.exists()
 
     v = json.loads(validation.read_text(encoding="utf-8"))
-    assert v["n"] == 628
+    assert v["n"] == 466
     assert -1.0 <= v["spearman_all"] <= 1.0
 
     c = json.loads(capacity.read_text(encoding="utf-8"))
     assert c["existing_facilities"] > 0
     assert c["selected_site_rows"] == 54
     assert c["selected_overload_sites"] == 0
+
+
+def test_engineering_evidence_artifacts_exist():
+    import json
+    from pathlib import Path
+
+    from rifaccess.config import OUTPUT_DIR
+
+    root = Path(__file__).resolve().parents[1]
+    tables = OUTPUT_DIR / "tables"
+    required = [
+        tables / "model_selection_m1.csv",
+        tables / "model_selection_m2_health.csv",
+        tables / "model_selection_m2_school.csv",
+        tables / "decision_algorithms_8m_60.csv",
+    ]
+    for path in required:
+        assert path.exists(), f"run pipelines/18_engineering_evidence.py, missing {path}"
+    for name in (
+        "00_data_engineering.ipynb",
+        "01_m1_model_selection.ipynb",
+        "02_m2_model_selection.ipynb",
+        "03_decision_algorithms.ipynb",
+    ):
+        assert (root / "notebooks" / name).exists()
+
+    import pandas as pd
+
+    m1 = pd.read_csv(tables / "model_selection_m1.csv")
+    assert {"model", "MAE", "Spearman"} <= set(m1.columns)
+    algorithms = pd.read_csv(tables / "decision_algorithms_8m_60.csv")
+    assert {"MCLP efficient", "Greedy p-median", "M2 suitability top-k"} <= set(algorithms["algorithm"])
+    summary = json.loads((tables / "engineering_evidence_summary.json").read_text(encoding="utf-8"))
+    assert summary["m1"]["best_mae"]

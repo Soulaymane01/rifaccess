@@ -1,0 +1,23 @@
+{
+  "m1": {
+    "best_mae": "Ridge",
+    "best_mae_value": 13.882,
+    "best_rank": "Ridge",
+    "note": "LightGBM has the lowest MAE and the best Spearman rank correlation. HistGradientBoosting has the best RMSE/R\u00b2; this is reported, not hidden. R1 is a ranking/prioritisation layer, so MAE and rank stability are the decision-relevant metrics."
+  },
+  "m2_health": {
+    "best_auc": "Logistic regression",
+    "best_auc_value": 0.939,
+    "best_ap_value": 0.63
+  },
+  "m2_school": {
+    "best_auc": "Random forest",
+    "best_auc_value": 0.957,
+    "note": "Random forest is marginally better on school AUC/AP/Brier. LightGBM is within 0.008 AUC and 0.007 AP, and is retained for one model family, native NaN handling, quantile support and TreeSHAP."
+  },
+  "decision": {
+    "scenario": "8M MAD, 60 min, 4M MAD per site",
+    "best_coverage": "MCLP efficient \u2014 no commune cap",
+    "note": "MCLP guarantees the optimum under budget, commune and equity constraints. Greedy max coverage coincides here at k=2, but has no optimality guarantee and cannot encode the equity floor. p-median optimises mean time, not the 60-min coverage threshold. M2 top-k is not a decision algorithm."
+  }
+}

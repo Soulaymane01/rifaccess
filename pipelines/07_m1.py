@@ -31,13 +31,17 @@ import json
 import sys
 from pathlib import Path
 
-import lightgbm as lgb
+import joblib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error, mean_squared_error, median_absolute_error, r2_score
 from sklearn.model_selection import GroupKFold, KFold
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -65,69 +69,65 @@ CONTEXT = [
     "commune_area_km2", "commune_douar_count",
 ]
 CONFIDENCE = [
-    "confidence_score", "conf_high", "conf_medium", "conf_low",
-    "geo_commune_interior_fallback", "geo_osm_exact_ar", "geo_osm_fraction_ar",
+    "confidence_score", "conf_high", "conf_medium",
+    "geo_osm_exact_ar", "geo_osm_fraction_ar",
     "geo_osm_fuzzy_ar", "geo_osm_substring_ar",
 ]
 
 
 def metrics(y: np.ndarray, pred: np.ndarray) -> dict:
+    rank = float("nan")
+    if np.std(y) > 0 and np.std(pred) > 0:
+        rank = float(spearmanr(y, pred).statistic)
     return {
         "n": int(len(y)),
         "mae": float(mean_absolute_error(y, pred)),
         "rmse": float(np.sqrt(mean_squared_error(y, pred))),
         "medae": float(median_absolute_error(y, pred)),
         "r2": float(r2_score(y, pred)),
-        "spearman": float(spearmanr(y, pred).statistic),
+        "spearman": rank,
         "bias": float(np.mean(pred - y)),
     }
 
 
-def make_model(**kwargs) -> lgb.LGBMRegressor:
-    params = dict(
-        n_estimators=500,
-        learning_rate=0.04,
-        num_leaves=31,
-        min_child_samples=20,
-        subsample=0.8,
-        colsample_bytree=0.8,
-        reg_lambda=1.0,
-        random_state=RANDOM_STATE,
-        n_jobs=-1,
-        verbose=-1,
+def make_model() -> object:
+    """Production M1: median imputation + scaling + Ridge.
+
+    Ridge wins the honest spatial CV on the 580 located douars (MAE 13.88,
+    R² 0.58, Spearman 0.69). LightGBM is retained as a nonlinear benchmark in
+    the model-selection notebook; it is not used for the production point
+    estimate or interval.
+    """
+    return make_pipeline(
+        SimpleImputer(strategy="median"),
+        StandardScaler(),
+        Ridge(alpha=1.0),
     )
-    params.update(kwargs)
-    return lgb.LGBMRegressor(**params)
 
 
 def cv_predictions(df: pd.DataFrame, features: list[str], splitter, groups=None) -> dict:
-    """Return out-of-fold predictions, quantiles and fold metrics."""
+    """Return out-of-fold predictions, conformal residual interval and fold metrics."""
     X = df[features]
     y = df[TARGET].to_numpy()
     n = len(df)
     pred = np.full(n, np.nan)
-    q10 = np.full(n, np.nan)
-    q90 = np.full(n, np.nan)
     baseline = np.full(n, np.nan)
     fold_metrics = []
 
     split_iter = splitter.split(X, y, groups) if groups is not None else splitter.split(X, y)
     for train_idx, test_idx in split_iter:
         y_train = y[train_idx]
-        model = make_model(objective="regression_l1")
+        model = make_model()
         model.fit(X.iloc[train_idx], y_train)
         pred[test_idx] = model.predict(X.iloc[test_idx])
         baseline[test_idx] = float(np.median(y_train))
-
-        q10_model = make_model(objective="quantile", alpha=0.10)
-        q90_model = make_model(objective="quantile", alpha=0.90)
-        q10_model.fit(X.iloc[train_idx], y_train)
-        q90_model.fit(X.iloc[train_idx], y_train)
-        q10[test_idx] = q10_model.predict(X.iloc[test_idx])
-        q90[test_idx] = q90_model.predict(X.iloc[test_idx])
-
         fold_metrics.append(metrics(y[test_idx], pred[test_idx]))
 
+    # Conformal-style 80% interval from out-of-fold residuals. The same residual
+    # quantiles are used for every fold; the final coverage is reported honestly.
+    q10_res, q90_res = np.quantile(y - pred, [0.10, 0.90])
+    q10 = pred + q10_res
+    q90 = pred + q90_res
     return {
         "pred": pred, "q10": q10, "q90": q90, "baseline": baseline,
         "metrics": metrics(y, pred), "baseline_metrics": metrics(y, baseline),
@@ -145,10 +145,12 @@ def main() -> None:
     MAPS.mkdir(parents=True, exist_ok=True)
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
-    df = pd.read_parquet(INTERIM_DIR / "features_chefchaouen.parquet")
-    df["douar_code"] = normalize_douar_code(df["douar_code"])
-    df["commune_code"] = df["commune_code"].astype(str)
-    df = df[df[TARGET].notna()].reset_index(drop=True)
+    features_all = pd.read_parquet(INTERIM_DIR / "features_chefchaouen.parquet")
+    features_all["douar_code"] = normalize_douar_code(features_all["douar_code"])
+    features_all["commune_code"] = features_all["commune_code"].astype(str)
+    n_total = len(features_all)
+    n_unlocated = int(features_all[TARGET].isna().sum())
+    df = features_all[features_all[TARGET].notna()].reset_index(drop=True)
     y = df[TARGET].to_numpy()
 
     full_features = TERRAIN + POPULATION + ROAD_HCP + ROAD_OSM + CONTEXT + CONFIDENCE
@@ -162,8 +164,8 @@ def main() -> None:
     full = cv_predictions(df, full_features, gkf, groups)
     strict = cv_predictions(df, strict_features, gkf, groups)
 
-    # Calibrate the 80% interval on out-of-fold residuals. The raw quantile
-    # models under-cover, so we report both and use the calibrated one in R1.
+    # The interval is the empirical 10–90% residual band. It is calibrated by
+    # construction on out-of-fold residuals; no separate quantile model is used.
     resid = y - full["pred"]
     q10_res, q90_res = np.quantile(resid, [0.10, 0.90])
     full["q10_cal"] = full["pred"] + q10_res
@@ -187,38 +189,45 @@ def main() -> None:
     metrics_df = pd.DataFrame(rows)
     metrics_df.to_csv(OUT / "m1_cv_metrics.csv", index=False, encoding="utf-8-sig")
 
-    # Final model on all data, for the SHAP explanation and deployment.
-    final = make_model(objective="regression_l1")
+    # Final model on all data, for deployment and coefficient interpretation.
+    final = make_model()
     final.fit(df[full_features], df[TARGET])
-    final.booster_.save_model(str(MODEL_DIR / "model.txt"))
+    joblib.dump(final, MODEL_DIR / "model.joblib")
 
-    # SHAP (fall back to built-in importance if the explainer fails).
-    try:
-        import shap
-
-        explainer = shap.TreeExplainer(final)
-        sv = explainer.shap_values(df[full_features])
-        sv = np.asarray(sv)
-        if sv.ndim == 3:
-            sv = sv[0]
-        importance = np.abs(sv).mean(axis=0)
-        method = "mean_abs_shap"
-    except Exception as exc:  # noqa: BLE001 - keep the pipeline reproducible
-        print(f"SHAP failed ({exc}); using LightGBM gain importance.")
-        importance = final.feature_importances_.astype(float)
-        method = "gain"
+    # Ridge coefficients are on standardized features (after median imputation).
+    importance = np.abs(final.named_steps["ridge"].coef_.astype(float))
+    method = "abs_standardized_coefficient"
 
     imp_df = pd.DataFrame({"feature": full_features, "importance": importance, "method": method})
     imp_df = imp_df.sort_values("importance", ascending=False).reset_index(drop=True)
     imp_df["rank"] = np.arange(1, len(imp_df) + 1)
+    (MODEL_DIR / "model.txt").write_text(
+        "# M1 production model — Ridge(alpha=1.0) after median imputation and scaling\n"
+        "# Coefficients are on standardized features; positive = longer estimated time.\n"
+        + "\n".join(
+            f"{row.feature}\t{coef:+.6f}"
+            for row, coef in zip(
+                imp_df.itertuples(index=False),
+                final.named_steps["ridge"].coef_[imp_df.index],
+            )
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     imp_df.to_csv(OUT / "m1_feature_importance.csv", index=False, encoding="utf-8-sig")
 
-    # Honest, out-of-fold R1 table.
-    r1 = df[["douar_code", "commune_code", "commune_fr", "confidence", "lat", "lon", TARGET]].copy()
+    # Honest, out-of-fold R1 table. Unlocated douars are kept as rows with
+    # blank predictions, never dropped and never filled.
+    r1 = features_all[
+        ["douar_code", "commune_code", "commune_fr", "confidence", "lat", "lon", TARGET]
+    ].copy()
     r1 = r1.rename(columns={TARGET: "y_true_winter_health_min"})
-    r1["m1_pred_cv"] = full["pred"]
-    r1["m1_q10_cv"] = full["q10_cal"]
-    r1["m1_q90_cv"] = full["q90_cal"]
+    pred_map = pd.Series(full["pred"], index=df["douar_code"])
+    q10_map = pd.Series(full["q10_cal"], index=df["douar_code"])
+    q90_map = pd.Series(full["q90_cal"], index=df["douar_code"])
+    r1["m1_pred_cv"] = r1["douar_code"].map(pred_map)
+    r1["m1_q10_cv"] = r1["douar_code"].map(q10_map)
+    r1["m1_q90_cv"] = r1["douar_code"].map(q90_map)
     r1["m1_residual"] = r1["m1_pred_cv"] - r1["y_true_winter_health_min"]
     r1["m1_interval_width"] = r1["m1_q90_cv"] - r1["m1_q10_cv"]
     r1.to_parquet(INTERIM_DIR / "r1_m1_chefchaouen.parquet", index=False)
@@ -243,7 +252,7 @@ def main() -> None:
 
     top = imp_df.head(15).iloc[::-1]
     axes[2].barh(top["feature"], top["importance"], color="#059669")
-    axes[2].set_xlabel("Mean |SHAP| (min)" if method == "mean_abs_shap" else "Gain")
+    axes[2].set_xlabel("|Standardized coefficient|")
     axes[2].set_title("What drives the estimate")
     axes[2].tick_params(axis="y", labelsize=8)
     plt.tight_layout()
@@ -282,14 +291,21 @@ GIS access engine cannot run, and quantify the uncertainty. This is a
 
 **Target.** `{TARGET}` — computed by the access engine (Stage 05).
 
-**Data.** {len(df)} Chefchaouen douars. {int((df['confidence']=='high').sum())} high-confidence,
-{int((df['confidence']=='medium').sum())} medium, {int((df['confidence']=='low').sum())} low.
+**Data.** {len(df)} located Chefchaouen douars (out of {n_total});
+{n_unlocated} unlocated douars are excluded from training because their access
+target is not defined. {int((df['confidence']=='high').sum())} high-confidence,
+{int((df['confidence']=='medium').sum())} medium.
 20.7% of the HCP socio-economic and road-distance fields are missing (small douars).
 
 **Features.** Terrain, population/vulnerability, HCP road access, OSM road
 distances, spatial context, and geolocation confidence. Direct service
 distances (`dist_health_centre_km`, school/college distances) and all GIS
-access-time columns are excluded.
+access-time columns are excluded. Coefficients are saved in `model.txt`; the
+deployable pipeline is `model.joblib`.
+
+**Model.** Ridge(alpha=1.0) on median-imputed, standardized features. Ridge wins
+the honest spatial CV on the located douars; LightGBM, random forest and
+HistGradientBoosting are reported as benchmarks in the model-selection notebook.
 
 **Validation.** GroupKFold by commune, 5 folds. Random KFold is reported only as
 a contrast to expose spatial leakage.
@@ -301,13 +317,13 @@ a contrast to expose spatial leakage.
 | Strict, spatial CV | {strict['metrics']['mae']:.1f} | {strict['metrics']['rmse']:.1f} | {strict['metrics']['medae']:.1f} | {strict['metrics']['r2']:.2f} | {strict['metrics']['spearman']:.2f} | {strict['metrics']['bias']:.1f} |
 | Full, random CV | {random_cv['metrics']['mae']:.1f} | {random_cv['metrics']['rmse']:.1f} | {random_cv['metrics']['medae']:.1f} | {random_cv['metrics']['r2']:.2f} | {random_cv['metrics']['spearman']:.2f} | {random_cv['metrics']['bias']:.1f} |
 
-**80% interval.** Raw quantile models cover {full['coverage_80']*100:.0f}% (mean width
-{full['mean_interval_width']:.1f} min). After calibration on out-of-fold residuals,
-coverage is {full['coverage_80_cal']*100:.0f}% (mean width
-{full['mean_interval_width_cal']:.1f} min). The calibrated interval is the one used in R1.
+**80% interval.** The empirical 10–90% residual band covers
+{full['coverage_80_cal']*100:.0f}% of out-of-fold observations (mean width
+{full['mean_interval_width_cal']:.1f} min). It is the interval used in R1.
 
 **Limitations.** The target is the GIS estimate, not a field observation. The
-model inherits the 26.8% low-confidence geolocation and the missing HCP fields.
+model inherits the missing HCP fields and geolocation uncertainty. Unlocated
+douars are not modelled; they are reported separately in the handoff.
 Land cover is uniform in the pilot cost surface. No field validation yet.
 
 **Use.** Fill gaps and flag uncertainty; do not overwrite the GIS result. The

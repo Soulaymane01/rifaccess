@@ -90,5 +90,5 @@ window.RIFACCESS_CONFIG = {
     labels: { health_centre: "Centre de santé", hospital: "Hôpital", road: "Route goudronnée (à pied)", primary_school: "École primaire", college: "Collège" },
   },
 
-  confidenceLabels: { high: "Haute", medium: "Moyenne", low: "Faible" },
+  confidenceLabels: { high: "Haute", medium: "Moyenne", unlocated: "Sans coordonnées", low: "Faible" },
 };

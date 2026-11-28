@@ -54,8 +54,12 @@ class DouarProperties(BaseModel):
     households: Optional[float] = Field(None, description="HCP RGPH 2024 households")
     dist_paved_road_km: Optional[float] = Field(None, description="Distance to paved road (km)")
     dist_health_centre_km: Optional[float] = Field(None, description="Euclidean distance to health centre (km)")
-    confidence: str = Field(..., description="Geolocation confidence tier: 'high' | 'medium' | 'low'")
-    confidence_score: float = Field(..., description="Numerical confidence score between 0.40 and 1.00")
+    confidence: str = Field(
+        ..., description="Geolocation confidence tier: 'high' | 'medium' | 'unlocated'"
+    )
+    confidence_score: Optional[float] = Field(
+        None, description="Numerical confidence score between 0.00 and 1.00"
+    )
     geolocation_method: Optional[str] = None
     matched_osm_id: Optional[str] = None
     matched_osm_name: Optional[str] = None
@@ -114,7 +118,9 @@ class DouarFeature(BaseModel):
     """Standard GeoJSON Feature for a single douar."""
     type: str = "Feature"
     id: str
-    geometry: GeometryPoint
+    geometry: Optional[GeometryPoint] = Field(
+        None, description="Null for douars whose coordinates are not known"
+    )
     properties: DouarProperties
 
 

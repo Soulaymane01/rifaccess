@@ -21,8 +21,14 @@ output/maps/pilot_chefchaouen_douars.png
 
 from __future__ import annotations
 
+import os
 import re
+import sys
 from pathlib import Path
+
+os.environ.pop("PROJ_LIB", None)
+os.environ.pop("PROJ_DATA", None)
+
 import geopandas as gpd
 import matplotlib.pyplot as plt
 import numpy as np
@@ -31,6 +37,16 @@ from rapidfuzz import fuzz
 from shapely.geometry import Point
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from rifaccess.cartography import (
+    DEFAULT_FIGSIZE,
+    draw_base_context,
+    ensure_crs,
+    place_labels_no_overlap,
+    render_project_map,
+)
+
 RAW = ROOT / "data" / "raw"
 INTERIM = ROOT / "data" / "interim"
 OUT = ROOT / "output"
@@ -92,100 +108,124 @@ def load_osm_places(communes_gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     return places_in_communes
 
 
+def load_tanger_assilah_official_xy() -> dict[str, tuple[float, float]]:
+    """Load official HCP XY coordinates strictly for Tanger-Assilah province only.
+
+    Never generalizes these coordinates to any other province.
+    """
+    xy_path = RAW / "data_supp" / "XY_Douars_Tanger Assilah (2) (1).xlsx"
+    if not xy_path.exists():
+        return {}
+    df = pd.read_excel(xy_path)
+    code_col = df.columns[0]
+    prov_col = df.columns[2]
+    # Strictly restrict to Tanger-Assilah rows
+    ta_mask = df[prov_col].astype(str).str.contains("طنجة", na=False) | df[prov_col].astype(str).str.contains("Tanger", case=False, na=False)
+    df = df[ta_mask].copy()
+    lookup: dict[str, tuple[float, float]] = {}
+    for _, r in df.iterrows():
+        code = str(r[code_col]).strip().zfill(13)
+        x = float(r["X_WGS84"])
+        y = float(r["Y_WGS84"])
+        if np.isfinite(x) and np.isfinite(y):
+            lookup[code] = (x, y)
+    return lookup
+
+
 def geolocate_douars(douars_df: pd.DataFrame, communes_gdf: gpd.GeoDataFrame, osm_places: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
-    commune_geom_map = communes_gdf.set_index("commune_code")["geometry"].to_dict()
+    official_ta_xy = load_tanger_assilah_official_xy()
+    if official_ta_xy:
+        print(f"Loaded {len(official_ta_xy)} official HCP XY coordinates (strictly Tanger-Assilah).")
 
     geolocated_rows = []
 
     # Group by commune for strict spatial boundary constraints
     for c_code, c_douars in douars_df.groupby("commune_code"):
         c_code_str = str(c_code)
-        c_geom = commune_geom_map.get(c_code_str)
         c_places = osm_places[osm_places["commune_code"] == c_code_str]
 
         used_osm_ids = set()
 
-        # Generate dispersed fallback points if needed
-        c_centroid = c_geom.representative_point() if c_geom else Point(-5.0, 35.0)
-
         for _, d_row in c_douars.iterrows():
-            d_code = str(d_row["douar_code"])
+            d_code = str(d_row["douar_code"]).strip().zfill(13)
+            prov_fr = str(d_row["province_fr"])
             d_ar = norm_ar(d_row["douar_ar"])
             d_frac_ar = norm_ar(d_row.get("fraction_ar", ""))
 
-            best_match = None
-            best_score = -1
-            best_method = ""
-            best_pt = None
-
-            # 1. Match against OSM place nodes inside this commune
-            if len(c_places) > 0:
-                for _, p_row in c_places.iterrows():
-                    p_id = str(p_row["osm_id"])
-                    p_name_ar = p_row["norm_ar_name"]
-                    p_name_fr = p_row["norm_fr_name"]
-                    p_geom = p_row["geometry"]
-
-                    score = 0
-                    method = ""
-
-                    # Arabic exact match
-                    if d_ar and p_name_ar and d_ar == p_name_ar:
-                        score = 100
-                        method = "osm_exact_ar"
-                    # Arabic substring match
-                    elif d_ar and p_name_ar and (d_ar in p_name_ar or p_name_ar in d_ar):
-                        score = 90
-                        method = "osm_substring_ar"
-                    # Fraction match if douar name didn't match directly
-                    elif d_frac_ar and p_name_ar and (d_frac_ar in p_name_ar):
-                        score = 75
-                        method = "osm_fraction_ar"
-                    else:
-                        # Fuzzy match
-                        fuzz_score = fuzz.ratio(d_ar, p_name_ar) if d_ar and p_name_ar else 0
-                        if fuzz_score >= 80:
-                            score = fuzz_score
-                            method = "osm_fuzzy_ar"
-
-                    # Penalize already used nodes slightly to favor distinct village nodes
-                    if p_id in used_osm_ids:
-                        score -= 5
-
-                    if score > best_score:
-                        best_score = score
-                        best_match = p_row
-                        best_method = method
-                        best_pt = p_geom
-
-            # Assign confidence tiers
-            if best_score >= 85 and best_pt is not None:
+            # Priority 0: Official HCP coordinates (strictly restricted to Tanger-Assilah)
+            if "tanger" in prov_fr.lower() and d_code in official_ta_xy:
+                ox, oy = official_ta_xy[d_code]
+                pt = Point(ox, oy)
                 confidence = "high"
-                confidence_score = float(best_score / 100.0)
-                used_osm_ids.add(str(best_match["osm_id"]))
-                matched_name = best_match["name"]
-                matched_id = best_match["osm_id"]
-                pt = best_pt
-            elif best_score >= 60 and best_pt is not None:
-                confidence = "medium"
-                confidence_score = float(best_score / 100.0)
-                used_osm_ids.add(str(best_match["osm_id"]))
-                matched_name = best_match["name"]
-                matched_id = best_match["osm_id"]
-                pt = best_pt
-            else:
-                # Tier 3: Low confidence fallback inside commune polygon
-                confidence = "low"
-                confidence_score = 0.40
-                best_method = "commune_interior_fallback"
-                matched_name = None
+                confidence_score = 1.0
+                best_method = "hcp_official_xy"
+                matched_name = str(d_row["douar_ar"])
                 matched_id = None
-                # Add slight pseudo-random jitter around centroid inside commune polygon
-                rng = np.random.RandomState(int(d_code[-6:]))
-                offset_x = (rng.rand() - 0.5) * 0.03
-                offset_y = (rng.rand() - 0.5) * 0.03
-                candidate = Point(c_centroid.x + offset_x, c_centroid.y + offset_y)
-                pt = candidate if (c_geom and c_geom.contains(candidate)) else c_centroid
+            else:
+                best_match = None
+                best_score = -1
+                best_method = ""
+                best_pt = None
+
+                # 1. Match against OSM place nodes inside this commune
+                if len(c_places) > 0:
+                    for _, p_row in c_places.iterrows():
+                        p_id = str(p_row["osm_id"])
+                        p_name_ar = p_row["norm_ar_name"]
+                        p_geom = p_row["geometry"]
+
+                        score = 0
+                        method = ""
+
+                        # Arabic exact match
+                        if d_ar and p_name_ar and d_ar == p_name_ar:
+                            score = 100
+                            method = "osm_exact_ar"
+                        # Arabic substring match
+                        elif d_ar and p_name_ar and (d_ar in p_name_ar or p_name_ar in d_ar):
+                            score = 90
+                            method = "osm_substring_ar"
+                        # Fraction match if douar name didn't match directly
+                        elif d_frac_ar and p_name_ar and (d_frac_ar in p_name_ar):
+                            score = 75
+                            method = "osm_fraction_ar"
+                        else:
+                            fuzz_score = fuzz.ratio(d_ar, p_name_ar) if d_ar and p_name_ar else 0
+                            if fuzz_score >= 80:
+                                score = fuzz_score
+                                method = "osm_fuzzy_ar"
+
+                        if p_id in used_osm_ids:
+                            score -= 5
+
+                        if score > best_score:
+                            best_score = score
+                            best_match = p_row
+                            best_method = method
+                            best_pt = p_geom
+
+                # Assign confidence tiers — NO synthetic fallback when unlocated
+                if best_score >= 85 and best_pt is not None:
+                    confidence = "high"
+                    confidence_score = float(best_score / 100.0)
+                    used_osm_ids.add(str(best_match["osm_id"]))
+                    matched_name = best_match["name"]
+                    matched_id = best_match["osm_id"]
+                    pt = best_pt
+                elif best_score >= 60 and best_pt is not None:
+                    confidence = "medium"
+                    confidence_score = float(best_score / 100.0)
+                    used_osm_ids.add(str(best_match["osm_id"]))
+                    matched_name = best_match["name"]
+                    matched_id = best_match["osm_id"]
+                    pt = best_pt
+                else:
+                    confidence = "unlocated"
+                    confidence_score = 0.0
+                    best_method = "unlocated"
+                    matched_name = None
+                    matched_id = None
+                    pt = None
 
             geolocated_rows.append({
                 "douar_code": d_code,
@@ -204,8 +244,8 @@ def geolocate_douars(douars_df: pd.DataFrame, communes_gdf: gpd.GeoDataFrame, os
                 "geolocation_method": best_method,
                 "matched_osm_id": matched_id,
                 "matched_osm_name": matched_name,
-                "lat": pt.y,
-                "lon": pt.x,
+                "lat": pt.y if pt is not None else np.nan,
+                "lon": pt.x if pt is not None else np.nan,
                 "geometry": pt,
             })
 
@@ -215,31 +255,72 @@ def geolocate_douars(douars_df: pd.DataFrame, communes_gdf: gpd.GeoDataFrame, os
 
 def generate_pilot_map(douars_gdf: gpd.GeoDataFrame, communes_gdf: gpd.GeoDataFrame) -> None:
     MAPS.mkdir(parents=True, exist_ok=True)
-    che_communes = communes_gdf[communes_gdf["province"] == "Chefchaouen"]
-    che_douars = douars_gdf[douars_gdf["province_fr"] == "Chefchaouen"]
+    for legacy in (MAPS / "pilot_chefchaouen_douars.png", MAPS / "pilot_chefchaouen_douars.svg"):
+        if legacy.exists():
+            legacy.unlink()
 
-    fig, ax = plt.subplots(figsize=(12, 10))
-    che_communes.plot(ax=ax, color="#F9FAFB", edgecolor="#9CA3AF", linewidth=0.8)
+    che_communes = communes_gdf[communes_gdf["province"] == "Chefchaouen"].copy()
+    che_douars = douars_gdf[douars_gdf["province_fr"] == "Chefchaouen"].copy()
+    che_located = ensure_crs(che_douars[che_douars.geometry.notna()].copy())
+    n_unlocated = int(che_douars.geometry.isna().sum())
 
-    # Plot douars by confidence tier
-    high = che_douars[che_douars["confidence"] == "high"]
-    med = che_douars[che_douars["confidence"] == "medium"]
-    low = che_douars[che_douars["confidence"] == "low"]
+    high = che_located[che_located["confidence"] == "high"]
+    med = che_located[che_located["confidence"] == "medium"]
 
-    ax.scatter(low["lon"], low["lat"], c="#9CA3AF", s=15, alpha=0.5, label=f"Low confidence ({len(low)})")
-    ax.scatter(med["lon"], med["lat"], c="#F59E0B", s=25, alpha=0.7, label=f"Medium confidence ({len(med)})")
-    ax.scatter(high["lon"], high["lat"], c="#10B981", s=35, alpha=0.9, edgecolors="white", linewidth=0.5, label=f"High confidence ({len(high)})")
+    def draw_douars_panel(ax, communes_m, provinces_m, roads_m, hillshade):
+        draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=hillshade, commune_fill="#F9FAFB")
+        ax.scatter(
+            med.geometry.x,
+            med.geometry.y,
+            c="#E69F00",
+            s=18,
+            alpha=0.85,
+            edgecolors="#111827",
+            linewidths=0.35,
+            zorder=6,
+            label=f"Confiance moyenne — flou OSM ({len(med)})",
+        )
+        ax.scatter(
+            high.geometry.x,
+            high.geometry.y,
+            c="#0072B2",
+            s=22,
+            alpha=0.90,
+            edgecolors="white",
+            linewidths=0.35,
+            zorder=7,
+            label=f"Confiance élevée — correspondance OSM ({len(high)})",
+        )
+        place_labels_no_overlap(
+            ax,
+            communes_m,
+            "commune_name_fr",
+            fontsize=7.5,
+            bold=False,
+            min_dist_m=11000.0,
+        )
+        ax.legend(
+            title=f"Localisation réelle (non localisés exclus : {n_unlocated})",
+            title_fontsize=9.0,
+            fontsize=8.5,
+            loc="lower left",
+            frameon=True,
+            facecolor="white",
+            edgecolor="#D1D5DB",
+            framealpha=0.92,
+        )
 
-    ax.set_aspect("equal")
-    ax.set_title("Chefchaouen Pilot — 792 Douars Geolocated with Confidence Tiers", fontsize=15, weight="bold")
-    ax.legend(loc="lower left", frameon=True, fontsize=10)
-    ax.set_axis_off()
-    fig.text(0.02, 0.02, "RifAccess Geo Engine: HCP RGPH 2024 matched to OSM place nodes.", fontsize=8, color="#6B7280")
-    plt.tight_layout()
-    map_path = MAPS / "pilot_chefchaouen_douars.png"
-    fig.savefig(map_path, dpi=200, bbox_inches="tight")
-    plt.close(fig)
-    print(f"Wrote pilot map to {map_path}")
+    render_project_map(
+        communes_gdf=che_communes,
+        title=f"Chefchaouen : {len(che_located)}/{len(che_douars)} douars localisés sur sources OSM réelles",
+        subtitle=f"Qualification par niveau de confiance (élevée : {len(high)}, moyenne : {len(med)}) — {n_unlocated} non localisés sans coordonnées inventées",
+        sources_text="HCP RGPH 2024 ; OpenStreetMap ; Copernicus DEM GLO-30",
+        out_stem=MAPS / "pilot_chefchaouen_douars",
+        panel_draw_fns=[draw_douars_panel],
+        dem_metric_path=INTERIM / "rasters" / "chefchaouen_dem_30m.tif",
+        figsize=DEFAULT_FIGSIZE,
+    )
+    print(f"Wrote pilot map to {MAPS / 'pilot_chefchaouen_douars.png'} & .svg")
 
 
 def main() -> None:
@@ -255,15 +336,15 @@ def main() -> None:
     osm_places = load_osm_places(communes_gdf)
     print(f"Extracted {len(osm_places)} OSM settlement nodes inside TTH communes.")
 
-    print("Step 3: Geolocating 3,017 douars...")
+    print("Step 3: Geolocating 3,017 douars (zero synthetic fallback)...")
     douars_gdf = geolocate_douars(douars_df, communes_gdf, osm_places)
 
-    # Save outputs
+    # Save outputs (parquet holds full 3,017 inventory including unlocated rows; GeoJSON holds located features)
     out_geojson = INTERIM / "douars_geolocated.geojson"
     out_parquet = INTERIM / "douars_geolocated.parquet"
-    douars_gdf.to_file(out_geojson, driver="GeoJSON")
+    douars_gdf[douars_gdf.geometry.notna()].to_file(out_geojson, driver="GeoJSON")
     douars_gdf.to_parquet(out_parquet)
-    print(f"Saved {len(douars_gdf)} douars to {out_geojson} and {out_parquet}")
+    print(f"Saved {len(douars_gdf)} douars to {out_parquet} ({int(douars_gdf.geometry.notna().sum())} located to {out_geojson})")
 
     # Generate summary report
     summary = (
@@ -272,8 +353,12 @@ def main() -> None:
         .unstack(fill_value=0)
         .reset_index()
     )
-    summary["total"] = summary.get("high", 0) + summary.get("medium", 0) + summary.get("low", 0)
-    summary["high_pct"] = (summary.get("high", 0) / summary["total"] * 100).round(1)
+    for col in ("high", "medium", "unlocated"):
+        if col not in summary.columns:
+            summary[col] = 0
+    summary["total"] = summary["high"] + summary["medium"] + summary["unlocated"]
+    summary["located_pct"] = ((summary["high"] + summary["medium"]) / summary["total"] * 100).round(1)
+    summary["high_pct"] = (summary["high"] / summary["total"] * 100).round(1)
     summary.to_csv(TABLES / "douar_geolocation_summary.csv", index=False)
     print("\nDouar Geolocation Summary by Province:")
     print(summary.to_string(index=False))

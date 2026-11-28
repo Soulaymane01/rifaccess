@@ -55,8 +55,8 @@ All geometries are stored in **`EPSG:4326`** (`D-005`) with GIST spatial indices
 |---|---|---:|---|
 | `tth_communes` | `data/interim/osm/tth_communes.gpkg` | 146 | All TTH communes (8 provinces), polygon geometry |
 | `facilities_tth` | `data/interim/facilities_tth.parquet` | 1,521 | Fused MSPS + OSM + Healthsites facilities (`D-004`) |
-| `douars_geolocated` | `data/interim/douars_geolocated.parquet` | 3,017 | All TTH douars with `confidence` (`high`/`medium`/`low`) |
-| `r1_m1` | `output/tables/m1_predictions.csv` | 792 | Chefchaouen M1 CV predictions |
+| `douars_geolocated` | `data/interim/douars_geolocated.parquet` | 3,017 | All TTH douars with `confidence` (`high`/`medium`/`unlocated`) and nullable geometry |
+| `r1_m1` | `output/tables/m1_predictions.csv` | 792 | Chefchaouen M1 CV predictions; 212 rows are null (unlocated) |
 | `r1_m1_tth` | `output/tables/m1_predictions_tth.csv` | 3,017 | Stage 14 regional M1 predictions across all 8 provinces |
 | `r1_villages` | `output/handoff/r1_villages.csv` | 792 | Chefchaouen R1 diagnosis: GIS times, old score, **EARI**, service bundle, ABI, primary-age demand, health + school equity flags |
 | `r1_communes` | `output/handoff/r1_communes.csv` | 27 | Chefchaouen commune-level R1 summary & priority rank |
@@ -67,7 +67,9 @@ All geometries are stored in **`EPSG:4326`** (`D-005`) with GIST spatial indices
 
 ### Key Design Rule: Regional Scope Preserved (`D-021`)
 The ML handoff (`output/handoff/`) covers only the **792 Chefchaouen pilot douars**. The API **never replaces** the 3,017 TTH douars with the 792-row handoff; instead, `/douars` and `/villages` query `douars_geolocated` (3,017) and `LEFT JOIN` `r1_villages`, `r1_m1_tth`, and `r1_m1`:
-- **Chefchaouen douars (792):** Receive full Stage 05 GIS travel times, isolation scores, `reasons_winter`, and M1 predictions.
+- **Chefchaouen douars (792):** The 580 located rows receive Stage 05 GIS
+  travel times, isolation scores, `reasons_winter` and M1 predictions. The 212
+  unlocated rows appear with null geometry and blank access/EARI/ABI fields.
 - **Non-Chefchaouen douars (2,225):** Have `time_health_winter_min: null` (no GIS routing yet) while still exposing `confidence`, `population`, and **regional M1 surrogate predictions** (`r1.m1_pred_cv`, 80% conformal interval).
 
 ---
@@ -82,9 +84,9 @@ All endpoints are served under `/api/v1` (with `/villages` also exposed at root 
 
 ### Villages / Douars (R1)
 - **`GET /api/v1/douars`** (alias: **`GET /api/v1/villages`**)
-  - Query params: `province`, `commune_code`, `confidence` (`high`/`medium`/`low`), `has_r1` (`true`/`false`), `limit` (1–3500), `offset`.
+  - Query params: `province`, `commune_code`, `confidence` (`high`/`medium`/`unlocated`), `has_r1` (`true`/`false`), `limit` (1–3500), `offset`.
   - Returns a GeoJSON `FeatureCollection` of Point features. Each property includes the old `isolation_score_winter`, the display/priority `eari`, `service_bundle` (0–5), `equity_intersection`, and `abi_total`.
-  - Always preserves `confidence` and `confidence_score` so the frontend can style low-confidence douars distinctly.
+  - Always preserves `confidence` and `confidence_score` so the frontend can style unlocated douars distinctly (null geometry, no access values).
 - **`GET /api/v1/douars/{douar_code}`** (alias: **`GET /api/v1/villages/{douar_code}`**)
   - Accepts padded (`0115103031001`) or unpadded codes; returns full GeoJSON `Feature` + `r1` block.
 
@@ -109,9 +111,14 @@ All endpoints are served under `/api/v1` (with `/villages` also exposed at root 
 ## 5. Regional M1 Inference (`scripts/14_m1_regional_predict.py`)
 
 To support predictions across the **entire Tanger-Tétouan-Al Hoceima region** (not only Chefchaouen):
-1. Trains LightGBM (`regression_l1` + `quantile` `0.1`/`0.9`) on the 792 Chefchaouen Stage 05 labels using only non-leaking features available region-wide (demographics, spatial population context within 5/10/15 km via `cKDTree`, commune area/centroid distance, HCP paved-road distance, geolocation confidence).
+1. Trains Ridge(alpha=10) on the 580 located Chefchaouen Stage 05 labels using only non-leaking features available region-wide (demographics, spatial population context within 5/10/15 km via `cKDTree`, commune area/centroid distance, HCP paved/carrossable-road distance, geolocation confidence).
 2. Evaluates with **5-fold Spatial `GroupKFold` by commune** (`D-011`) and computes a conformal 80% interval pad on out-of-fold residuals (`MAE = 23.15 min`, `80% coverage = 80.1%`).
-   - **Caveat:** the regional model is an extrapolation. Spatial CV on the 792 pilot douars gives **R² 0.038** and **Spearman 0.337**; the MAE and interval coverage are acceptable for screening, but the ranking outside Chefchaouen is weak. Use regional `m1_pred_cv` as a **low-confidence surrogate only**, never as a substitute for Stage 05 routing.
+   - **Caveat:** the regional model is an extrapolation. Spatial CV on the 580
+     located pilot douars gives **R² 0.035**, **MAE 21.1 min** and **Spearman
+     0.274**; the interval coverage is 81%. The ranking outside Chefchaouen is
+     weak. Use regional `m1_pred_cv` as a **screening surrogate only**, never as
+     a substitute for Stage 05 routing. The 1,078 unlocated TTH douars have null
+     predictions.
 3. Preserves honest out-of-fold CV predictions for Chefchaouen training rows and runs inference for all remaining TTH douars (`3,017` rows across 8 provinces), writing `output/tables/m1_predictions_tth.csv`.
 
 ---
@@ -122,7 +129,7 @@ Run the full automated test suite:
 ```bash
 .venv/bin/pytest -v
 ```
-Current status: **44 passed, 1 skipped** (`test_scenarios_solve_valid` skips automatically when `chefchaouen_site_douar_times.parquet` is absent; `test_scenarios_solve_missing_matrix_returns_503` verifies the D-017 guard).
+Current status with PostGIS running: **73 passed, 1 skipped**. The single skip is the expected missing-matrix 503 test because `chefchaouen_site_douar_times.parquet` is present; `test_scenarios_solve_valid` exercises the live solve. Without a DB, the suite is **36 passed, 37 skipped**.
 
 ---
 
@@ -141,7 +148,12 @@ Since the frontend dashboard is still being integrated, follow these rules when 
 
 1. **IDs are always strings (`D-002`):** Never parse `douar_code` or `commune_code` as integers in JavaScript/TypeScript. Leading zeros are significant (e.g. `"0510301201001"`).
 2. **Coordinates are MapLibre-ready (`D-005`):** All GeoJSON endpoints (`/douars`, `/villages`, `/communes`, `/facilities`, `/scenarios/{plan_id}`) return `EPSG:4326` `[lon, lat]` coordinates directly consumable by MapLibre GL JS.
-3. **Never hide geolocation uncertainty:** Always read `properties.confidence` (`"high" | "medium" | "low"`) and `properties.confidence_score`. Style `low`-confidence douars distinctly (e.g. hollow/outlined circles) and show the confidence tier in the village detail card — especially outside Chefchaouen (e.g. Ouezzane).
+3. **Never hide geolocation uncertainty:** Always read `properties.confidence`
+   (`"high" | "medium" | "unlocated"`) and `properties.confidence_score`. The
+   `unlocated` tier has `geometry = null`, `lat = null`, `lon = null` and blank
+   access/EARI fields. Do not place it on the map at (0, 0); list it in a
+   separate “no coordinates” panel. Show the confidence tier in the village
+   detail card — especially outside Chefchaouen.
 4. **Distinguish GIS-observed vs. M1-predicted access times:**
    - When `properties.time_health_winter_min !== null` (Chefchaouen pilot), display it as **GIS-observed travel time** alongside `isolation_score_winter` and `reasons_winter`.
    - When `properties.time_health_winter_min === null` (other 7 TTH provinces), fall back to `properties.r1.m1_pred_cv` and label it clearly as **Model-predicted (M1 surrogate)** with its 80% uncertainty interval (`[r1.m1_q10_cv, r1.m1_q90_cv]`).
@@ -157,8 +169,14 @@ Since the frontend dashboard is still being integrated, follow these rules when 
 7. **Pagination & Filtering:** `/api/v1/douars` supports `limit` up to `3500` (so you can load all 3,017 TTH douars in one call if needed) or filter by `province`, `commune_code`, `confidence`, and `has_r1`.
 
 ### For Soulaymane (ML & Team Lead)
-1. **Handoff Schema Stability (`D-021`):** Keep column names in `output/handoff/` frozen at schema **`v1.5.0`** (`r1_villages.csv`, `r1_communes.csv`, `r2_plans.csv`, `r2_sites.csv`, plus `school_plans.csv`, `school_sites.csv`), or coordinate any bump before running `make db-reload`. The school files are loaded by `make db-load` and exposed at `/api/v1/school-scenarios`.
-2. **Schema reload:** `v1.5.0` adds the HCP 7–12 school-demand fields and school-equity fields; it also carries the constraint flags to `r2_sites`/`school_sites`, `equity_group` to `school_plans`, the official-school baseline / school EARI, and primary-age demand. `school_plans.equity_group` is now `primary_age_intersection_school_eari`. Run `make db-reload` after pulling the handoff; the API selects the new columns. **Data revision (in 1.5.0):** EARI/ABI now use the official 151-school access table, so `eari`, `abi_*`, `equity_intersection` and `most_vulnerable_*` values changed; reload again.
+1. **Handoff Schema Stability (`D-021`):** Keep column names in `output/handoff/` frozen at schema **`v1.6.0`** (`r1_villages.csv`, `r1_communes.csv`, `r2_plans.csv`, `r2_sites.csv`, plus `school_plans.csv`, `school_sites.csv`), or coordinate any bump before running `make db-reload`. The school files are loaded by `make db-load` and exposed at `/api/v1/school-scenarios`.
+2. **Schema reload:** `v1.6.0` is the zero-fallback revision. It keeps 792
+   `r1_villages` rows but 212 are `unlocated` with blank geometry/access/EARI/ABI
+   fields; nullable integers are written as blanks. `r1_communes.csv` adds
+   `douars_located`, `douars_unlocated`, `population_located` and
+   `population_unlocated`. The health equity group is 29 douars / 9,697 people;
+   the school equity group is 35 douars / 1,653 children. Run `make db-reload`
+   after pulling the handoff.
 3. **Regional M1 Separation:** `scripts/14_m1_regional_predict.py` writes to `output/tables/m1_predictions_tth.csv` and PostGIS table `r1_m1_tth` without modifying `r1_m1` or `r1_villages`.
 4. **No Euclidean Fallback (`D-017`):** `POST /api/v1/scenarios/solve` strictly reads `chefchaouen_site_douar_times.parquet` (`site_id`, `douar_code`, `time_winter_min`) and calls `rifaccess.optimize.solve_mclp` directly.
 

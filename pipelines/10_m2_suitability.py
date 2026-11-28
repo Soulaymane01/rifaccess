@@ -13,7 +13,7 @@ Outputs
 data/interim/candidate_sites_chefchaouen_scored.parquet
 output/tables/m2_suitability_cv.csv
 output/tables/m2_suitability_sites.csv
-output/maps/m2_suitability.png
+output/maps/m2_suitability.png + .svg
 models/m2_site_suitability/{model.txt,features.json,metrics.json,CARD.md}
 """
 
@@ -39,6 +39,12 @@ from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from rifaccess.cartography import (
+    draw_base_context,
+    draw_classed_points,
+    ensure_crs,
+    render_project_map,
+)  # noqa: E402
 from rifaccess.config import INTERIM_DIR, MODELS_DIR, OUTPUT_DIR, RAW_DIR  # noqa: E402
 
 METRIC = "EPSG:32630"
@@ -98,6 +104,7 @@ def main() -> None:
 
     # Existing health centres in Chefchaouen (bundle handoff)
     fac = gpd.read_parquet(INTERIM_DIR / "facilities_tth.parquet")
+    fac = fac[fac.geometry.notna()].copy()
     hc = fac[
         (fac["type"] == "health_centre")
         & fac["province"].astype(str).str.contains("Chefchaouen", case=False, na=False)
@@ -134,7 +141,9 @@ def main() -> None:
 
     # Population and settlement context
     douars = gpd.read_parquet(INTERIM_DIR / "douars_geolocated.parquet")
-    douars = douars[douars["province_fr"] == "Chefchaouen"].to_crs(METRIC)
+    douars = douars[
+        (douars["province_fr"] == "Chefchaouen") & douars.geometry.notna()
+    ].to_crs(METRIC)
     dcoords = np.column_stack([douars.geometry.x, douars.geometry.y])
     dtree = cKDTree(dcoords)
     dpop = douars["population"].to_numpy(dtype=float)
@@ -181,6 +190,7 @@ def main() -> None:
     train[FEATURES] = train[FEATURES].apply(pd.to_numeric, errors="coerce")
     train = train.dropna(subset=["commune_code"]).reset_index(drop=True)
     print(f"training rows: {len(train)} ({train.label.sum()} positives, {(train.label==0).sum()} pseudo-absences)")
+    train.to_parquet(INTERIM_DIR / "m2_health_training.parquet", index=False)
 
     X = train[FEATURES]; y = train["label"].to_numpy(); groups = train["commune_code"].to_numpy()
     sgkf = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
@@ -251,22 +261,47 @@ def main() -> None:
     )
     cand.to_parquet(INTERIM_DIR / "candidate_sites_chefchaouen_scored.parquet", index=False)
 
-    # Map: suitability, existing health centres, top 20
-    fig, ax = plt.subplots(figsize=(12, 10))
-    prov.plot(ax=ax, color="#F9FAFB", edgecolor="#9CA3AF", linewidth=0.8)
-    cg = gpd.GeoDataFrame(cand, geometry=gpd.points_from_xy(cand["lon"], cand["lat"]), crs="EPSG:4326")
-    cg.plot(ax=ax, column="suitability", cmap="YlGn", markersize=18, legend=True,
-            legend_kwds={"label": "M2 suitability", "shrink": 0.6})
+    # Map — standardized 300 dpi PNG + SVG
+    cg = ensure_crs(
+        gpd.GeoDataFrame(cand, geometry=gpd.points_from_xy(cand["lon"], cand["lat"]), crs="EPSG:4326")
+    )
     top = cg.nlargest(20, "suitability")
-    top.plot(ax=ax, facecolor="none", edgecolor="#111827", markersize=40, linewidth=1.0, label="Top 20")
-    hc.to_crs("EPSG:4326").plot(ax=ax, color="#DC2626", marker="+", markersize=45, label="Existing health centre")
-    ax.set_title(f"Chefchaouen — M2 site suitability ({len(cand)} candidate sites)", fontsize=14, weight="bold")
-    ax.set_axis_off(); ax.legend(loc="lower left")
-    fig.text(0.01, 0.01, "Presence model on existing health centres. Feasibility prior, not the final choice.",
-             fontsize=8, color="#6B7280")
-    plt.tight_layout()
-    fig.savefig(MAPS / "m2_suitability.png", dpi=180, bbox_inches="tight")
-    plt.close(fig)
+    boundaries = [0.0, 0.2, 0.4, 0.6, 0.8, 0.9, 0.95, 1.0]
+
+    def draw(ax, communes_m, provinces_m, roads_m, hillshade):
+        draw_base_context(ax, communes_m, provinces_m, roads_m, hillshade)
+        draw_classed_points(
+            ax, cg, "suitability", boundaries,
+            cmap_name="YlOrBr",
+            legend_title="Prior de présence M2",
+            unit="",
+            markersize=16,
+            fmt="%.2f",
+        )
+        top.plot(
+            ax=ax, facecolor="none", edgecolor="#111827",
+            markersize=46, linewidth=1.0, zorder=8, label="Top 20 (contour noir)",
+        )
+        if len(hc):
+            ensure_crs(hc.to_crs("EPSG:4326")).plot(
+                ax=ax, color="#0072B2", marker="+", markersize=55,
+                linewidth=1.1, zorder=8, label="Centre de santé existant",
+            )
+
+    prov_only = prov[prov["province"].astype(str) == "Chefchaouen"]
+    render_project_map(
+        communes_gdf=prov_only,
+        title="Chefchaouen — prior de faisabilité des sites M2",
+        subtitle=(
+            f"Modèle de présence sur {int(train.label.sum())} centres existants vs "
+            f"{int((train.label==0).sum())} pseudo-absences ; n = {len(cand):,} sites candidats"
+        ),
+        sources_text="HCP RGPH 2024, OpenStreetMap, Copernicus DEM GLO-30 ; RifAccess Stage 10",
+        out_stem=MAPS / "m2_suitability",
+        panel_draw_fns=[draw],
+        dem_metric_path=INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif",
+        figsize=(12, 10),
+    )
 
     card = f"""# M2 — Site suitability model (Chefchaouen)
 

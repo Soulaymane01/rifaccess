@@ -23,9 +23,9 @@
 | M2 site suitability | **Done** | 523 sites; spatial AUC 0.954 / AP 0.814; `../m2-siting.md` |
 | R2 optimizer | **Done** | 27 plans; `../r2-scenarios.md` |
 | School siting | **Done** | Official 151 schools; HCP 7–12 demand; 58.6% within 30 min; 19,532 beyond; school EARI group 40 douars / 2,216 children; `../school-siting.md` |
-| API / PostGIS | **Health + school endpoints done** | schema v1.5.0; EARI/equity/constraint fields; `/school-scenarios`; `prediction_source`; reload required |
+| API / PostGIS | **Health + school endpoints done** | schema v1.6.0; EARI/equity/constraint fields; `/school-scenarios`; `prediction_source`; reload required |
 | Dashboard | **In progress** | Rim; school endpoints and `prediction_source` are ready |
-| Tests | **36 passed** (37 API/PostGIS integration tests skip without a DB) | smoke + optimizer + code normalization + handoff + school API + live solver + constraints + index |
+| Tests | **73 passed, 1 skipped with PostGIS** (36 passed, 37 skipped without a DB; the skip is the expected missing-matrix 503 check because the matrix is present) | smoke + optimizer + normalization + handoff + school API + live solver + constraints + index + PostGIS/API integration |
 | Field validation | **Impossible** | replaced by desk validation |
 
 **Known blockers / caveats**

@@ -92,13 +92,36 @@ def test_douars_list():
     # Check feature structure and confidence tier preservation
     feat = data["features"][0]
     assert feat["type"] == "Feature"
-    assert feat["geometry"]["type"] == "Point"
-    assert len(feat["geometry"]["coordinates"]) == 2
     props = feat["properties"]
     assert "douar_code" in props
     assert "commune_code" in props
-    assert props["confidence"] in ("high", "medium", "low")
-    assert 0.40 <= props["confidence_score"] <= 1.0
+    assert props["confidence"] in ("high", "medium", "unlocated")
+    if props["confidence"] == "unlocated":
+        assert feat["geometry"] is None
+        assert props["lat"] is None and props["lon"] is None
+    else:
+        assert feat["geometry"]["type"] == "Point"
+        assert len(feat["geometry"]["coordinates"]) == 2
+        assert 0.0 <= props["confidence_score"] <= 1.0
+
+
+def test_unlocated_douars_have_null_geometry():
+    """Unlocated douars must return geometry=None, not a [0, 0] fallback point."""
+    resp = client.get("/api/v1/douars?confidence=unlocated&limit=5")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["total_count"] > 0
+    for feat in data["features"]:
+        assert feat["properties"]["confidence"] == "unlocated"
+        assert feat["properties"]["confidence_score"] == 0.0
+        assert feat["geometry"] is None
+        assert feat["properties"]["lat"] is None
+        assert feat["properties"]["lon"] is None
+
+    code = data["features"][0]["properties"]["douar_code"]
+    detail = client.get(f"/api/v1/douars/{code}")
+    assert detail.status_code == 200
+    assert detail.json()["geometry"] is None
 
 
 def test_douars_filter_by_province_and_confidence():
@@ -192,7 +215,23 @@ def test_facilities_list_and_type_filter():
     assert data["total_count"] > 0
     for feat in data["features"]:
         assert feat["properties"]["type"] == "health_centre"
-        assert feat["geometry"]["type"] == "Point"
+        assert feat["geometry"] is None or feat["geometry"]["type"] == "Point"
+
+
+def test_unlocated_facilities_have_null_geometry():
+    """Unlocated facilities must return geometry=None, never a [0, 0] ocean point."""
+    resp = client.get("/api/v1/facilities?limit=2000")
+    assert resp.status_code == 200
+    features = resp.json()["features"]
+    for feat in features:
+        if feat["geometry"] is not None:
+            assert feat["geometry"]["coordinates"] != [0.0, 0.0]
+
+    unlocated = [f for f in features if f["geometry"] is None]
+    assert len(unlocated) > 0
+    detail = client.get(f"/api/v1/facilities/{unlocated[0]['id']}")
+    assert detail.status_code == 200
+    assert detail.json()["geometry"] is None
 
 
 def test_facility_detail():
@@ -467,23 +506,31 @@ def test_douar_full_r1_fields():
     )
 
 
-def test_non_chefchaouen_douar_has_null_r1_fields():
-    """Non-Chefchaouen douars (outside the pilot) should have null R1 handoff fields —
-    they should still appear in the response (3,017 TTH douars, D-021)."""
-    # Find a non-Chefchaouen province douar
-    resp = client.get("/api/v1/douars?province=Al Hoceima&limit=1")
+def test_non_chefchaouen_douar_regional_and_unlocated_fields():
+    """Non-pilot located douars get a regional M1 surrogate; unlocated ones stay null."""
+    # Located non-Chefchaouen douar: regional M1 prediction, no GIS handoff time.
+    resp = client.get("/api/v1/douars?province=Al Hoceima&confidence=high&limit=1")
     assert resp.status_code == 200
     data = resp.json()
     if data["total_count"] == 0:
-        pytest.skip("No Al Hoceima douars in DB — skipping null-R1 check.")
+        pytest.skip("No located Al Hoceima douars in DB — skipping regional-M1 check.")
     props = data["features"][0]["properties"]
-    # time_health_winter_min should be null outside pilot (no GIS data yet)
-    assert props.get("time_health_winter_min") is None, (
-        "Non-pilot douar should have null time_health_winter_min (no GIS data outside Chefchaouen)"
-    )
-    # Regional M1 inference (Stage 14) should provide surrogate prediction across all TTH provinces
-    assert props.get("r1") is not None, "Non-pilot douar should have regional M1 prediction"
+    assert props.get("time_health_winter_min") is None
+    assert props.get("r1") is not None
     assert props["r1"]["m1_pred_cv"] is not None
     assert props["r1"]["m1_interval_width"] >= 0
     assert props["r1"]["prediction_source"] == "regional_m1_surrogate"
+
+    # Unlocated non-pilot douar: no geometry, no regional prediction.
+    resp = client.get("/api/v1/douars?province=Al Hoceima&confidence=unlocated&limit=1")
+    assert resp.status_code == 200
+    data = resp.json()
+    if data["total_count"] == 0:
+        pytest.skip("No unlocated Al Hoceima douars in DB — skipping unlocated check.")
+    feat = data["features"][0]
+    props = feat["properties"]
+    assert feat["geometry"] is None
+    assert props["confidence"] == "unlocated"
+    assert props.get("time_health_winter_min") is None
+    assert props.get("r1") is None
 
