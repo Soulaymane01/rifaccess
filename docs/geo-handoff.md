@@ -177,3 +177,19 @@ classic RAI 91.8%; time-based RAI 77.5% summer / 65.7% winter; Isolation Gap
   python pipelines/05_access.py --province Chefchaouen
   ```
 * **Fast-Track for Hackathon Speed:** If you are sharing `data/` directly (e.g., via Google Drive) so teammates skip downloading and running Stages 02–05, make sure the archive includes `data/interim/` (`douars_access_chefchaouen.parquet`, `communes_access_chefchaouen.csv`, `facilities_tth.geojson`, `tth_communes.geojson`, `douars_geolocated.parquet`). Only **Platform** and **Geo** need `data/raw/` (`morocco-latest.osm.pbf` + `dem/`) to re-run or scale the GIS pipeline across the remaining 7 provinces.
+
+---
+
+## 6. Security, Cryptographic Integrity & Read-Only Geo Audit
+
+* **Module:** `src/rifaccess/integrity.py` (strictly **read-only** — never modifies, clips, or imputes any dataset; raises `DataIntegrityError` on any violation).
+* **Cryptographic Raw Verification (`verify_raw_integrity`):**
+  * Streaming SHA-256 and exact byte-size checks against `data/raw/MANIFEST.csv` and local git-ignored `data/raw/data_supp/MANIFEST_LOCAL.csv` (4 deduplicated HCP supplementary workbooks + authorized local Geofabrik `morocco-latest.osm.pbf` snapshot).
+  * Rejects single-byte tampering (`HASH_MISMATCH` / `SIZE_MISMATCH`) and missing required Geo raw inputs.
+* **Path-Traversal Defense (`safe_path_under`):** Blocks `..` segments, null bytes (`\x00`), and any path escaping `data/raw/`.
+* **Read-Only Interim & Zero-Fallback Audit (`validate_geo_interim_outputs`):**
+  * Enforces TTH bounds (`lon ∈ [-6.6, -3.6]`, `lat ∈ [34.4, 36.0]`), rejects Null-Island `(0.0, 0.0)` and half-null coordinates, and requires `unlocated` rows to keep `NaN`/`None` coordinates and `NaN` travel times.
+  * Rejects banned fallback methods (`commune_interior_fallback`, `commune_centroid`, `dummy`, `synthetic`, etc.) and `"low"` confidence, enforces primary-key uniqueness, seasonal monotonicity (`winter_severe >= winter_moderate >= summer`), `Tanger-Assilah`-only scoping for `hcp_official_xy`, and exact `site_id` parity with `output/tables/m2_suitability_sites.csv` (`511` sites).
+* **CLI & Tests:**
+  * Run `python scripts/check_data.py --verify-sha256 --verify-interim` (`25` raw files `VERIFIED`, `9` Geo interim datasets `PASSED`).
+  * Run `python -m pytest tests/test_integrity.py -v` (`7` unit & live integrity tests).
