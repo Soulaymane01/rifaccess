@@ -28,6 +28,7 @@ import matplotlib.patches as mpatches
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import rasterio
 from matplotlib.colors import BoundaryNorm, LightSource, ListedColormap
 from rasterio.merge import merge as rasterio_merge
@@ -405,3 +406,110 @@ def discrete_cmap_and_norm(
     cmap = ListedColormap(colors)
     norm = BoundaryNorm(boundaries, ncolors=n_classes, clip=True)
     return cmap, norm
+
+
+def format_class_label(low: float, high: float, unit: str = "") -> str:
+    """Human-readable French class label with thousands separators."""
+    def fmt(value: float) -> str:
+        if not np.isfinite(value):
+            return "∞"
+        if abs(value - round(value)) < 1e-9:
+            return f"{int(round(value)):,}".replace(",", " ")
+        return f"{value:,.1f}".replace(",", " ")
+
+    return f"{fmt(low)} – {fmt(high)} {unit}".strip()
+
+
+def draw_classed_points(
+    ax: plt.Axes,
+    gdf_m: gpd.GeoDataFrame,
+    column: str,
+    boundaries: list[float],
+    *,
+    cmap_name: str,
+    legend_title: str,
+    unit: str = "",
+    markersize: float = 14.0,
+    edgecolor: str = "white",
+    linewidth: float = 0.25,
+    alpha: float = 0.9,
+    loc: str = "lower left",
+    fmt: str = "%.0f",
+) -> None:
+    """Draw a classed point layer with an explicit, counted legend."""
+    values = pd.to_numeric(gdf_m[column], errors="coerce")
+    cmap, norm = discrete_cmap_and_norm(cmap_name, boundaries)
+    gdf_m.plot(
+        ax=ax,
+        column=column,
+        cmap=cmap,
+        norm=norm,
+        markersize=markersize,
+        edgecolor=edgecolor,
+        linewidth=linewidth,
+        alpha=alpha,
+        zorder=7,
+    )
+    handles = []
+    for i in range(len(boundaries) - 1):
+        lo, hi = boundaries[i], boundaries[i + 1]
+        n = int(((values >= lo) & (values < hi)).sum())
+        label = f"{format_class_label(lo, hi, unit)} ({n})"
+        handles.append(mpatches.Patch(facecolor=cmap(i), edgecolor="white", label=label))
+    ax.legend(
+        handles=handles,
+        title=legend_title,
+        loc=loc,
+        frameon=True,
+        framealpha=0.92,
+        fontsize=8,
+        title_fontsize=8.5,
+    )
+
+
+def draw_categorical_points(
+    ax: plt.Axes,
+    gdf_m: gpd.GeoDataFrame,
+    column: str,
+    colors: dict[str, str],
+    *,
+    legend_title: str,
+    markersize: float = 14.0,
+    edgecolor: str = "white",
+    linewidth: float = 0.25,
+    loc: str = "lower left",
+    order: list[str] | None = None,
+) -> None:
+    """Draw a categorical point layer with explicit counts in the legend."""
+    values = gdf_m[column].astype(str)
+    handles = []
+    categories = order or list(colors)
+    for category in categories:
+        sub = gdf_m[values == category]
+        if sub.empty:
+            continue
+        sub.plot(
+            ax=ax,
+            color=colors[category],
+            markersize=markersize if category != "Neither" else max(4.0, markersize * 0.45),
+            edgecolor=edgecolor if category != "Neither" else "none",
+            linewidth=linewidth,
+            zorder=7 if category != "Neither" else 6,
+        )
+        handles.append(
+            mpatches.Patch(
+                facecolor=colors[category],
+                edgecolor="white",
+                label=f"{category} ({len(sub)})",
+            )
+        )
+    if handles:
+        ax.legend(
+            handles=handles,
+            title=legend_title,
+            loc=loc,
+            frameon=True,
+            framealpha=0.92,
+            fontsize=8,
+            title_fontsize=8.5,
+        )

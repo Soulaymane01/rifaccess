@@ -101,7 +101,7 @@ def dist_chart(df: pd.DataFrame) -> Path:
 
 def scatter_chart(df: pd.DataFrame, summary: dict) -> Path:
     fig, ax = plt.subplots(figsize=(7.5, 6.5))
-    colors = {"high": TEAL, "medium": AMBER, "low": RED}
+    colors = {"high": TEAL, "medium": AMBER, "unlocated": RED}
     for conf, color in colors.items():
         sub = df[df["confidence"] == conf]
         ax.scatter(
@@ -121,7 +121,7 @@ def scatter_chart(df: pd.DataFrame, summary: dict) -> Path:
     ax.text(
         0.03, 0.97,
         f"Spearman {summary['comparison']['spearman']:.3f}\n"
-        f"top-20% overlap {summary['comparison']['top20pct_overlap']}/159\n"
+        f"top-20% overlap {summary['comparison']['top20pct_overlap']}/{int(round(0.2 * len(df)))}\n"
         f"top-20 list overlap {summary['comparison']['top20_overlap']}/20",
         transform=ax.transAxes, va="top", fontsize=9.5,
         bbox=dict(boxstyle="round,pad=0.4", facecolor="white", edgecolor="#E2E8F0"),
@@ -279,7 +279,7 @@ def r2_chart(r2: pd.DataFrame) -> Path:
 
 
 def confidence_chart(df: pd.DataFrame) -> Path:
-    order = ["high", "medium", "low"]
+    order = [c for c in ("high", "medium", "unlocated") if c in set(df["confidence"])]
     g = df.groupby("confidence")[["old_score", "eari"]].mean().reindex(order)
     fig, ax = plt.subplots(figsize=(7, 3.6))
     x = np.arange(len(order))
@@ -288,7 +288,7 @@ def confidence_chart(df: pd.DataFrame) -> Path:
     ax.set_xticks(x)
     ax.set_xticklabels([o.title() for o in order])
     ax.set_ylabel("Mean score")
-    ax.set_title("Both indices are higher on low-confidence geolocations",
+    ax.set_title("Both indices are higher on medium-confidence geolocations",
                  fontsize=12, weight="bold", loc="left")
     ax.legend(frameon=True)
     fig.tight_layout()
@@ -406,7 +406,7 @@ def main() -> None:
       <p class="lede">The old R1 score vs the new Effective Access &amp; Resilience Index —
       what changes, what does not, and what it means for the R2 decision layer.</p>
       <div class="hero-meta">
-        <span>792 douars</span><span>27 communes</span><span>349,519 people</span>
+        <span>{summary['n_douars_located']} located douars (of {summary['n_douars_total']})</span><span>27 communes</span><span>{summary['population_located']:,} people</span>
         <span class="badge">desk-validated</span><span class="badge">adopted 2026-11-25</span>
       </div>
       <div class="kpis">
@@ -600,7 +600,7 @@ def main() -> None:
           <div>
             <h3>Method</h3>
             <ul>
-              <li>All 792 Chefchaouen douars; desk-validated, no field visits.</li>
+              <li>{summary['n_douars_located']} located Chefchaouen douars (of {summary['n_douars_total']}); {summary['douars_unlocated']} unlocated douars ({summary['population_unlocated']:,} people) are excluded from index values and kept blank in the handoff.</li>
               <li>Old score recomputed from the five service times; max difference {summary['old_recomputed_max_abs_diff']:.3f}.</li>
               <li>EARI weights: access 1.00 base, seasonal +0.20, capacity +0.10, vulnerability amplifier β = 0.5.</li>
               <li>Capacity gap is a <b>relative percentile</b> of E2SFCA health winter; E2SFCA uses type-based supply proxies.</li>
@@ -610,7 +610,7 @@ def main() -> None:
           <div>
             <h3>Caveats</h3>
             <ul>
-              <li>This is a pilot; low-confidence geolocation remains a limitation.</li>
+              <li>This is a pilot; medium-confidence geolocation remains a limitation.</li>
               <li>Capacity and seasonality are proxies, not observed staffing or road closures.</li>
               <li>Any composite has weight choices; EARI is shown with components so the choice is visible.</li>
               <li>ABI is illustrative; do not present it as measured travel behaviour.</li>

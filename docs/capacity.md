@@ -13,7 +13,7 @@ students:
 
 | Field | Coverage |
 |---|---:|
-| Health `beds` / `staff` | **0 / 72** |
+| Health `beds` / `staff` | **0 / 73** |
 | School `classrooms` / `teachers` / `students` | **0 / 151** |
 
 We therefore do **not** claim a capacity constraint. Instead, the pipeline
@@ -31,16 +31,16 @@ Method:
    hospital `1.0`).
 
 This is a **relative** measure, not beds or staff. Only facilities that are the
-nearest facility for at least one douar appear in the table (39 of the 72
-capacity rows). The highest-pressure existing facilities are:
+nearest facility for at least one located douar appear in the table (24 of the
+73 capacity rows). The highest-pressure existing facilities are:
 
 | Facility | Category | Assigned population | Supply weight | Demand / supply |
 |---|---|---:|---:|---:|
-| Medieq | DR | 16,923 | 0.2 | **84,615** |
-| Bab Berred | CSR-2 | 22,962 | 0.5 | 45,924 |
-| Tamorot | CSR-2 | 21,545 | 0.5 | 43,090 |
-| Bni Mizar | DR | 8,408 | 0.2 | 42,040 |
-| Bou Ahmed | CSR-1 | 18,925 | 0.5 | 37,850 |
+| Targha | DR | 12,216 | 0.2 | **61,080** |
+| Malha | CSR-1 | 30,127 | 0.5 | 60,254 |
+| Bou Ahmed | CSR-1 | 22,802 | 0.5 | 45,604 |
+| Tamorot | CSR-2 | 21,573 | 0.5 | 43,146 |
+| Bab Berred | CSR-2 | 20,883 | 0.5 | 41,766 |
 
 Full table: `output/tables/health_capacity_pressure.csv`.
 
@@ -54,8 +54,8 @@ of 0.5** (the existing Stage 05 "other centre" assumption).
 
 - 54 selected-site rows (27 plans × 2–3 sites).
 - **No selected site exceeds twice the existing median pressure.**
-- The highest selected-site pressure is **0.49×** the existing median
-  (`M2-0389`, Mansoura, balanced/efficient 8M/60).
+- The highest selected-site pressure is **0.53×** the existing median
+  (`M2-0380`, Mansoura, balanced/efficient 8M/60).
 - `overload_flag = 0` for every selected site.
 
 Output: `output/tables/r2_capacity_pressure.csv`.

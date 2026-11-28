@@ -3,7 +3,7 @@
 **Purpose.** Score candidate sites for a health centre. This is a **feasibility
 prior**, not the final siting decision. The constrained optimizer selects.
 
-**Labels.** 65 existing health centres (positive) vs
+**Labels.** 33 existing health centres (positive) vs
 320 feasible candidate sites more than 2 km from any
 existing health centre (pseudo-absence).
 
@@ -16,8 +16,8 @@ only as a contrast.
 
 | CV | AUC | Average precision |
 |---|---:|---:|
-| Spatial (headline) | 0.954 | 0.814 |
-| Random (contrast) | 0.983 | 0.937 |
+| Spatial (headline) | 0.934 | 0.650 |
+| Random (contrast) | 0.975 | 0.855 |
 
 **Limitations.** Existing facilities were not placed by an optimizer; the model
 learns historical feasibility, not optimality. R2 excludes protected areas and

@@ -48,7 +48,7 @@ It does not contain the ML feature store or M1 outputs (those were created after
 | Raster CRS | EPSG:32630 | **EPSG:32630** | EPSG:32630 | PASS |
 | Raster resolution | 30 m | **30 m** | 30 m | PASS |
 | Raster shape | 2802 × 3607 | **2802 × 3607** | 2802 × 3607 | PASS |
-| Manifest keys | 28 | **28** | 28 | PASS |
+| Manifest keys (incl. supplements) | 32 | **32** | 32 | PASS |
 
 ---
 
@@ -56,13 +56,13 @@ It does not contain the ML feature store or M1 outputs (those were created after
 
 | Metric | Bundle | Local repo |
 |---|---:|---:|
-| Classic RAI (≤ 2 km) | **90.6%** | 90.6% |
-| Time-based RAI, summer | **72.7%** | 72.7% |
-| Time-based RAI, winter moderate | **60.7%** | 60.7% |
-| Isolation Gap, summer | **17.8 pp** | 17.8 pp |
-| Isolation Gap, winter | **29.9 pp** | 29.9 pp |
-| Population > 60 min from health centre, summer | **17,713** | 17,713 |
-| Population > 60 min from health centre, winter | **52,980** | 52,980 |
+| Classic RAI (≤ 2 km) | **91.8%** | 91.8% |
+| Time-based RAI, summer | **77.5%** | 77.5% |
+| Time-based RAI, winter moderate | **65.7%** | 65.7% |
+| Isolation Gap, summer | **14.3 pp** | 14.3 pp |
+| Isolation Gap, winter | **26.1 pp** | 26.1 pp |
+| Population > 60 min from health centre, summer | **8,525** | 8,525 |
+| Population > 60 min from health centre, winter | **38,534** | 38,534 |
 
 The headline numbers are the same, so the handoff is safe to use for R1.
 
@@ -76,15 +76,16 @@ These are **re-run differences**, not structural failures.
 
 | Type | Bundle | Local repo |
 |---|---:|---:|
-| Primary school | 716 | 718 |
-| Collège | 440 | 432 |
-| Health centre | 271 | 274 |
-| Hospital | 95 | 97 |
-| **Total** | **1,522** | **1,521** |
+| Primary school | 649 | 649 |
+| Collège | 438 | 438 |
+| Health centre | 307 | 307 |
+| Hospital | 108 | 108 |
+| **Total** | **1,502** | **1,502** |
 
-The source mix differs slightly because the OSM extract changed between runs and the official-list matching was re-run. The access metrics did not change.
-
-**Decision for now:** use the **bundle facility inventory** when starting M2, because it is the geo lead's official handoff. Document the switch. M1 does not use facilities.
+The 2026-11-28 zero-fallback revision reconciled the local copy with the
+bundle: the facility inventory is now identical, and the access table has the
+same 792 rows (580 located / 212 unlocated). The old 1,521/1,522 discrepancy is
+resolved.
 
 ### 4.2 Row-level access times
 
@@ -95,7 +96,10 @@ The source mix differs slightly because the OSM extract changed between runs and
 | `isolation_score_winter_moderate` | **0.42 points** | 14.30 points |
 | `e2sfca_health_winter_moderate` | **0.16** | 8.89 |
 
-The distributions and headline metrics match; individual douars can differ slightly. That is expected when the OSM snapshot changes.
+The distributions and headline metrics match. After the 2026-11-28 copy, the
+local and bundle access tables are byte-identical for the columns used here.
+The old row-level differences were caused by the synthetic fallback and are no
+longer present.
 
 ### 4.3 OSM snapshot and manifest
 
@@ -108,9 +112,13 @@ The bundle's OSM PBF is **244,732,474 bytes**; the local copy is **244,645,215 b
 ## 5. Conclusion
 
 - The bundle is the **expected geoinfo handoff**.
-- It contains the coherent set: 146 communes, 3,017 douars, 792 Chefchaouen access rows, 1,522 facilities, the seasonal cost surfaces and the access rasters.
-- The local `data/interim` remains the working copy for the **M1 baseline** because it is the set used to train and validate M1.
-- For **M2**, use the bundle's `facilities_tth.parquet` and the bundle's `douars_access_chefchaouen.parquet` as the canonical handoff, or copy them into `data/interim` with a clear version label. Do not mix the two facility inventories silently.
+- It contains the coherent set: 146 communes, 3,017 douars, 792 Chefchaouen
+  access rows (580 located), 1,502 facilities, the seasonal cost surfaces and
+  the access rasters.
+- The local `data/interim` is now the 2026-11-28 copy of the bundle and is the
+  working copy for **M1/M2**.
+- Do not mix inventories from older runs; the current facility count is 1,502
+  and the current matrix is 511 × 580 = 296,380.
 - The 469 MB bundle stays outside git. It is a local shared reference, not a repo artifact.
 
 Reproduce:

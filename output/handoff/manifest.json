@@ -1,6 +1,6 @@
 {
-  "schema_version": "1.5.0",
-  "generated_at": "2026-11-26T01:03:59+00:00",
+  "schema_version": "1.6.0",
+  "generated_at": "2026-11-28T01:18:27+00:00",
   "province": "Chefchaouen",
   "crs": "EPSG:4326 for lat/lon; times in minutes; costs in MAD",
   "files": {
@@ -66,8 +66,13 @@
         "commune_code",
         "commune_name_fr",
         "douars",
+        "douars_located",
+        "douars_unlocated",
         "population",
+        "population_located",
+        "population_unlocated",
         "pct_douars_high_confidence",
+        "pct_douars_located",
         "pct_covered_60_winter",
         "pct_covered_60_summer",
         "population_beyond_60_winter",
@@ -190,82 +195,87 @@
     }
   },
   "headline": {
-    "r1_gap_winter_all_pp": 29.9,
+    "r1_douars_total": 792,
+    "r1_douars_located": 580,
+    "r1_douars_unlocated": 212,
+    "r1_population_total": 349519,
+    "r1_population_unlocated": 85688,
+    "r1_gap_winter_all_pp": 26.1,
     "r1_gap_winter_high_confidence_pp": 22.7,
-    "m1_mae_all_min": 15.4,
-    "m1_mae_high_min": 13.2,
-    "m1_r2_all": 0.46,
-    "m1_interval_80_coverage": 0.798,
+    "m1_mae_all_min": 13.9,
+    "m1_mae_high_min": 13.6,
+    "m1_r2_all": 0.58,
+    "m1_interval_80_coverage": 0.8,
     "r2_binding_threshold_min": 60,
     "r2_demand_confidence": "all",
     "r2_equity_group": "vulnerability_intersection_eari",
     "r1_school_eari": {
-      "mean": 26.65,
-      "top20_douars": 159,
-      "equity_intersection_douars": 40,
-      "equity_intersection_population": 12316,
-      "equity_intersection_children": 2216
+      "mean": 24.05,
+      "top20_douars": 116,
+      "equity_intersection_douars": 35,
+      "equity_intersection_population": 8911,
+      "equity_intersection_children": 1653
     },
     "r1_eari": {
-      "mean": 19.34,
-      "median": 8.62,
-      "top20_douars": 159,
-      "equity_intersection_douars": 38,
-      "equity_intersection_population": 13295
+      "mean": 18.19,
+      "median": 7.99,
+      "top20_douars": 116,
+      "equity_intersection_douars": 29,
+      "equity_intersection_population": 9697
     },
     "r2_plans_total": 27,
     "r2_base_8m_60min": {
       "efficient": {
         "sites": 2,
-        "coverage_gain_pp": 2.41,
-        "people_reached": 8440,
-        "vulnerable_newly_covered": 0,
-        "selected_site_ids": "M2-0389;M2-0502"
+        "coverage_gain_pp": 3.49,
+        "people_reached": 9198,
+        "vulnerable_newly_covered": 928,
+        "selected_site_ids": "M2-0380;M2-0499"
       },
       "balanced": {
         "sites": 2,
-        "coverage_gain_pp": 1.77,
-        "people_reached": 6192,
-        "vulnerable_newly_covered": 985,
-        "selected_site_ids": "M2-0389;M2-0462"
+        "coverage_gain_pp": 3.49,
+        "people_reached": 9198,
+        "vulnerable_newly_covered": 928,
+        "selected_site_ids": "M2-0380;M2-0499"
       },
       "equity_first": {
         "sites": 2,
-        "coverage_gain_pp": 0.69,
-        "people_reached": 2397,
-        "vulnerable_newly_covered": 1519,
-        "selected_site_ids": "M2-0462;M2-0483"
+        "coverage_gain_pp": 1.88,
+        "people_reached": 4969,
+        "vulnerable_newly_covered": 1462,
+        "selected_site_ids": "M2-0470;M2-0499"
       }
     },
     "school": {
-      "baseline_primary_age_coverage_30min_pct": 58.6,
-      "children_beyond_30min": 19532,
-      "m2_spatial_auc": 0.951,
+      "baseline_primary_age_coverage_30min_pct": 62.6,
+      "children_beyond_30min": 13383,
+      "m2_spatial_auc": 0.945,
       "binding_threshold_min": 30,
       "demand_confidence": "all",
       "equity_group": "primary_age_intersection_school_eari",
-      "equity_group_children": 2216,
+      "equity_group_children": 1653,
       "base_4m_30min": {
         "efficient": {
           "sites": 2,
-          "coverage_gain_pp": 2.62,
-          "children_reached": 1235,
+          "coverage_gain_pp": 3.04,
+          "children_reached": 1087,
           "vulnerable_children_newly_covered": 0,
-          "selected_site_ids": "M2-0069;M2-0385"
+          "selected_site_ids": "M2-0077;M2-0380"
         },
         "balanced": {
           "sites": 2,
-          "coverage_gain_pp": 1.92,
-          "children_reached": 906,
-          "vulnerable_children_newly_covered": 98,
-          "selected_site_ids": "M2-0385;M2-0488"
+          "coverage_gain_pp": 2.11,
+          "children_reached": 756,
+          "vulnerable_children_newly_covered": 217,
+          "selected_site_ids": "M2-0380;M2-0481"
         },
         "equity_first": {
           "sites": 2,
           "coverage_gain_pp": 0.86,
-          "children_reached": 404,
-          "vulnerable_children_newly_covered": 179,
-          "selected_site_ids": "M2-0111;M2-0488"
+          "children_reached": 307,
+          "vulnerable_children_newly_covered": 298,
+          "selected_site_ids": "M2-0111;M2-0481"
         }
       }
     }
@@ -287,7 +297,8 @@
   ],
   "caveats": [
     "desk validation only; no field visits or interviews",
-    "M1 is a GIS surrogate, not ground truth; low-confidence geolocation is not decision-grade",
+    "M1 is a GIS surrogate, not ground truth; medium-confidence geolocation is not decision-grade",
+    "212 Chefchaouen douars (85,688 people) have no coordinates and keep blank access/EARI/ABI fields; they are counted, not imputed",
     "protected areas and the JRC 100-year flood zone are excluded for new sites; the 500-year flood, forest and river proximity are flags",
     "no legal land-tenure or forest-domain layer; forest and river proximity are OSM proxies",
     "no staffing, bed or classroom capacity constraint",

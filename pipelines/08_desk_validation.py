@@ -42,31 +42,49 @@ from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
 
 TARGET = "time_health_centre_winter_moderate_min"
-CONFIDENCE = ["all", "high", "medium", "low"]
+CONFIDENCE = ["all", "high", "medium", "unlocated"]
 
 
 def reg_metrics(df: pd.DataFrame) -> dict:
-    y = df["y_true_winter_health_min"].to_numpy(dtype=float)
-    p = df["m1_pred_cv"].to_numpy(dtype=float)
-    q10 = df["m1_q10_cv"].to_numpy(dtype=float)
-    q90 = df["m1_q90_cv"].to_numpy(dtype=float)
-    out = {
-        "n": int(len(df)),
+    valid = (
+        df["y_true_winter_health_min"].notna()
+        & df["m1_pred_cv"].notna()
+        & df["m1_q10_cv"].notna()
+        & df["m1_q90_cv"].notna()
+    )
+    sub = df.loc[valid]
+    if sub.empty:
+        return {
+            "n": 0, "mae": np.nan, "rmse": np.nan, "medae": np.nan,
+            "r2": np.nan, "spearman": np.nan, "bias": np.nan,
+            "coverage_80": np.nan, "mean_interval_width": np.nan,
+        }
+    y = sub["y_true_winter_health_min"].to_numpy(dtype=float)
+    p = sub["m1_pred_cv"].to_numpy(dtype=float)
+    q10 = sub["m1_q10_cv"].to_numpy(dtype=float)
+    q90 = sub["m1_q90_cv"].to_numpy(dtype=float)
+    rank = float(spearmanr(y, p).statistic) if len(sub) > 2 and np.std(p) > 0 else np.nan
+    return {
+        "n": int(len(sub)),
         "mae": float(mean_absolute_error(y, p)),
         "rmse": float(np.sqrt(mean_squared_error(y, p))),
         "medae": float(median_absolute_error(y, p)),
         "r2": float(r2_score(y, p)),
-        "spearman": float(spearmanr(y, p).statistic) if len(df) > 2 else np.nan,
+        "spearman": rank,
         "bias": float(np.mean(p - y)),
         "coverage_80": float(np.mean((y >= q10) & (y <= q90))),
         "mean_interval_width": float(np.mean(q90 - q10)),
     }
-    return out
 
 
 def weighted_pct(df: pd.DataFrame, flag_col: str) -> float:
-    pop = df["population"].to_numpy(dtype=float)
-    return float(100.0 * np.sum(df[flag_col].to_numpy() * pop) / pop.sum())
+    valid = df[flag_col].notna()
+    pop = df.loc[valid, "population"].to_numpy(dtype=float)
+    if pop.sum() <= 0:
+        return float("nan")
+    return float(
+        100.0 * np.sum(df.loc[valid, flag_col].to_numpy(dtype=float) * pop) / pop.sum()
+    )
 
 
 def main() -> None:
@@ -82,7 +100,7 @@ def main() -> None:
     df = feat.merge(
         r1[["douar_code", "m1_pred_cv", "m1_q10_cv", "m1_q90_cv", "m1_residual"]],
         on="douar_code",
-        how="inner",
+        how="left",
         validate="one_to_one",
     )
     df["confidence"] = df["confidence"].astype(str)
@@ -93,9 +111,13 @@ def main() -> None:
     m1_rows = []
     for conf in CONFIDENCE:
         sub = df if conf == "all" else df[df["confidence"] == conf]
+        metrics_row = reg_metrics(sub)
+        if conf == "unlocated":
+            metrics_row["n_total"] = len(sub)
+            metrics_row["population_total"] = int(sub["population"].sum())
         if len(sub) == 0:
             continue
-        m1_rows.append({"confidence": conf, **reg_metrics(sub)})
+        m1_rows.append({"confidence": conf, **metrics_row})
     m1_df = pd.DataFrame(m1_rows)
     m1_df.to_csv(TABLES / "desk_m1_by_confidence.csv", index=False, encoding="utf-8-sig")
 
@@ -109,6 +131,7 @@ def main() -> None:
             "confidence": conf,
             "n": len(sub),
             "population": int(sub["population"].sum()),
+            "population_with_access": int(sub.loc[sub[TARGET].notna(), "population"].sum()),
             "rai_classic_pct": weighted_pct(sub, "rai_classic_flag"),
             "rai_time_summer_pct": weighted_pct(sub, "rai_time_summer_flag"),
             "rai_time_winter_pct": weighted_pct(sub, "rai_time_winter_moderate_flag"),
@@ -148,6 +171,7 @@ def main() -> None:
     high = df[df["confidence"] == "high"]
     stability = {
         "n_all": len(df),
+        "n_unlocated": int((df["confidence"] == "unlocated").sum()),
         "n_high": len(high),
         "top20_isolation_all": sorted(top_set(df, "isolation_score_winter_moderate", 20)),
         "top20_isolation_high": sorted(top_set(high, "isolation_score_winter_moderate", 20)),
@@ -168,48 +192,50 @@ def main() -> None:
     }
     pd.DataFrame([stability]).to_csv(TABLES / "desk_rank_stability.csv", index=False, encoding="utf-8-sig")
 
-    # 5. Threshold sensitivity (health centre threshold only)
+    # 5. Threshold sensitivity (health centre threshold only; located demand only)
     params = load_parameters()
     tau0 = params["thresholds_min"]
     weights = params["isolation"]["weights"]
     beta = float(params["isolation"]["beta_vulnerability"])
     tiers = ["road", "primary_school", "college", "health_centre", "hospital"]
-    vuln = df["vulnerability_pct"].to_numpy(dtype=float)
+    valid = df[df[TARGET].notna()].copy()
+    vuln = valid["vulnerability_pct"].fillna(valid["vulnerability_pct"].median()).to_numpy(dtype=float)
     threshold_rows = []
     for health_tau in (45, 60, 75, 90, 120):
-        score = np.zeros(len(df), dtype=float)
+        score = np.zeros(len(valid), dtype=float)
         for tier in tiers:
             tau = health_tau if tier == "health_centre" else float(tau0[tier])
-            t = df[f"time_{tier}_winter_moderate_min"].to_numpy(dtype=float)
+            t = valid[f"time_{tier}_winter_moderate_min"].to_numpy(dtype=float)
             deficit = np.clip((t - tau) / tau, 0.0, 1.0)
             score += float(weights[tier]) * deficit
         score = 100.0 * score * (1.0 + beta * vuln) / (1.0 + beta)
         flag = (score >= float(params["isolation"]["flag_threshold"])) | (
-            df["time_health_centre_winter_moderate_min"].to_numpy(dtype=float) > health_tau
+            valid["time_health_centre_winter_moderate_min"].to_numpy(dtype=float) > health_tau
         )
         threshold_rows.append({
             "health_threshold_min": health_tau,
-            "pop_over_threshold": int(df.loc[
-                df["time_health_centre_winter_moderate_min"] > health_tau, "population"
+            "pop_over_threshold": int(valid.loc[
+                valid["time_health_centre_winter_moderate_min"] > health_tau, "population"
             ].sum()),
             "pct_over_threshold": float(
-                100.0 * df.loc[df["time_health_centre_winter_moderate_min"] > health_tau, "population"].sum()
-                / df["population"].sum()
+                100.0 * valid.loc[valid["time_health_centre_winter_moderate_min"] > health_tau, "population"].sum()
+                / valid["population"].sum()
             ),
             "mean_isolation_score": float(score.mean()),
-            "flagged_population": int(df.loc[flag, "population"].sum()),
-            "flagged_pct": float(100.0 * df.loc[flag, "population"].sum() / df["population"].sum()),
+            "flagged_population": int(valid.loc[flag, "population"].sum()),
+            "flagged_pct": float(100.0 * valid.loc[flag, "population"].sum() / valid["population"].sum()),
         })
     threshold_df = pd.DataFrame(threshold_rows)
     threshold_df.to_csv(TABLES / "desk_threshold_sensitivity.csv", index=False, encoding="utf-8-sig")
 
-    # 6. Equity by vulnerability quintile
-    df["vuln_quintile"] = pd.qcut(
-        df["vulnerability_pct"].rank(method="first"), 5,
+    # 6. Equity by vulnerability quintile (located demand only)
+    eq = valid[valid["vulnerability_pct"].notna()].copy()
+    eq["vuln_quintile"] = pd.qcut(
+        eq["vulnerability_pct"].rank(method="first"), 5,
         labels=["Q1 lowest", "Q2", "Q3", "Q4", "Q5 highest"],
     )
     equity_rows = []
-    for q, sub in df.groupby("vuln_quintile", observed=True):
+    for q, sub in eq.groupby("vuln_quintile", observed=True):
         pop = sub["population"].sum()
         equity_rows.append({
             "quintile": str(q),
@@ -236,7 +262,7 @@ def main() -> None:
         "y_true_winter_health_min", "m1_pred_cv", "m1_residual",
         "m1_q10_cv", "m1_q90_cv", "dist_health_centre_km", "isolation_score_winter_moderate",
     ]
-    out = df[out_cols].copy()
+    out = valid[out_cols].copy()
     pos = out.nlargest(20, "m1_residual").assign(direction="underestimated_by_m1")
     neg = out.nsmallest(20, "m1_residual").assign(direction="overestimated_by_m1")
     outliers = pd.concat([pos, neg], ignore_index=True)
@@ -245,7 +271,8 @@ def main() -> None:
     # Plot
     fig, axes = plt.subplots(2, 2, figsize=(14, 9))
     ax = axes[0, 0]
-    ax.bar(m1_df["confidence"], m1_df["mae"], color=["#111827", "#059669", "#D97706", "#DC2626"])
+    colors = {"all": "#111827", "high": "#059669", "medium": "#D97706", "unlocated": "#DC2626"}
+    ax.bar(m1_df["confidence"], m1_df["mae"], color=[colors[c] for c in m1_df["confidence"]])
     ax.set_ylabel("MAE (min)")
     ax.set_title("M1 error by confidence tier")
     ax.grid(axis="y", alpha=0.2)
@@ -281,6 +308,10 @@ def main() -> None:
     plt.close(fig)
 
     summary = {
+        "n_total": int(len(df)),
+        "n_unlocated": int((df["confidence"] == "unlocated").sum()),
+        "population_total": int(df["population"].sum()),
+        "population_unlocated": int(df.loc[df["confidence"] == "unlocated", "population"].sum()),
         "m1_by_confidence": m1_df.to_dict(orient="records"),
         "rai_by_confidence": rai_df.to_dict(orient="records"),
         "rank_stability": stability,
