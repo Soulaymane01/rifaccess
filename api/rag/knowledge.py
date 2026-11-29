@@ -123,7 +123,7 @@ KNOWLEDGE: list[dict[str, Any]] = [
     {
         "id": "eari",
         "title": "EARI — Effective Access & Resilience Index",
-        "keywords": "eori eari indice priorité accès saison capacité vulnérabilité",
+        "keywords": "eori eari indice priorité accès saison capacité vulnérabilité isolement isolé",
         "text": (
             "EARI est l'indice de priorité adopté pour R1. Il part du déficit d'accès "
             "historique, ajoute une pénalité de saisonnalité (écart hiver–été du centre "
@@ -260,7 +260,7 @@ KNOWLEDGE: list[dict[str, Any]] = [
     {
         "id": "limits",
         "title": "Limites et validation",
-        "keywords": "limite validation terrain desk capacité foncier inondation",
+        "keywords": "limite limites validation terrain desk capacité foncier inondation système",
         "text": (
             "Le système est validé sur données (desk), sans visite de terrain ni enquête. "
             "Ne pas présenter les sites comme validés sur le terrain. Les contraintes de "

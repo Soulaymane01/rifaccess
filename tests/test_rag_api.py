@@ -59,3 +59,58 @@ def test_unlocated_douar_never_becomes_zero():
     assert "non localisé" in data["answer"].lower() or "non localisee" in data["answer"].lower()
     assert data["map_focus"] is None
     assert data["facts"].get("unlocated") is True
+
+
+def _chat(message: str, session_id: str | None = None):
+    health = _health()
+    if health["database"].get("status") != "ok":
+        pytest.skip("PostGIS not available")
+    payload = {"message": message}
+    if session_id:
+        payload["session_id"] = session_id
+    response = client.post("/api/v1/chat", json=payload)
+    assert response.status_code == 200
+    return response.json()
+
+
+def test_unlocated_population_is_not_the_total_population():
+    data = _chat("Combien de personnes vivent dans les douars non localisés ?")
+    assert "85 688" in data["answer"]
+    assert "349 519" not in data["answer"]
+    assert data["facts"]["population_filter"] == "unlocated"
+
+
+def test_facility_count_question():
+    data = _chat("Combien de centres de santé y a-t-il dans la base ?")
+    assert data["tool_calls"] == ["count_facilities"]
+    assert "307" in data["answer"]
+
+
+def test_validation_question_keeps_desk_caveat():
+    data = _chat("Le plan 8M/60 est-il validé sur le terrain ?")
+    assert data["tool_calls"] == ["validation_limits"]
+    assert "desk" in data["answer"]
+    assert "pas une recommandation de construction" in data["answer"]
+
+
+def test_generic_school_question_is_not_a_facility_profile():
+    data = _chat("Quels sont les résultats pour les écoles ?")
+    assert data["tool_calls"] == ["scenario_options"]
+    assert "2 000 000" in data["answer"]
+
+
+def test_ambiguous_commune_asks_for_precision():
+    data = _chat("Parle-moi de Bni Ahmed")
+    assert "Bni Ahmed Cherqia" in data["answer"]
+    assert "Bni Ahmed Gharbia" in data["answer"]
+    assert data["tool_calls"] == ["clarify_commune"]
+
+
+def test_scenario_returns_site_ids_and_follow_up_keeps_budget():
+    first = _chat("Quel est le plan 8M/60 équilibré pour la santé ?")
+    assert first["map_focus"]["site_ids"]
+    assert "M2-" in first["answer"]
+
+    follow_up = _chat("Et en équité d'abord ?", first["session_id"])
+    assert follow_up["facts"]["plans"][0]["objective"] == "equity_first"
+    assert "8 000 000" in follow_up["answer"]

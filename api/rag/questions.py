@@ -28,4 +28,10 @@ QUESTIONS: list[dict[str, str]] = [
     {"id": "q19", "question": "Quelles contraintes ont les sites R2 ?", "intent": "constraints", "check": r"inondation|protég|proteg"},
     {"id": "q20", "question": "Peut-on exporter les données brutes HCP ?", "intent": "data_policy", "check": r"pas|non|interne|redistribuable"},
     {"id": "q21", "question": "Bonjour, que peux-tu faire ?", "intent": "help", "check": r"douar|scénario|scenario"},
+    {"id": "q22", "question": "Le plan 8M/60 est-il validé sur le terrain ?", "intent": "limits", "check": r"desk|terrain"},
+    {"id": "q23", "question": "Combien de personnes vivent dans les douars non localisés ?", "intent": "aggregate", "check": r"85[\s ]?688"},
+    {"id": "q24", "question": "Combien de centres de santé y a-t-il dans la base ?", "intent": "aggregate", "check": r"307"},
+    {"id": "q25", "question": "Quel est le douar le plus isolé ?", "intent": "ranking", "check": r"EARI"},
+    {"id": "q26", "question": "Quelle est la différence entre le RAI classique et l'EARI ?", "intent": "definition", "check": r"RAI classique|présence|presence"},
+    {"id": "q27", "question": "Quels sont les résultats pour les écoles ?", "intent": "scenario", "check": r"budget|seuil"},
 ]

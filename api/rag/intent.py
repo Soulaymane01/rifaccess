@@ -17,11 +17,14 @@ from api.rag.config import SERVICE_THRESHOLDS
 ACTION_WORDS = {
     "help": ("bonjour", "salut", "hello", "aide", "que peux-tu", "comment utiliser", "capacités"),
     "ranking": ("top ", "classement", "plus isoles", "plus isolés", "plus isolees", "plus isolées",
-                "les plus", "pires", "meilleurs", "prioritaires", "rang", "classer"),
+                "plus isole", "plus isolé", "plus isolee", "plus isolée",
+                "le plus", "la plus", "les plus", "pires", "meilleurs", "prioritaires", "rang", "classer"),
     "aggregate": ("combien", "nombre", "population", "personnes", "habitants", "part ", "pourcentage",
-                  "au-dela", "au-delà", "plus de", "depasse", "dépasse", "couverture", "couvre"),
+                  "au-dela", "au-delà", "plus de", "depasse", "dépasse", "couverture", "couvre",
+                  "temps d'acces", "temps d acces", "temps de trajet", "temps de parcours"),
     "scenario": ("scenario", "scénario", "plan", "budget", "million", "millions", "m mad", "investir",
-                 "equite", "équité", "efficace", "equilibre", "équilibré", "objectif", "sites proposes"),
+                 "equite", "équité", "efficace", "equilibre", "équilibré", "objectif", "sites proposes",
+                 "resultat", "resultats", "résultat", "résultats"),
     "metrics": ("mae", "rmse", "auc", "average precision", "intervalle", "performance", "modele",
                 "modèle", "m1", "m2", "précision", "precision"),
     "definition": ("eori", "eari", "qu'est-ce", "qu est ce", "difference", "différence", "comment",
@@ -32,6 +35,12 @@ ACTION_WORDS = {
                     "riviere", "rivière", "site candidat", "sites candidats",
                     "eligible", "éligible", "eligibles", "éligibles"),
     "data_policy": ("donnees brutes", "données brutes", "export", "excel", "hcp", "data_supp", "licence"),
+    "validation": ("valide sur le terrain", "validé sur le terrain", "validation terrain",
+                   "validation de terrain", "validation sur le terrain", "est-il valide",
+                   "est-elle valide", "recommendation de construction", "recommandation de construction",
+                   "peut-on construire", "valide-t-on"),
+    "off_topic": ("meteo", "météo", "temps fera", "actualite", "actualités",
+                  "football", "match de", "blague", "recette de cuisine"),
     "general": ("comment fonctionne", "comment marche", "a quoi sert", "à quoi sert",
                 "presente le projet", "présente le projet", "resume le projet", "résume le projet",
                 "explique le projet", "explique-moi le projet", "explique moi le projet", "but du projet", "systeme", "système"),
@@ -98,6 +107,15 @@ def parse_service(text: str) -> str:
     return "health"
 
 
+def mentions_service(text: str) -> bool:
+    return any(
+        w in text
+        for w in ("ecole", "école", "ecoles", "écoles", "scolaire", "school",
+                  "college", "collège", "hopital", "hôpital", "hospital",
+                  "route", "piste", "goudron")
+    )
+
+
 def parse_objective(text: str) -> str:
     if any(w in text for w in ("equite", "équité", "equity", "vulnerable", "vulnérable", "plus vulnerables")):
         return "equity_first"
@@ -109,7 +127,8 @@ def parse_objective(text: str) -> str:
 
 
 def parse_metric(text: str) -> str:
-    if any(w in text for w in ("eori", "eari", "indice de priorite", "indice de priorité")):
+    if any(w in text for w in ("eori", "eari", "indice de priorite", "indice de priorité",
+                               "isole", "isolé", "isolee", "isolée", "isolement")):
         return "eari"
     if any(w in text for w in ("ancien score", "score historique", "isolation_score")):
         return "old"
@@ -123,6 +142,8 @@ def parse_metric(text: str) -> str:
 
 
 def parse_top_n(text: str, default: int = 5) -> int:
+    if re.search(r"\b(?:le|la)\s+plus\b", text, re.IGNORECASE):
+        return 1
     m = re.search(r"(?:top|les)\s+(\d{1,2})", text)
     if m:
         return max(1, min(int(m.group(1)), 25))
@@ -154,21 +175,36 @@ def route(message: str, entities: list[Entity], history: list[dict[str, Any]] | 
         "confidence": parse_confidence(text),
         "compare": any(w in text for w in ("difference", "différence", "compare", "comparer", "versus", "vs")),
     }
+    explicit_threshold = re.search(r"\d{2,3}\s*(?:min|minutes)", original) is not None
 
-    # Follow-up: "et à Tassift ?" or "et pour 12M ?"
+    # Follow-up: "et à Tassift ?", "et en équité ?", "et pour les écoles ?"
+    is_follow_up = len(text.split()) <= 8 or text.startswith(("et ", "et a ", "et à "))
     if history:
         last = history[-1]
-        if last.get("entity") and not entities:
-            # Re-use the previous entity when the message is short and has a
-            # follow-up marker.
-            if len(text.split()) <= 5 and any(text.startswith(p) for p in ("et ", "et a ", "et à ")):
+        last_params = last.get("params", {}) or {}
+        if last.get("entity") and not entities and is_follow_up:
+            if text.startswith(("et ", "et a ", "et à ", "pour ")):
                 entities = [last["entity"]]
-        if last.get("params", {}).get("service") and "service" not in text:
-            params["service"] = last["params"]["service"]
+        if not mentions_service(text) and last_params.get("service"):
+            params["service"] = last_params["service"]
+        # Re-use a scenario's budget/threshold only when the service did not
+        # change; school and health budgets are not interchangeable.
+        if (
+            last.get("intent") == "scenario"
+            and params["service"] == last_params.get("service")
+        ):
+            if params["budget"] is None:
+                params["budget"] = last_params.get("budget")
+            if not explicit_threshold and last_params.get("threshold"):
+                params["threshold"] = last_params["threshold"]
 
     # Data policy and explicit refusals take precedence.
     if _has(text, "data_policy"):
         return Intent("data_policy", params, entities, original, "high")
+    if _has(text, "off_topic"):
+        return Intent("off_topic", params, entities, original, "high")
+    if _has(text, "validation"):
+        return Intent("limits", params, entities, original, "high")
 
     # Definitions/metrics before profile, otherwise "profil de X" could be
     # swallowed by a generic question.
@@ -194,6 +230,9 @@ def route(message: str, entities: list[Entity], history: list[dict[str, Any]] | 
 
     if _has(text, "aggregate"):
         return Intent("aggregate", params, entities, original, "high")
+
+    if history and history[-1].get("intent") == "scenario" and is_follow_up:
+        return Intent("scenario", params, entities, original, "high")
 
     if entities:
         return Intent("profile", params, entities, original, "high")
