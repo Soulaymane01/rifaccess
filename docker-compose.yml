@@ -39,6 +39,41 @@ services:
       # Read-only local data for POST /scenarios/solve (D-017 matrix).
       - ./data:/app/data:ro
       - ./output:/app/output:ro
+      - ./models:/app/models:ro
+
+  rag:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rifaccess_rag
+    restart: unless-stopped
+    depends_on:
+      postgis:
+        condition: service_healthy
+    command: ["uvicorn", "api.rag_main:app", "--host", "0.0.0.0", "--port", "8001"]
+    ports:
+      - "${RAG_PORT:-8001}:8001"
+    environment:
+      - RIFACCESS_DB=postgresql+psycopg://rifaccess:${POSTGRES_PASSWORD:-rifaccess}@postgis:5432/rifaccess
+      - RAG_PORT=8001
+      - OLLAMA_URL=${OLLAMA_URL:-http://host.docker.internal:11434}
+      - RAG_MODEL=${RAG_MODEL:-qwen2.5-coder:7b}
+      - PYTHONUNBUFFERED=1
+      - RIFACCESS_CORS_ORIGINS=${RIFACCESS_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173,http://localhost:5175,http://127.0.0.1:5175,http://localhost:8001,http://127.0.0.1:8001,http://localhost:8002,http://127.0.0.1:8002}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./api:/app/api
+      - ./src:/app/src
+      - ./config:/app/config
+      - ./output:/app/output:ro
+      - ./models:/app/models:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8001/api/v1/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
 
 volumes:
   pgdata:
