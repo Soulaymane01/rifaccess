@@ -11,6 +11,13 @@ export const norm = (s: unknown): string =>
 
 export const sum = (xs: Array<number | null | undefined>): number => xs.reduce<number>((s, x) => s + (x || 0), 0);
 
+/** Access burden in person-hours per year, written short (≈ 6,7 M h / ≈ 120 000 h). */
+export const fmtHours = (h: number): string => {
+  if (h >= 1e6) return `≈ ${fmt(h / 1e6, 1)} M h`;
+  if (h >= 1e4) return `≈ ${fmt(Math.round(h / 1e3) * 1e3)} h`;
+  return `≈ ${fmt(Math.round(h / 100) * 100)} h`;
+};
+
 export const SEASON_NAME: Record<Season, string> = { summer: "été", winter: "hiver", severe: "neige forte" };
 export const SEASON_ICON: Record<Season, string> = { summer: "☀", winter: "❄", severe: "❄❄" };
 export const CONF_COLOR: Record<string, string> = { high: "#16a34a", medium: "#d97706", unlocated: "#dc2626", low: "#dc2626" };

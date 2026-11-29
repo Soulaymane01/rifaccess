@@ -30,7 +30,7 @@ npm run dev        # http://localhost:5175
 - An internet connection is needed for the basemap (Esri satellite imagery, AWS terrain tiles).
 - Port 5175 is in the API CORS allow-list (`api/main.py`); the API itself runs on 8000.
 
-Each sidebar item is now a real route (`/`, `/douars`, `/scenarios`, `/brief`, `/method`). The old single-page static version has been removed.
+Each sidebar item is a real route: `/` (dashboard), `/carte` (map), `/douars`, `/scenarios`, `/brief` and `/method`. The old single-page static version has been removed.
 
 ---
 
@@ -38,6 +38,7 @@ Each sidebar item is now a real route (`/`, `/douars`, `/scenarios`, `/brief`, `
 
 | Screen | What it shows |
 |---|---|
+| **Dashboard** | Landing overview: province KPIs, seasonal exposure, service bundle, EARI mini-map, most affected communes, health and school access, investment snapshot and data confidence. |
 | **Isolation map** | 580 located douars on a 3D satellite basemap, coloured by isolation score or travel time (health centre, hospital, primary school, road). 212 unlocated douars are kept in the inventory but not drawn. Douar and commune cards, search with location pin, confidence filter, season switch (summer / winter / heavy snow), access-time surface, commune boundaries and facilities. |
 | **Priority douars** | Sortable and filterable table of all douars (commune, level, confidence, text search), with CSV export. Clicking a row flies to the douar. |
 | **Investment scenarios** | Health-centre and primary-school plans for each budget and threshold. The three objectives (efficient, balanced, equity-first) are shown side by side as a trade-off, with before/after figures and the selected sites on the map. Live solving when the API is available. |
@@ -156,7 +157,7 @@ dashboard/
 ├── scripts/sync-data.mjs     copies output/ and data/ into public/data/
 ├── data/                     derived layers (see above)
 └── src/
-    ├── app/                  layout.tsx, page.tsx, douars/, scenarios/, brief/, method/
+    ├── app/                  layout.tsx, page.tsx, carte/, douars/, scenarios/, brief/, method/
     ├── lib/
     │   ├── config.ts         product settings (no data)
     │   ├── types.ts          shapes of the handoff contract
@@ -165,12 +166,13 @@ dashboard/
     │   ├── csv.ts, format.ts, texts.ts, facilityIcon.ts
     └── components/
         ├── Dashboard.tsx     loads data, renders the current route page
+        ├── OverviewView.tsx  dashboard landing page
         ├── MapView.tsx       MapLibre map (layers, tooltip, pin, scenario sites, camera)
         ├── Sidebar.tsx, TopBar.tsx, SearchBox.tsx, Legend.tsx, DistPanel.tsx, Card.tsx
-        └── ListView.tsx, ScenariosView.tsx, BriefView.tsx, MethodView.tsx
+        └── ListView.tsx, ScenariosView.tsx, BriefView.tsx, MethodView.tsx, MiniMap.tsx, Services.tsx
 ```
 
-The map is created once; components change the shared state in `store.ts`, and small effects in
+The map mounts on the map, list and scenario routes; components change the shared state in `store.ts`, and small effects in
 `MapView.tsx` push that state into MapLibre (filters, colours, selection, camera moves).
 
 ---

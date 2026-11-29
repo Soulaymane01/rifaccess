@@ -15,7 +15,7 @@ export const I = {
   college: <Icon><path d="M4 19V8l8-4 8 4v11" /><path d="M8 19v-6h8v6" /></Icon>,
 };
 
-export type SidebarIconName = "map" | "douars" | "scenarios" | "brief" | "help" | "collapse";
+export type SidebarIconName = "dashboard" | "map" | "douars" | "scenarios" | "brief" | "help" | "collapse";
 
 /** Sidebar line icons: 24px grid, currentColor, consistent 1.8 stroke. */
 export function SidebarIcon({ name, size = 21 }: { name: SidebarIconName; size?: number }) {
@@ -30,6 +30,7 @@ export function SidebarIcon({ name, size = 21 }: { name: SidebarIconName; size?:
     strokeLinejoin: "round" as const,
     "aria-hidden": true,
   };
+  if (name === "dashboard") return <svg {...common}><rect x="3" y="3" width="7.5" height="7.5" rx="2" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" /><rect x="3" y="13.5" width="7.5" height="7.5" rx="2" /><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" /></svg>;
   if (name === "map") return <svg {...common}><path d="M9 18 3 21V6l6-3 6 3 6-3v15l-6 3-6-3Z" /><path d="M9 3v15M15 6v15" /></svg>;
   if (name === "douars") return <svg {...common}><path d="M4 6h16M4 11h9M4 16h6" /><circle cx="18" cy="16" r="3" /><path d="M18 13v-1" /></svg>;
   if (name === "scenarios") return <svg {...common}><path d="M4 19V5M4 19h16" /><path d="m7 15 3-4 3 2 4-6" /><circle cx="17" cy="7" r="1.4" fill="currentColor" stroke="none" /></svg>;

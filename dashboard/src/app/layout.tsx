@@ -4,8 +4,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "RifAccess — Carte d'enclavement",
-  description: "Indice d'accès rural : mesurer l'enclavement des douars (pilote Chefchaouen).",
+  title: "RifAccess — Dashboard",
+  description: "Indice d'accès rural : mesurer l'enclavement des douars et comparer les options d'investissement (pilote Chefchaouen).",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -126,6 +126,7 @@ export interface AccessOverlay {
 export interface SevereSummary {
   pop_beyond_60: { summer: number; winter: number; severe: number };
   pop_total: number;
+  hospital_beyond_120?: { winter: number; severe: number };
 }
 
 export interface FeatureCollection {

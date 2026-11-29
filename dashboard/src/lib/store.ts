@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { CONFIG, type IndicatorKey, type Objective, type ScenType, type Season } from "./config";
 import type { Confidence, DataBundle, ScenData, Site } from "./types";
 
-export type View = "map" | "list" | "scen" | "brief" | "method";
+export type View = "dash" | "map" | "list" | "scen" | "brief" | "method";
 
 export interface UIState {
   data: DataBundle | null;
@@ -37,7 +37,7 @@ export interface UIState {
 const ALL_CONF: Confidence[] = ["high", "medium"];
 
 let state: UIState = {
-  data: null, loadError: null, view: "map", season: "winter", indicator: "eari", conf: ALL_CONF, scope: "pilot",
+  data: null, loadError: null, view: "dash", season: "winter", indicator: "eari", conf: ALL_CONF, scope: "pilot",
   layers: { ...CONFIG.layers }, legendOpen: false, distOpen: false, cardOpen: false, selected: null, commune: null, pin: null, fly: null,
   list: { commune: "", level: "", conf: ALL_CONF, q: "", sort: "eari_rank", dir: 1, equity: false },
   scen: { type: "health", ...CONFIG.scenarios.health.defaults, objective: "balanced", data: {}, mode: "pre", live: null, liveOpen: false, liveMsg: "", loading: false, planOpen: true, showCandidates: false },

@@ -7,7 +7,8 @@ import { Logo, SidebarIcon, type SidebarIconName } from "./icons";
 type NavItem = { href: string; label: string; icon: SidebarIconName };
 
 const NAV: NavItem[] = [
-  { href: "/", label: "Carte d'enclavement", icon: "map" },
+  { href: "/", label: "Dashboard", icon: "dashboard" },
+  { href: "/carte", label: "Carte d'enclavement", icon: "map" },
   { href: "/douars", label: "Douars prioritaires", icon: "douars" },
   { href: "/scenarios", label: "Scénarios d'investissement", icon: "scenarios" },
   { href: "/brief", label: "Fiche de synthèse", icon: "brief" },
