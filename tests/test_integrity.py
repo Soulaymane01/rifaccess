@@ -223,7 +223,12 @@ def test_live_raw_sha256_integrity() -> None:
     assert "osm_maroc_pbf" in verified_keys
     assert "hcp_xy_douars_tanger_assilah" in verified_keys
     assert "hcp_xy_tanger_assilah" in verified_keys
-    assert sum(1 for r in results if r["status"] == "VERIFIED") == 25
+    # The manifest grows as new raw sources are registered. Every path listed in
+    # it must still verify byte-for-byte; the historical baseline (25 files) is
+    # only a floor so a truncated manifest cannot silently pass.
+    unverified = [r for r in results if r["status"] != "VERIFIED"]
+    assert not unverified, f"Unverified raw entries: {unverified}"
+    assert len(verified_keys) >= 25
 
 
 @pytest.mark.skipif(
