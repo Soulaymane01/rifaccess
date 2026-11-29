@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help data data-list data-check env test lint clean dashboard rag-api rag-eval school-validation capacity-pressure engineering-evidence
+.PHONY: help data data-list data-check env test lint clean dashboard rag-api rag-eval rag-reload school-validation capacity-pressure engineering-evidence
 
 help:
 	@echo "RifAccess — make targets"
@@ -88,3 +88,6 @@ rag-api:
 
 rag-eval:
 	.venv/bin/python scripts/eval_rag.py --url http://localhost:$(RAG_PORT)
+
+rag-reload:
+	curl -fsS -X POST http://localhost:$(RAG_PORT)/api/v1/rag/reload

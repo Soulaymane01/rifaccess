@@ -171,7 +171,9 @@ def parse_service(text: str) -> str:
 def mentions_service(text: str) -> bool:
     return any(
         w in text
-        for w in ("ecole", "école", "ecoles", "écoles", "scolaire", "school",
+        for w in ("sante", "santé", "health", "dispensaire", "clinique",
+                  "centre de sante", "centres de sante",
+                  "ecole", "école", "ecoles", "écoles", "scolaire", "school",
                   "college", "collège", "hopital", "hôpital", "hospital",
                   "route", "piste", "goudron")
     )
@@ -223,6 +225,43 @@ def parse_confidence(text: str) -> str:
     return "located"
 
 
+def _hydrate_entity(raw_entity: Any) -> Entity | None:
+    if raw_entity is None:
+        return None
+    if isinstance(raw_entity, Entity):
+        return raw_entity
+    if isinstance(raw_entity, dict) and raw_entity.get("code"):
+        return Entity(
+            kind=str(raw_entity.get("kind", "douar")),
+            code=str(raw_entity["code"]),
+            name=str(raw_entity.get("name") or raw_entity["code"]),
+            name_ar=raw_entity.get("name_ar"),
+            commune=raw_entity.get("commune"),
+            province=raw_entity.get("province"),
+            confidence=raw_entity.get("confidence"),
+            lat=raw_entity.get("lat"),
+            lon=raw_entity.get("lon"),
+            pilot=bool(raw_entity.get("pilot", False)),
+        )
+    return None
+
+
+_FOLLOW_UP_PREFIXES = (
+    "et ", "et a ", "et à ", "et au ", "et en ", "et pour ", "et si ",
+    "pour ", "aussi ", "plutot ", "plutôt ", "meme ", "même ",
+    "pareil", "idem", "dans ce cas", "en equite", "en équité",
+    "en equilibre", "en équilibre", "en efficace",
+)
+_FOLLOW_UP_REFS = (
+    "ce douar", "cette commune", "cet etablissement", "cet établissement",
+    "celui ci", "celui-ci", "celle ci", "celle-ci", "la bas", "là-bas",
+)
+
+
+def _is_follow_up(text: str) -> bool:
+    return text.startswith(_FOLLOW_UP_PREFIXES) or any(ref in text for ref in _FOLLOW_UP_REFS)
+
+
 def route(message: str, entities: list[Entity], history: list[dict[str, Any]] | None = None) -> Intent:
     text = _norm(message)
     original = message.strip()
@@ -240,13 +279,16 @@ def route(message: str, entities: list[Entity], history: list[dict[str, Any]] | 
     explicit_threshold = re.search(r"\d{2,3}\s*(?:min|minutes)", original) is not None
 
     # Follow-up: "et à Tassift ?", "et en équité ?", "et pour les écoles ?"
-    is_follow_up = len(text.split()) <= 8 or text.startswith(("et ", "et a ", "et à "))
-    if history:
+    is_follow_up = _is_follow_up(text)
+    if history and is_follow_up:
         last = history[-1]
         last_params = last.get("params", {}) or {}
-        if last.get("entity") and not entities and is_follow_up:
-            if text.startswith(("et ", "et a ", "et à ", "pour ")):
-                entities = [last["entity"]]
+        last_entity = _hydrate_entity(last.get("entity"))
+        if last_entity and not entities:
+            if text.startswith(("et ", "et a ", "et à ", "pour ")) or any(
+                ref in text for ref in _FOLLOW_UP_REFS
+            ):
+                entities = [last_entity]
         if not mentions_service(text) and last_params.get("service"):
             params["service"] = last_params["service"]
         # Re-use a scenario's budget/threshold only when the service did not

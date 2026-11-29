@@ -8,6 +8,9 @@ the parameterized tools in `tools.py`, never from this knowledge layer.
 from __future__ import annotations
 
 import json
+import logging
+import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -15,15 +18,50 @@ from api.rag import db
 from api.rag.config import HANDOFF_DIR, MODELS_ROOT
 from api.rag.entities import normalize, tokens
 
+logger = logging.getLogger(__name__)
+
+_FALLBACK_SCOPE: dict[str, Any] = {
+    "douars": 792,
+    "population": 349519,
+    "located": 580,
+    "located_population": 263831,
+    "unlocated": 212,
+    "unlocated_population": 85688,
+    "covered_60": 225297,
+    "beyond_60": 38534,
+    "communes": 27,
+}
+_SCOPE_TTL_S = 300.0
+_SCOPE_LOCK = threading.Lock()
+_SCOPE_CACHE: dict[str, Any] | None = None
+_SCOPE_TS = 0.0
+_SCOPE_IS_LIVE = False
+
 
 def _json(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        logger.warning("RAG metadata file missing: %s", path)
+        return {}
     try:
         return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Failed to parse RAG metadata file %s: %s", path, exc)
         return {}
 
 
-def _scope_snapshot() -> dict[str, Any]:
+def _scope_text(scope: dict[str, Any]) -> str:
+    return (
+        f"Le pilote couvre Chefchaouen : {scope['douars']} douars, "
+        f"{scope['communes']} communes, {scope['population']:,} habitants. "
+        f"{scope['located']} douars sont localisés (lat/lon) et {scope['unlocated']} "
+        f"sont non localisés ({scope['unlocated_population']:,} habitants). "
+        "Les douars non localisés n'ont pas de temps de trajet Stage 05 : ils ne "
+        "doivent jamais être traités comme 0 min ni recevoir une coordonnée inventée. "
+        "À l'échelle TTH : 3 017 douars et 146 communes."
+    )
+
+
+def _fetch_scope_from_db() -> tuple[dict[str, Any], bool]:
     try:
         row = db.fetch_one(
             """
@@ -39,27 +77,61 @@ def _scope_snapshot() -> dict[str, Any]:
             """
         ) or {}
         communes = db.fetch_one("select count(*) as n from r1_communes") or {}
-        return {
-            "douars": row.get("douars") or 792,
-            "population": row.get("population") or 349519,
-            "located": row.get("located") or 580,
-            "located_population": row.get("located_population") or 263831,
-            "unlocated": row.get("unlocated") or 212,
-            "unlocated_population": row.get("unlocated_population") or 85688,
-            "covered_60": row.get("covered_60") or 225297,
-            "beyond_60": row.get("beyond_60") or 38534,
-            "communes": communes.get("n") or 27,
-        }
+        if not row.get("douars"):
+            return dict(_FALLBACK_SCOPE), False
+        return (
+            {
+                "douars": int(row["douars"]),
+                "population": int(row.get("population") or _FALLBACK_SCOPE["population"]),
+                "located": int(row.get("located") or 0),
+                "located_population": int(row.get("located_population") or 0),
+                "unlocated": int(row.get("unlocated") or 0),
+                "unlocated_population": int(row.get("unlocated_population") or 0),
+                "covered_60": int(row.get("covered_60") or 0),
+                "beyond_60": int(row.get("beyond_60") or 0),
+                "communes": int(communes.get("n") or _FALLBACK_SCOPE["communes"]),
+            },
+            True,
+        )
     except Exception:  # noqa: BLE001
-        return {
-            "douars": 792, "population": 349519, "located": 580,
-            "located_population": 263831, "unlocated": 212,
-            "unlocated_population": 85688, "covered_60": 225297,
-            "beyond_60": 38534, "communes": 27,
-        }
+        return dict(_FALLBACK_SCOPE), False
 
 
-SCOPE = _scope_snapshot()
+def get_scope(force: bool = False) -> dict[str, Any]:
+    """Return live scope counts with a TTL cache; retry DB immediately if previous attempt fell back."""
+    global _SCOPE_CACHE, _SCOPE_TS, _SCOPE_IS_LIVE, _TFIDF, _TFIDF_MATRIX
+    now = time.monotonic()
+    with _SCOPE_LOCK:
+        if (
+            not force
+            and _SCOPE_CACHE is not None
+            and _SCOPE_IS_LIVE
+            and (now - _SCOPE_TS) < _SCOPE_TTL_S
+        ):
+            return dict(_SCOPE_CACHE)
+
+    fresh, is_live = _fetch_scope_from_db()
+    with _SCOPE_LOCK:
+        if is_live or _SCOPE_CACHE is None:
+            _SCOPE_CACHE = fresh
+            _SCOPE_TS = time.monotonic()
+            _SCOPE_IS_LIVE = is_live
+            SCOPE.clear()
+            SCOPE.update(fresh)
+            # Keep the scope knowledge chunk synchronized if KNOWLEDGE is already initialized.
+            if "KNOWLEDGE" in globals():
+                new_text = _scope_text(fresh)
+                for item in KNOWLEDGE:
+                    if item.get("id") == "scope" and item.get("text") != new_text:
+                        item["text"] = new_text
+                        _TFIDF = None
+                        _TFIDF_MATRIX = None
+                        break
+        return dict(_SCOPE_CACHE)
+
+
+SCOPE: dict[str, Any] = dict(_FALLBACK_SCOPE)
+SCOPE.update(get_scope())
 
 MANIFEST = _json(HANDOFF_DIR / "manifest.json")
 M1_METRICS = _json(MODELS_ROOT / "m1_village_access" / "metrics.json")
@@ -357,6 +429,7 @@ def search(query: str, top_k: int = 3) -> list[dict[str, Any]]:
 
 def base_context() -> str:
     """Compact, curated context for open-ended LLM explanations."""
+    get_scope()
     wanted = ("project", "scope", "architecture", "limits", "data_policy")
     items = [item for item in KNOWLEDGE if item["id"] in wanted]
     return "\n\n".join(f"**{item['title']}** — {item['text']}" for item in items)
@@ -364,7 +437,7 @@ def base_context() -> str:
 
 def snapshot() -> dict[str, Any]:
     return {
-        "scope": SCOPE,
+        "scope": get_scope(),
         "manifest_schema": MANIFEST.get("schema_version"),
         "headline": MANIFEST.get("headline", {}),
         "m1": M1_METRICS,
@@ -388,5 +461,5 @@ def metrics_summary() -> dict[str, Any]:
         "school_auc": (_SCHOOL_CV or {}).get("auc"),
         "school_ap": (_SCHOOL_CV or {}).get("average_precision"),
         "eari": h.get("r1_eari"),
-        "scope": SCOPE,
+        "scope": get_scope(),
     }
