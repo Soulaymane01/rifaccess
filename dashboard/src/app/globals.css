@@ -2,8 +2,9 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
   --ink: #0f172a; --muted: #64748b; --line: rgba(15, 23, 42, .12);
-  --blue: #2563eb; --red: #dc2626; --side: 230px;
+  --blue: #2563eb; --red: #dc2626; --side: 268px;
 }
+body.side-collapsed { --side: 76px; }
 html, body { height: 100%; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: var(--ink); background: #0b1220; }
 body.view-brief, body.view-method { background: #e8eef6; }
 button, input, select { font: inherit; color: inherit; }
@@ -15,23 +16,35 @@ button, input, select { font: inherit; color: inherit; }
 .lbl { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
 
 /* Sidebar */
-.side { position: fixed; left: 0; top: 0; bottom: 0; width: var(--side); z-index: 5; padding: 22px 14px; display: flex; flex-direction: column; border-right: 1px solid rgba(255, 255, 255, .6); }
-.logo { display: flex; align-items: center; gap: 10px; padding: 0 8px 24px; }
-.logo b { font-size: 19px; letter-spacing: .5px; }
-.logo small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
-.nav a { display: block; padding: 11px 12px; border-radius: 12px; font-size: 14px; color: #334155; font-weight: 500; margin-bottom: 3px; text-decoration: none; }
-.nav a.on { background: linear-gradient(90deg, #2563eb, #3b82f6); color: #fff; font-weight: 600; box-shadow: 0 4px 14px rgba(37, 99, 235, .35); }
-.nav a.soon { opacity: .6; }
-.headline { margin: 18px 4px 0; padding: 14px; border-radius: 14px; background: rgba(255, 255, 255, .7); }
-.headline .big { font-size: 26px; font-weight: 800; color: var(--red); line-height: 1.1; }
-.headline p { font-size: 12px; color: #334155; margin-top: 4px; line-height: 1.4; }
-.headline small { display: block; font-size: 11px; color: var(--muted); margin-top: 6px; }
-.side-help { margin-top: auto; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; color: #475569; font-size: 12.5px; font-weight: 600; text-decoration: none; background: rgba(255, 255, 255, .55); }
-.side-help:hover, .side-help.on { background: #e0e7ff; color: #1d4ed8; }
-.help-dot { display: inline-grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 11px; font-weight: 800; }
-.foot { font-size: 11px; color: var(--muted); line-height: 1.5; padding: 10px 10px 0; }
-.foot b { color: var(--ink); }
-.caveat { margin-top: 8px; color: #92400e; font-weight: 600; }
+.side { position: fixed; left: 0; top: 0; bottom: 0; width: var(--side); z-index: 5; padding: 20px 14px; display: flex; flex-direction: column; border-right: 1px solid #dbe4ef; background: linear-gradient(180deg, #ffffff 0%, #f4f8fc 58%, #eef4fa 100%); box-shadow: 8px 0 28px rgba(15, 23, 42, .07); transition: width .22s ease, padding .22s ease; overflow: hidden; }
+.side-top { padding: 0 4px 22px; min-height: 50px; display: flex; align-items: center; }
+.logo { display: flex; align-items: center; gap: 11px; min-width: 0; text-decoration: none; color: inherit; }
+.logo-mark { flex: none; filter: drop-shadow(0 4px 8px rgba(15, 118, 110, .25)); }
+.logo-text { display: block; min-width: 0; }
+.logo-text b { display: block; font-size: 18px; letter-spacing: .09em; color: #0b2540; line-height: 1; }
+.logo-text small { display: block; margin-top: 4px; font-size: 10.5px; color: #64748b; font-weight: 500; white-space: nowrap; }
+.nav { display: flex; flex-direction: column; gap: 4px; }
+.nav a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; font-size: 13.5px; color: #334155; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background .16s ease, color .16s ease; }
+.nav a:hover { background: #eaf2fb; color: #1d4ed8; }
+.nav a.on { background: linear-gradient(90deg, #0b3b66, #1d4ed8); color: #fff; box-shadow: 0 6px 16px rgba(37, 99, 235, .28); }
+.nav-ico { flex: none; width: 22px; height: 22px; display: grid; place-items: center; color: #2563eb; }
+.nav a.on .nav-ico { color: #fff; }
+.nav-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.side-bottom { margin-top: auto; padding-top: 18px; display: flex; flex-direction: column; gap: 7px; }
+.side-help, .side-toggle { display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 12px; border-radius: 11px; border: 1px solid transparent; background: transparent; color: #475569; font: inherit; font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .16s ease, border-color .16s ease, color .16s ease; }
+.side-help:hover, .side-toggle:hover { background: #eaf2fb; color: #1d4ed8; }
+.side-help.on { background: #e0ecff; color: #1d4ed8; border-color: #bfdbfe; }
+.side-toggle { border-color: #dbe4ef; background: rgba(255, 255, 255, .8); color: #64748b; }
+.side-toggle:hover { border-color: #bfdbfe; }
+.side-help .nav-ico, .side-toggle .nav-ico { width: 22px; height: 22px; }
+body.side-collapsed .side { padding-left: 10px; padding-right: 10px; }
+body.side-collapsed .side .side-top { padding: 0 0 20px; justify-content: center; }
+body.side-collapsed .side .logo { justify-content: center; }
+body.side-collapsed .side .logo-text, body.side-collapsed .side .nav-label, body.side-collapsed .side .help-label, body.side-collapsed .side .side-toggle-label { display: none; }
+body.side-collapsed .side .nav a { justify-content: center; padding: 11px 0; }
+body.side-collapsed .side .side-help, body.side-collapsed .side .side-toggle { justify-content: center; padding: 10px 0; }
+body.side-collapsed .side .side-help.on { background: #e0ecff; }
+body.side-collapsed .side .side-toggle .nav-ico { transform: rotate(180deg); }
 
 /* Top bar */
 .top { position: fixed; top: 14px; left: calc(var(--side) + 16px); right: 16px; z-index: 6; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -121,14 +134,12 @@ hr { border: none; border-top: 1px solid var(--line); margin: 16px 0 12px; }
 }
 /* Narrow screens (small laptop, tablet, browser half-width): slimmer sidebar and panels so the map stays visible. */
 @media (max-width: 1000px) {
-  :root { --side: 168px; }
-  .side { padding: 14px 8px; }
-  .logo { padding: 0 4px 14px; gap: 6px; }
-  .logo b { font-size: 16px; }
-  .logo small { display: none; }
-  .nav a { padding: 8px 9px; font-size: 12.5px; }
-  .headline { margin-top: 10px; padding: 10px; }
-  .headline .big { font-size: 21px; }
+  :root { --side: 202px; }
+  .side { padding: 16px 10px; }
+  .side-top { padding-bottom: 16px; }
+  .logo-text b { font-size: 16px; }
+  .nav a { padding: 9px 10px; font-size: 12.5px; white-space: normal; line-height: 1.3; }
+  .nav-label { overflow: visible; text-overflow: clip; }
   .card { width: min(300px, 42vw); }
   .dist { width: min(300px, calc(100vw - var(--side) - 32px)); }
   .scen-plans { right: 16px; }
@@ -137,10 +148,10 @@ hr { border: none; border-top: 1px solid var(--line); margin: 16px 0 12px; }
   .brief { padding: 12px; }
 }
 @media (max-width: 700px) {
-  :root { --side: 128px; }
-  .headline, .foot, .logo svg { display: none; }
-  .nav a { font-size: 12px; padding: 7px 7px; }
+  :root { --side: 180px; }
+  .nav a { font-size: 12px; padding: 8px 8px; white-space: normal; line-height: 1.25; }
   .card { width: calc(100vw - var(--side) - 32px); top: auto; bottom: 16px; max-height: 55vh; }
+  body.side-collapsed { --side: 68px; }
 }
 
 /* Compact village card */
@@ -432,15 +443,6 @@ body.view-map:not(:has(#card)) .maplibregl-ctrl-top-right { right: 6px; }
 .cc-kv span { font-size: 10.5px; color: var(--muted); line-height: 1.2; }
 
 /* Sidebar key figure (follows the season) */
-.kc-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-.kc-head b { color: #334155; }
-.kc-bar { height: 7px; border-radius: 4px; background: #e2e8f0; overflow: hidden; margin: 8px 0 3px; }
-.kc-bar i { display: block; height: 100%; background: var(--red); border-radius: 4px; }
-.headline small { margin-top: 0; }
-.kc-seasons { display: flex; gap: 4px; margin-top: 9px; }
-.kc-seasons button { flex: 1; text-align: center; font-size: 10.5px; padding: 4px 0; border: none; border-radius: 7px; background: #f1f5f9; color: #475569; cursor: pointer; }
-.kc-seasons button:hover { background: #e2e8f0; }
-.kc-seasons button.on { background: #fde8ea; color: #9b1c2c; font-weight: 700; }
 
 /* Scenarios: three plan tiles that unfold in place (one at a time) */
 .scen-plans { right: 16px; padding: 0; display: flex; flex-direction: column; align-items: stretch; gap: 8px; pointer-events: none; }

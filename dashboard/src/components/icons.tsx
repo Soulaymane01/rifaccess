@@ -1,4 +1,4 @@
-// Small inline SVG icons used in the cards.
+// Small inline SVG icons used in the cards and sidebar.
 import type { ReactNode } from "react";
 
 const Icon = ({ children }: { children: ReactNode }) => (
@@ -15,8 +15,43 @@ export const I = {
   college: <Icon><path d="M4 19V8l8-4 8 4v11" /><path d="M8 19v-6h8v6" /></Icon>,
 };
 
+export type SidebarIconName = "map" | "douars" | "scenarios" | "brief" | "help" | "collapse";
+
+/** Sidebar line icons: 24px grid, currentColor, consistent 1.8 stroke. */
+export function SidebarIcon({ name, size = 21 }: { name: SidebarIconName; size?: number }) {
+  const common = {
+    width: size,
+    height: size,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+  if (name === "map") return <svg {...common}><path d="M9 18 3 21V6l6-3 6 3 6-3v15l-6 3-6-3Z" /><path d="M9 3v15M15 6v15" /></svg>;
+  if (name === "douars") return <svg {...common}><path d="M4 6h16M4 11h9M4 16h6" /><circle cx="18" cy="16" r="3" /><path d="M18 13v-1" /></svg>;
+  if (name === "scenarios") return <svg {...common}><path d="M4 19V5M4 19h16" /><path d="m7 15 3-4 3 2 4-6" /><circle cx="17" cy="7" r="1.4" fill="currentColor" stroke="none" /></svg>;
+  if (name === "brief") return <svg {...common}><path d="M6 3h9l4 4v14H6Z" /><path d="M15 3v5h5M9 12h6M9 16h6" /></svg>;
+  if (name === "help") return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M9.4 9a2.7 2.7 0 0 1 5.2 1c0 1.7-2.6 2-2.6 3.6" /><path d="M12 17h.01" /></svg>;
+  return <svg {...common}><path d="m14 6-6 6 6 6" /><path d="m19 6-6 6 6 6" /></svg>;
+}
+
+/** RifAccess mark: a topo/route contour inside a solid rounded tile. */
 export const Logo = () => (
-  <svg width="42" height="32" viewBox="0 0 42 32" aria-hidden="true">
-    <path d="M2 29 L15 8 L22 18 L28 11 L40 29Z" fill="none" stroke="#0ea5e9" strokeWidth="2.8" strokeLinejoin="round" />
+  <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true" className="logo-mark">
+    <defs>
+      <linearGradient id="rif-mark" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#0b3b66" />
+        <stop offset="0.58" stopColor="#0f766e" />
+        <stop offset="1" stopColor="#14b8a6" />
+      </linearGradient>
+    </defs>
+    <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#rif-mark)" />
+    <path d="M9 33.5c5.2-1.3 6.7-6.7 11.3-7.8 4.7-1.1 6.2-6.6 10.7-7.1 3.2-.4 5.4 1.4 7.8 3.2" fill="none" stroke="#e0f2fe" strokeWidth="2.1" strokeLinecap="round" opacity=".95" />
+    <path d="M9 39.5c5.8-1.8 7.8-7 12.6-8.2 4.8-1.1 6.6-5.8 10.4-6.4 3-.5 5.4.9 7.5 2.5" fill="none" stroke="#7dd3fc" strokeWidth="1.6" strokeLinecap="round" opacity=".8" />
+    <circle cx="30.5" cy="21" r="3.4" fill="#f59e0b" stroke="#fff" strokeWidth="1.8" />
+    <path d="M30.5 27.5v-2.9" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
   </svg>
 );
