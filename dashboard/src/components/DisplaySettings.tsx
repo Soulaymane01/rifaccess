@@ -5,6 +5,7 @@ import { CONFIG, type IndicatorKey, type Season } from "@/lib/config";
 import { SEASON_NAME } from "@/lib/format";
 import { setState, useUI } from "@/lib/store";
 import type { Confidence } from "@/lib/types";
+import MapTools from "./MapTools";
 
 const CONFS: Array<[Confidence, string]> = [["high", "Haute"], ["medium", "Moyenne"]];
 
@@ -83,6 +84,8 @@ export default function DisplaySettings() {
       <div className="ds-foot">
         Seuil santé {CONFIG.thresholdMin} min · école {CONFIG.scenarios.school.defaults.threshold} min
       </div>
+      <div className="ds-divider" />
+      <MapTools />
     </div>
   );
 }

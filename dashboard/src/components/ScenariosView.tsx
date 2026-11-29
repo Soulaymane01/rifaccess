@@ -10,6 +10,7 @@ import { flyTo, flyToSites, setState, useUI, type UIState } from "@/lib/store";
 import { SITE_COLORS, siteFlags } from "@/lib/sites";
 import type { Plan, Row, ScenData } from "@/lib/types";
 import { DockIcon, type DockIconName } from "./icons";
+import MapTools from "./MapTools";
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -71,11 +72,12 @@ function LiveForm({ scen }: { scen: UIState["scen"] }) {
   );
 }
 
-type ScenarioTab = "scenario" | "sites" | "hypotheses";
+type ScenarioTab = "scenario" | "sites" | "hypotheses" | "map";
 const SCEN_TABS: Array<{ id: ScenarioTab; label: string; icon: DockIconName }> = [
   { id: "scenario", label: "Scénario", icon: "scenario" },
   { id: "sites", label: "Sites", icon: "sites" },
   { id: "hypotheses", label: "Hypothèses", icon: "info" },
+  { id: "map", label: "Carte", icon: "display" },
 ];
 
 export default function ScenariosView() {
@@ -309,6 +311,8 @@ export default function ScenariosView() {
                 )) : <p className="sd-empty">Aucun site pour ce plan.</p>}
               </div>
             )}
+
+            {dockTab === "map" && <MapTools />}
 
             {dockTab === "hypotheses" && (
               <div className="sd-hypotheses">

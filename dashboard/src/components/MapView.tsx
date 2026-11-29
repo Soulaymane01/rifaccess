@@ -8,7 +8,7 @@ import { CONFIG } from "@/lib/config";
 import { facilityIcon } from "@/lib/facilityIcon";
 import { fmt } from "@/lib/format";
 import { SITE_COLORS, siteClass, siteFlags } from "@/lib/sites";
-import { getState, selectCommune, selectDouar, useUI, type UIState } from "@/lib/store";
+import { getState, selectCommune, selectDouar, setState, useUI, type UIState } from "@/lib/store";
 import type { DataBundle, Row, Village } from "@/lib/types";
 
 type ML = typeof import("maplibre-gl");
@@ -107,6 +107,7 @@ export default function MapView() {
   const pinRef = useRef<Marker | null>(null);
   const siteRefs = useRef<Marker[]>([]);
   const accessUrlRef = useRef<string | null>(null);
+  const lastCursor = useRef(0);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [tip, setTip] = useState<{ x: number; y: number; f: { layer: string; props: Row } } | null>(null);
@@ -117,6 +118,8 @@ export default function MapView() {
   const indicator = useUI((s) => s.indicator);
   const conf = useUI((s) => s.conf);
   const layers = useUI((s) => s.layers);
+  const basemap = useUI((s) => s.basemap);
+  const measure = useUI((s) => s.measure);
   const scope = useUI((s) => s.scope);
   const selected = useUI((s) => s.selected);
   const commune = useUI((s) => s.commune);
@@ -150,6 +153,7 @@ export default function MapView() {
             hs: { type: "raster-dem", tiles: [b.terrain], tileSize: 256, maxzoom: 14, encoding: "terrarium" },
           },
           layers: [
+            { id: "bg", type: "background", paint: { "background-color": "#e7eef5" } },
             { id: "sat", type: "raster", source: "sat", paint: { "raster-saturation": 0.15, "raster-contrast": 0.08 } },
             { id: "hillshade", type: "hillshade", source: "hs", paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#1e293b" } },
           ],
@@ -266,6 +270,21 @@ export default function MapView() {
       });
     }
 
+    // Straight-line measure overlay (two points, one line).
+    map.addSource("measure", { type: "geojson", data: { type: "FeatureCollection", features: [] } as Expr });
+    map.addLayer({
+      id: "measure-line-casing", type: "line", source: "measure", layout: { visibility: "none" },
+      paint: { "line-color": "#ffffff", "line-width": 5, "line-opacity": 0.9 },
+    });
+    map.addLayer({
+      id: "measure-line", type: "line", source: "measure", layout: { visibility: "none" },
+      paint: { "line-color": "#f59e0b", "line-width": 2.6, "line-dasharray": [2, 2] },
+    });
+    map.addLayer({
+      id: "measure-points", type: "circle", source: "measure", layout: { visibility: "none" },
+      paint: { "circle-radius": 5, "circle-color": "#f59e0b", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 },
+    });
+
     // Nearest visible douar within 12 px: fallback when the 3D terrain makes queryRenderedFeatures miss the circles.
     const nearest = (pt: { x: number; y: number }) => {
       const st = getState();
@@ -297,12 +316,24 @@ export default function MapView() {
     map.on("mousemove", (e) => {
       if (getState().view === "brief" || getState().view === "method") return;
       const f = pick(e.point);
-      map.getCanvas().style.cursor = f ? (f.layer === "facilities" || f.layer === "candidates" ? "default" : "pointer") : "";
+      map.getCanvas().style.cursor = getState().measure.active ? "crosshair" : f ? (f.layer === "facilities" || f.layer === "candidates" ? "default" : "pointer") : "";
       setTip(f ? { x: e.originalEvent.clientX, y: e.originalEvent.clientY, f } : null);
+      const now = performance.now();
+      if (now - lastCursor.current > 120) {
+        lastCursor.current = now;
+        setState({ cursor: { lng: e.lngLat.lng, lat: e.lngLat.lat } });
+      }
     });
-    map.on("mouseout", () => setTip(null));
+    map.on("mouseout", () => { setTip(null); setState({ cursor: null }); });
     map.on("click", (e) => {
-      if (getState().view === "scen") return;
+      const st = getState();
+      if (st.measure.active) {
+        const p: [number, number] = [e.lngLat.lng, e.lngLat.lat];
+        const points = st.measure.points.length >= 2 ? [p] : [...st.measure.points, p];
+        setState({ measure: { ...st.measure, points } });
+        return;
+      }
+      if (st.view === "scen") return;
       const f = pick(e.point);
       if (!f) return;
       if (f.layer === "douars" || f.layer === "region-douars") selectDouar(String(f.props.code));
@@ -321,6 +352,44 @@ export default function MapView() {
     const m = mapRef.current; if (!ready || !m) return;
     m.setFilter("douars", ["in", ["get", "conf"], ["literal", conf]] as Expr);
   }, [ready, conf]);
+
+  // Straight-line measure overlay.
+  useEffect(() => {
+    const m = mapRef.current; if (!ready || !m) return;
+    const src = m.getSource("measure") as GeoJSONSource | undefined;
+    if (!src) return;
+    const features: Array<Record<string, unknown>> = [];
+    if (measure.points.length === 2) {
+      features.push({ type: "Feature", geometry: { type: "LineString", coordinates: measure.points }, properties: {} });
+    }
+    for (const p of measure.points) {
+      features.push({ type: "Feature", geometry: { type: "Point", coordinates: p }, properties: {} });
+    }
+    src.setData({ type: "FeatureCollection", features } as Expr);
+    const hasLine = measure.points.length === 2;
+    const hasPoints = measure.points.length > 0;
+    for (const id of ["measure-line-casing", "measure-line"]) {
+      if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", hasLine ? "visible" : "none");
+    }
+    if (m.getLayer("measure-points")) m.setLayoutProperty("measure-points", "visibility", hasPoints ? "visible" : "none");
+    m.triggerRepaint();
+  }, [ready, measure.points]);
+
+  // Basemap choice: satellite, shaded relief, or a plain light canvas.
+  useEffect(() => {
+    const m = mapRef.current; if (!ready || !m) return;
+    const vis = (on: boolean) => (on ? "visible" : "none");
+    if (m.getLayer("sat")) m.setLayoutProperty("sat", "visibility", vis(basemap === "satellite"));
+    if (m.getLayer("hillshade")) m.setLayoutProperty("hillshade", "visibility", vis(basemap !== "light"));
+    if (m.getLayer("bg")) m.setPaintProperty("bg", "background-color", basemap === "light" ? "#f4f7fa" : "#e7eef5");
+  }, [ready, basemap]);
+
+  // Fullscreen changes the viewport; let MapLibre recompute its canvas size.
+  useEffect(() => {
+    const onFs = () => setTimeout(() => mapRef.current?.resize(), 80);
+    document.addEventListener("fullscreenchange", onFs);
+    return () => document.removeEventListener("fullscreenchange", onFs);
+  }, []);
 
   useEffect(() => {
     const m = mapRef.current; if (!ready || !m) return;
