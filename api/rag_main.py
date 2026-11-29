@@ -21,9 +21,10 @@ app = FastAPI(
     title="RifAccess RAG API",
     description=(
         "Assistant RAG pour les résultats R1/R2, les modèles M1/M2, "
-        "les scénarios et les limites du projet RifAccess."
+        "les scénarios et les limites du projet RifAccess. "
+        "Endpoints JSON et Server-Sent Events (SSE)."
     ),
-    version="0.1.0",
+    version="0.2.0",
     docs_url="/docs",
     redoc_url="/redoc",
 )

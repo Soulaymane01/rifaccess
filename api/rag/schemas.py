@@ -36,6 +36,7 @@ class ChatResponse(BaseModel):
     session_id: str
     mode: Literal["deterministic", "llm", "context", "fallback"] = "deterministic"
     llm_used: bool = False
+    suggestions: list[str] = []
 
 
 class RagHealth(BaseModel):
@@ -45,6 +46,7 @@ class RagHealth(BaseModel):
     index: dict[str, Any]
     model: str
     port: int
+    sessions: int = 0
 
 
 class QuestionItem(BaseModel):
@@ -52,3 +54,5 @@ class QuestionItem(BaseModel):
     question: str
     intent: str
     check: str
+    tools: list[str] = []
+    mode: str = "deterministic"

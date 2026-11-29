@@ -1,16 +1,25 @@
-"""RAG chat service: route -> retrieve -> tool -> answer."""
+"""RAG chat service: route -> retrieve -> tool -> answer.
+
+The service supports both a normal JSON response and an SSE stream. In both
+cases the numbers and definitions come from the deterministic tools; the LLM
+is only used for open-ended explanations.
+"""
 
 from __future__ import annotations
 
 import json
+import time
 import uuid
 from collections import OrderedDict
+from dataclasses import dataclass
 from typing import Any
 
 from api.rag import knowledge, llm, tools
 from api.rag.entities import get_index
 from api.rag.intent import looks_in_scope, route
+from api.rag.config import MAX_SESSIONS, SESSION_TTL_S
 from api.rag.schemas import ChatResponse, MapFocus, Source
+from api.rag.suggestions import suggestions_for
 
 
 class RagServiceError(RuntimeError):
@@ -23,34 +32,56 @@ OUT_OF_CONTEXT_ANSWER = (
     "les modèles M1/M2 et les limites du projet."
 )
 
-
-_MAX_SESSIONS = 200
+_MAX_SESSIONS = MAX_SESSIONS
 _MAX_TURNS = 5
-_sessions: "OrderedDict[str, list[dict[str, Any]]]" = OrderedDict()
+_SESSION_TTL_S = SESSION_TTL_S
+_sessions: "OrderedDict[str, dict[str, Any]]" = OrderedDict()
+
+
+@dataclass
+class PreparedAnswer:
+    session_id: str
+    question: str
+    intent: Any
+    result: tools.ToolResult
+    llm_context: str
+    llm_needed: bool
 
 
 def _history(session_id: str) -> list[dict[str, Any]]:
-    if session_id in _sessions:
-        _sessions.move_to_end(session_id)
-        return _sessions[session_id]
-    return []
+    entry = _sessions.get(session_id)
+    if not entry:
+        return []
+    if time.time() - float(entry.get("updated_at", 0)) > _SESSION_TTL_S:
+        _sessions.pop(session_id, None)
+        return []
+    _sessions.move_to_end(session_id)
+    return list(entry.get("turns", []))
 
 
 def _remember(session_id: str, message: str, intent, entity) -> None:
-    turns = _sessions.setdefault(session_id, [])
+    entry = _sessions.get(session_id) or {"turns": []}
+    turns = list(entry.get("turns", []))
     turns.append({
         "message": message,
         "intent": intent.name,
         "params": intent.params,
         "entity": entity,
     })
-    _sessions[session_id] = turns[-_MAX_TURNS:]
+    _sessions[session_id] = {
+        "turns": turns[-_MAX_TURNS:],
+        "updated_at": time.time(),
+    }
     _sessions.move_to_end(session_id)
     while len(_sessions) > _MAX_SESSIONS:
         _sessions.popitem(last=False)
 
 
-def answer(message: str, session_id: str | None = None) -> ChatResponse:
+def reset_session(session_id: str) -> bool:
+    return _sessions.pop(session_id, None) is not None
+
+
+def _prepare(message: str, session_id: str | None = None) -> PreparedAnswer:
     session_id = session_id or uuid.uuid4().hex
     history = _history(session_id)
     index = get_index()
@@ -71,8 +102,9 @@ def answer(message: str, session_id: str | None = None) -> ChatResponse:
                     f"**{entity.name}**" + ("" if entity.pilot else " (hors pilote)")
                     for entity in close[:5]
                 ]
-                _remember(session_id, message, intent, None)
-                return ChatResponse(
+                intent.name = "clarify_commune"
+                intent.entities = []
+                result = tools.ToolResult(
                     answer=(
                         "Plusieurs communes correspondent à votre question : "
                         + ", ".join(names)
@@ -80,9 +112,8 @@ def answer(message: str, session_id: str | None = None) -> ChatResponse:
                     ),
                     facts={"ambiguous_communes": [e.code for e in close[:5]]},
                     tool_calls=["clarify_commune"],
-                    session_id=session_id,
-                    mode="deterministic",
                 )
+                return PreparedAnswer(session_id, message, intent, result, "", False)
 
     if intent.name == "unknown":
         # Retrieve curated knowledge first; if nothing matches but the question
@@ -103,22 +134,79 @@ def answer(message: str, session_id: str | None = None) -> ChatResponse:
     except Exception as exc:  # noqa: BLE001
         raise RagServiceError(f"Erreur d'accès aux données : {exc}") from exc
 
-    mode = result.mode
+    context_parts = [result.answer]
+    if result.facts:
+        context_parts.append(
+            "Faits structurés : "
+            + json.dumps(result.facts, ensure_ascii=False, default=str)[:4000]
+        )
+    llm_needed = intent.name in {"general", "general_fallback"} and result.mode == "context"
+    return PreparedAnswer(
+        session_id=session_id,
+        question=message,
+        intent=intent,
+        result=result,
+        llm_context="\n\n".join(context_parts),
+        llm_needed=llm_needed,
+    )
+
+
+def _sources(result: tools.ToolResult) -> list[Source]:
+    return [
+        Source(
+            type=str(source.get("type", "source")),
+            name=str(source.get("name", "")),
+            filter=source.get("filter"),
+        )
+        for source in result.sources
+    ]
+
+
+def _response(prepared: PreparedAnswer, text: str, mode: str, llm_used: bool) -> ChatResponse:
+    result = prepared.result
+    focus = MapFocus(**result.map_focus) if result.map_focus else None
+    _remember(prepared.session_id, prepared.question, prepared.intent, prepared.intent.entity)
+    return ChatResponse(
+        answer=text,
+        sources=_sources(result),
+        tool_calls=result.tool_calls,
+        facts=result.facts,
+        map_focus=focus,
+        session_id=prepared.session_id,
+        mode=mode,  # type: ignore[arg-type]
+        llm_used=llm_used,
+        suggestions=suggestions_for(prepared.intent, result),
+    )
+
+
+def _meta(prepared: PreparedAnswer, mode: str, llm_used: bool) -> dict[str, Any]:
+    result = prepared.result
+    return {
+        "session_id": prepared.session_id,
+        "mode": mode,
+        "llm_used": llm_used,
+        "sources": [source.model_dump() for source in _sources(result)],
+        "tool_calls": result.tool_calls,
+        "facts": result.facts,
+        "map_focus": result.map_focus,
+        "suggestions": suggestions_for(prepared.intent, result),
+    }
+
+
+def answer(message: str, session_id: str | None = None) -> ChatResponse:
+    prepared = _prepare(message, session_id)
+    mode = prepared.result.mode
     llm_used = False
-    answer_text = result.answer
+    answer_text = prepared.result.answer
 
     # The LLM is the explanation layer. Numeric answers stay deterministic so
     # the model cannot alter a count; definitions are rewritten from curated
     # context.
-    if intent.name in {"general", "general_fallback"} and result.mode == "context":
-        context_parts = [result.answer]
-        if result.facts:
-            context_parts.append("Faits structurés : " + json.dumps(result.facts, ensure_ascii=False)[:4000])
+    if prepared.llm_needed:
         try:
-            answer_text = llm.generate(message, "\n\n".join(context_parts))
+            answer_text = llm.generate(prepared.question, prepared.llm_context)
             if llm.is_refusal(answer_text):
                 answer_text = OUT_OF_CONTEXT_ANSWER
-                llm_used = False
                 mode = "fallback"
             else:
                 llm_used = True
@@ -126,35 +214,74 @@ def answer(message: str, session_id: str | None = None) -> ChatResponse:
         except llm.LLMUnavailable:
             mode = "fallback"
 
-    source_models = [
-        Source(type=str(s.get("type", "source")), name=str(s.get("name", "")),
-               filter=s.get("filter"))
-        for s in result.sources
-    ]
-    focus = None
-    if result.map_focus:
-        focus = MapFocus(**result.map_focus)
+    return _response(prepared, answer_text, mode, llm_used)
 
-    _remember(session_id, message, intent, intent.entity)
 
-    return ChatResponse(
-        answer=answer_text,
-        sources=source_models,
-        tool_calls=result.tool_calls,
-        facts=result.facts,
-        map_focus=focus,
-        session_id=session_id,
-        mode=mode,  # type: ignore[arg-type]
-        llm_used=llm_used,
-    )
+def _sse(event: str, data: dict[str, Any]) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False, default=str)}\n\n"
+
+
+def stream_answer(message: str, session_id: str | None = None):
+    """Yield Server-Sent Events for a chat answer.
+
+    Event sequence:
+      meta    -> session, sources, facts, map_focus, suggestions, initial mode
+      token   -> one text chunk (possibly many)
+      replace -> optional authoritative replacement after a guard/LLM failure
+      done    -> final ChatResponse payload (authoritative answer)
+      error   -> data access failure before any answer
+    """
+    try:
+        prepared = _prepare(message, session_id)
+    except RagServiceError as exc:
+        yield _sse("error", {"detail": str(exc)})
+        return
+
+    initial_mode = "llm" if prepared.llm_needed else prepared.result.mode
+    yield _sse("meta", _meta(prepared, initial_mode, False))
+
+    if not prepared.llm_needed:
+        text = prepared.result.answer
+        yield _sse("token", {"text": text})
+        final = _response(prepared, text, prepared.result.mode, False)
+        yield _sse("done", final.model_dump())
+        return
+
+    chunks: list[str] = []
+    try:
+        for chunk in llm.stream(prepared.question, prepared.llm_context):
+            chunks.append(chunk)
+            yield _sse("token", {"text": chunk})
+    except llm.LLMUnavailable:
+        text = prepared.result.answer
+        yield _sse("replace", {"text": text})
+        final = _response(prepared, text, "fallback", False)
+        yield _sse("done", final.model_dump())
+        return
+    except Exception as exc:  # noqa: BLE001
+        yield _sse("error", {"detail": str(exc)})
+        return
+
+    text = "".join(chunks).strip()
+    if not text:
+        text = prepared.result.answer
+        yield _sse("replace", {"text": text})
+        final = _response(prepared, text, "fallback", False)
+    elif llm.is_refusal(text):
+        text = OUT_OF_CONTEXT_ANSWER
+        yield _sse("replace", {"text": text})
+        final = _response(prepared, text, "fallback", False)
+    else:
+        final = _response(prepared, text, "llm", True)
+    yield _sse("done", final.model_dump())
 
 
 def index_info() -> dict[str, Any]:
     try:
         idx = get_index()
         counts: dict[str, int] = {}
-        for e in idx.entities:
-            counts[e.kind] = counts.get(e.kind, 0) + 1
+        for entity in idx.entities:
+            counts[entity.kind] = counts.get(entity.kind, 0) + 1
         return {"loaded": True, "entities": counts}
     except Exception as exc:  # noqa: BLE001
         return {"loaded": False, "error": str(exc)}

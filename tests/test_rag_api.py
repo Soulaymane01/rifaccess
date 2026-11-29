@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 pytest.importorskip("fastapi")
@@ -6,7 +8,7 @@ pytest.importorskip("psycopg")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from api.rag import db  # noqa: E402
+from api.rag import db, knowledge  # noqa: E402
 from api.rag_main import app  # noqa: E402
 
 client = TestClient(app)
@@ -124,3 +126,84 @@ def test_scenario_returns_site_ids_and_follow_up_keeps_budget():
     follow_up = _chat("Et en équité d'abord ?", first["session_id"])
     assert follow_up["facts"]["plans"][0]["objective"] == "equity_first"
     assert "8 000 000" in follow_up["answer"]
+
+
+def _stream_events(message: str):
+    with client.stream(
+        "POST", "/api/v1/chat/stream", json={"message": message}
+    ) as response:
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        event = None
+        events = []
+        for line in response.iter_lines():
+            if line.startswith("event: "):
+                event = line[7:]
+            elif line.startswith("data: "):
+                events.append((event, json.loads(line[6:])))
+        return events
+
+
+def test_stream_deterministic_protocol():
+    events = _stream_events("Combien de douars compte le pilote ?")
+    names = [name for name, _ in events]
+    assert names[:2] == ["meta", "token"]
+    assert names[-1] == "done"
+    assert "792" in events[-1][1]["answer"]
+    assert events[0][1]["tool_calls"] == ["count_douars"]
+    assert events[0][1]["suggestions"]
+
+
+def test_session_reset_endpoint():
+    data = _chat("Combien de douars compte le pilote ?")
+    session_id = data["session_id"]
+    first = client.delete(f"/api/v1/rag/sessions/{session_id}")
+    assert first.status_code == 200
+    assert first.json()["deleted"] is True
+    second = client.delete(f"/api/v1/rag/sessions/{session_id}")
+    assert second.json()["deleted"] is False
+
+
+def test_compare_two_communes():
+    data = _chat("Compare Tassift et Bni Selmane")
+    assert data["tool_calls"] == ["compare_entities"]
+    assert "Tassift" in data["answer"]
+    assert "Bni Selmane" in data["answer"]
+    assert "Plus isolée" in data["answer"]
+
+
+def test_ranking_includes_drivers():
+    data = _chat("Quels sont les 5 douars les plus isolés selon l'EARI ?")
+    assert "Pourquoi" in data["answer"]
+    assert "vulnérabilité" in data["answer"]
+
+
+def test_hybrid_retrieval_prefers_the_limits_chunk():
+    hits = knowledge.search("Quelles sont les limites du système ?", top_k=1)
+    assert hits and hits[0]["id"] == "limits"
+
+
+def test_scenario_response_has_suggestions():
+    data = _chat("Quel est le plan 8M/60 équilibré ?")
+    assert data["suggestions"]
+    assert any("équité" in suggestion for suggestion in data["suggestions"])
+
+
+def test_stream_llm_protocol():
+    health = _health()
+    llm_status = health.get("llm") or {}
+    if not (llm_status.get("available") and llm_status.get("model_present")):
+        pytest.skip("Ollama/model not available")
+
+    events = _stream_events("What is RifAccess?")
+    names = [name for name, _ in events]
+    assert names[0] == "meta"
+    assert "token" in names
+    assert names[-1] == "done"
+    assert events[0][1]["mode"] == "llm"
+
+    done = events[-1][1]
+    assert done["llm_used"] is True
+    assert done["mode"] == "llm"
+    assert "RifAccess" in done["answer"]
+    assert done["suggestions"]

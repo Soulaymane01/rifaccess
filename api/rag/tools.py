@@ -292,6 +292,121 @@ def facility_profile(entity: Entity, intent: Intent) -> ToolResult:
     )
 
 
+def _row_value(row: dict[str, Any] | None, key: str, formatter) -> str:
+    if not row or row.get(key) is None:
+        return "—"
+    return formatter(row.get(key))
+
+
+def compare(intent: Intent) -> ToolResult:
+    entities = intent.entities[:2]
+    if len(entities) < 2:
+        return ToolResult(
+            answer="Donnez deux douars ou deux communes à comparer.",
+            tool_calls=["compare_entities"],
+        )
+    if entities[0].kind != entities[1].kind:
+        return ToolResult(
+            answer="Je peux comparer deux douars entre eux ou deux communes entre elles, pas un douar avec une commune.",
+            tool_calls=["compare_entities"],
+        )
+
+    kind = entities[0].kind
+    if kind == "commune":
+        rows = [
+            db.fetch_one(
+                """
+                select commune_code, commune_name_fr, population, douars,
+                       douars_located, douars_unlocated, pct_covered_60_winter,
+                       population_beyond_60_winter, mean_eari,
+                       equity_intersection_douars, equity_intersection_population,
+                       r1_priority_rank
+                from r1_communes where commune_code = :code
+                """,
+                {"code": entity.code},
+            )
+            for entity in entities
+        ]
+        names = [row.get("commune_name_fr") if row else entity.name for row, entity in zip(rows, entities)]
+        blocks = [
+            f"**Comparaison R1 — {names[0]} vs {names[1]}**\n",
+            f"- **Population** : {_row_value(rows[0], 'population', _fmt)} vs {_row_value(rows[1], 'population', _fmt)}",
+            f"- **Douars** : {_row_value(rows[0], 'douars', _fmt)} vs {_row_value(rows[1], 'douars', _fmt)}",
+            f"- **Douars non localisés** : {_row_value(rows[0], 'douars_unlocated', _fmt)} vs {_row_value(rows[1], 'douars_unlocated', _fmt)}",
+            f"- **Couverture 60 min** : {_row_value(rows[0], 'pct_covered_60_winter', _pct)} vs {_row_value(rows[1], 'pct_covered_60_winter', _pct)}",
+            f"- **Personnes au-delà de 60 min** : {_row_value(rows[0], 'population_beyond_60_winter', _fmt)} vs {_row_value(rows[1], 'population_beyond_60_winter', _fmt)}",
+            f"- **EARI moyen** : {_row_value(rows[0], 'mean_eari', lambda v: _fmt(v, 1))} vs {_row_value(rows[1], 'mean_eari', lambda v: _fmt(v, 1))}",
+            f"- **Priorité R1** : {_row_value(rows[0], 'r1_priority_rank', _fmt)} vs {_row_value(rows[1], 'r1_priority_rank', _fmt)}",
+            f"- **Groupe d'équité (douars)** : {_row_value(rows[0], 'equity_intersection_douars', _fmt)} vs {_row_value(rows[1], 'equity_intersection_douars', _fmt)}",
+            f"- **Groupe d'équité (personnes)** : {_row_value(rows[0], 'equity_intersection_population', _fmt)} vs {_row_value(rows[1], 'equity_intersection_population', _fmt)}",
+        ]
+        valid = [(row, entity) for row, entity in zip(rows, entities) if row and row.get("mean_eari") is not None]
+        if valid:
+            winner, winner_entity = max(valid, key=lambda item: float(item[0]["mean_eari"]))
+            blocks.append(
+                f"\n**Plus isolée** : {winner_entity.name} (EARI moyen {_fmt(winner.get('mean_eari'), 1)})."
+            )
+        blocks.append("\nLes douars non localisés sont exclus des temps ; les communes hors pilote ne sont pas disponibles.")
+        return ToolResult(
+            answer="\n".join(blocks),
+            facts={"kind": "commune", "rows": rows, "names": names},
+            sources=[
+                {"type": "postgis", "name": "r1_communes",
+                 "filter": "commune_code in (" + ",".join(e.code for e in entities) + ")"}
+            ],
+            tool_calls=["compare_entities"],
+        )
+
+    if kind == "douar":
+        rows = [
+            db.fetch_one(
+                """
+                select douar_code, douar_name_ar, commune_code, commune_name_fr,
+                       population, eari, eari_rank, time_health_winter_min,
+                       time_primary_school_winter_min, vulnerability_pct,
+                       service_bundle, geolocation_confidence, lat, lon, reasons_winter
+                from r1_villages where douar_code = :code
+                """,
+                {"code": entity.code},
+            )
+            for entity in entities
+        ]
+        names = [row.get("douar_name_ar") if row else entity.name for row, entity in zip(rows, entities)]
+        blocks = [
+            f"**Comparaison R1 — {names[0]} vs {names[1]}**\n",
+            f"- **Population** : {_row_value(rows[0], 'population', _fmt)} vs {_row_value(rows[1], 'population', _fmt)}",
+            f"- **EARI** : {_row_value(rows[0], 'eari', lambda v: _fmt(v, 1))} vs {_row_value(rows[1], 'eari', lambda v: _fmt(v, 1))}",
+            f"- **Rang EARI** : {_row_value(rows[0], 'eari_rank', _fmt)} vs {_row_value(rows[1], 'eari_rank', _fmt)}",
+            f"- **Santé hiver** : {_row_value(rows[0], 'time_health_winter_min', _min)} vs {_row_value(rows[1], 'time_health_winter_min', _min)}",
+            f"- **École primaire** : {_row_value(rows[0], 'time_primary_school_winter_min', _min)} vs {_row_value(rows[1], 'time_primary_school_winter_min', _min)}",
+            f"- **Vulnérabilité** : {_row_value(rows[0], 'vulnerability_pct', lambda v: _pct(100 * float(v)))} vs {_row_value(rows[1], 'vulnerability_pct', lambda v: _pct(100 * float(v)))}",
+            f"- **Panier de services** : {_row_value(rows[0], 'service_bundle', lambda v: _fmt(v) + '/5')} vs {_row_value(rows[1], 'service_bundle', lambda v: _fmt(v) + '/5')}",
+            f"- **Confiance** : {_row_value(rows[0], 'geolocation_confidence', _conf)} vs {_row_value(rows[1], 'geolocation_confidence', _conf)}",
+        ]
+        valid = [(row, entity) for row, entity in zip(rows, entities) if row and row.get("eari") is not None]
+        if valid:
+            winner, winner_entity = max(valid, key=lambda item: float(item[0]["eari"]))
+            blocks.append(
+                f"\n**Plus isolé** : {winner_entity.name} (EARI {_fmt(winner.get('eari'), 1)})."
+            )
+        blocks.append("\nLes douars non localisés n'ont pas de temps Stage 05 ; ils ne sont pas traités comme 0 min.")
+        return ToolResult(
+            answer="\n".join(blocks),
+            facts={"kind": "douar", "rows": rows, "names": names},
+            sources=[
+                {"type": "postgis", "name": "r1_villages",
+                 "filter": "douar_code in (" + ",".join(e.code for e in entities) + ")"}
+            ],
+            tool_calls=["compare_entities"],
+            map_focus=_points_map([row for row in rows if row]),
+        )
+
+    return ToolResult(
+        answer="Je peux comparer deux douars ou deux communes.",
+        tool_calls=["compare_entities"],
+    )
+
+
 def ranking(intent: Intent) -> ToolResult:
     metric = intent.params.get("metric", "eari")
     n = intent.params.get("top_n", 5)
@@ -350,7 +465,9 @@ def ranking(intent: Intent) -> ToolResult:
         f"""
         select douar_code, douar_name_ar, commune_code, commune_name_fr, population,
                eari, eari_rank, time_health_winter_min,
-               time_primary_school_winter_min, geolocation_confidence, lat, lon
+               time_primary_school_winter_min, geolocation_confidence, lat, lon,
+               vulnerability_pct, access_deficit, seasonal_penalty, capacity_gap,
+               reasons_winter
         from r1_villages
         where {' and '.join(where)}
         order by {col} desc nulls last
@@ -361,18 +478,35 @@ def ranking(intent: Intent) -> ToolResult:
     labels = {"eari": "EARI", "old": "ancien score", "health": "temps santé hiver",
               "school": "temps école", "hospital": "temps hôpital", "road": "marche route"}
     header = f"Top {len(rows)} douars" if len(rows) != 1 else "Top 1 douar"
-    lines = "\n".join(
-        f"{i}. **{r.get('douar_name_ar') or r['douar_code']}** ({r.get('commune_name_fr')}) — "
-        f"{labels.get(metric, metric)} {(_fmt(r.get(col), 1) if col != 'eari' else _fmt(r.get('eari'), 1))}"
-        + (f", {_min(r.get('time_health_winter_min'))} santé" if metric == "eari" else "")
-        + f", {_fmt(r.get('population'))} hab."
-        for i, r in enumerate(rows, 1)
-    )
+    lines: list[str] = []
+    for i, row in enumerate(rows, 1):
+        line = (
+            f"{i}. **{row.get('douar_name_ar') or row['douar_code']}** "
+            f"({row.get('commune_name_fr')}) — "
+            f"{labels.get(metric, metric)} "
+            f"{(_fmt(row.get(col), 1) if col != 'eari' else _fmt(row.get('eari'), 1))}"
+            + (f", {_min(row.get('time_health_winter_min'))} santé" if metric == "eari" else "")
+            + f", {_fmt(row.get('population'))} hab."
+        )
+        lines.append(line)
+        if metric == "eari" and i <= 3 and row.get("access_deficit") is not None:
+            vulnerability = (
+                _pct(100 * float(row["vulnerability_pct"]))
+                if row.get("vulnerability_pct") is not None
+                else "—"
+            )
+            lines.append(
+                f"   _Pourquoi_ : déficit {_fmt(row.get('access_deficit'), 2)} · "
+                f"saisonnalité {_fmt(row.get('seasonal_penalty'), 2)} · "
+                f"capacité {_fmt(row.get('capacity_gap'), 2)} · "
+                f"vulnérabilité {vulnerability}"
+            )
+    text_lines = "\n".join(lines)
     return ToolResult(
         answer=(
             f"{header} par {labels.get(metric, metric)}"
             f"{' (localisés)' if confidence == 'located' else ''}"
-            f"{' à ' + entity.name if entity and entity.kind == 'commune' else ''} :\n\n{lines}\n\n"
+            f"{' à ' + entity.name if entity and entity.kind == 'commune' else ''} :\n\n{text_lines}\n\n"
             "Les douars non localisés sont exclus de ce classement."
         ),
         facts={"ranking": metric, "rows": rows},
@@ -878,6 +1012,8 @@ def help_result(prefix: str | None = None) -> ToolResult:
 def dispatch(intent: Intent) -> ToolResult:
     if intent.name == "profile":
         return profile(intent.entity, intent)  # type: ignore[arg-type]
+    if intent.name == "compare":
+        return compare(intent)
     if intent.name == "ranking":
         return ranking(intent)
     if intent.name == "aggregate":

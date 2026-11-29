@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
 
 from api.rag import db, llm, service
 from api.rag.config import RAG_MODEL, RAG_PORT
@@ -22,6 +23,7 @@ def health() -> RagHealth:
         index=service.index_info(),
         model=RAG_MODEL,
         port=RAG_PORT,
+        sessions=service.sessions_count(),
     )
 
 
@@ -37,6 +39,28 @@ def chat(request: ChatRequest) -> ChatResponse:
                 "et que les tables du handoff sont chargées."
             ),
         ) from exc
+
+
+@router.post("/chat/stream")
+def chat_stream(request: ChatRequest):
+    """Stream a chat answer as Server-Sent Events.
+
+    Events: meta, token, replace, done, error.
+    """
+    return StreamingResponse(
+        service.stream_answer(request.message, request.session_id),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@router.delete("/rag/sessions/{session_id}")
+def reset_session(session_id: str) -> dict[str, bool]:
+    return {"deleted": service.reset_session(session_id)}
 
 
 @router.get("/rag/questions", response_model=list[QuestionItem])
