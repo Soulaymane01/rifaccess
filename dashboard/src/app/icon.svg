@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="rif-icon-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b3b66"/>
+      <stop offset=".58" stop-color="#0f766e"/>
+      <stop offset="1" stop-color="#14b8a6"/>
+    </linearGradient>
+    <clipPath id="rif-icon-clip">
+      <rect width="48" height="48" rx="13"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#rif-icon-clip)">
+    <rect width="48" height="48" rx="13" fill="url(#rif-icon-bg)"/>
+    <path d="M4 42V32.5L18.5 15l6 9 4.8-6.5L43 33v9Z" fill="#07293d" opacity=".82"/>
+    <path d="M4 32.5 18.5 15l6 9 4.8-6.5L43 33" fill="none" stroke="#e0f2fe" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M9 41c5-2 7.6-5.2 12-7.4 4.3-2.2 7-6.1 8.3-14.6" fill="none" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round" stroke-dasharray=".1 4.6"/>
+    <circle cx="29.3" cy="16.2" r="3.1" fill="#f59e0b" stroke="#e0f2fe" stroke-width="1.7"/>
+  </g>
+</svg>

@@ -38,7 +38,7 @@ export function SidebarIcon({ name, size = 21 }: { name: SidebarIconName; size?:
   return <svg {...common}><path d="m14 6-6 6 6 6" /><path d="m19 6-6 6 6 6" /></svg>;
 }
 
-/** RifAccess mark: a topo/route contour inside a solid rounded tile. */
+/** RifAccess mark: a massif crossed by a dotted route to a summit marker. */
 export const Logo = () => (
   <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true" className="logo-mark">
     <defs>
@@ -47,11 +47,16 @@ export const Logo = () => (
         <stop offset="0.58" stopColor="#0f766e" />
         <stop offset="1" stopColor="#14b8a6" />
       </linearGradient>
+      <clipPath id="rif-mark-clip">
+        <rect width="48" height="48" rx="13" />
+      </clipPath>
     </defs>
-    <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#rif-mark)" />
-    <path d="M9 33.5c5.2-1.3 6.7-6.7 11.3-7.8 4.7-1.1 6.2-6.6 10.7-7.1 3.2-.4 5.4 1.4 7.8 3.2" fill="none" stroke="#e0f2fe" strokeWidth="2.1" strokeLinecap="round" opacity=".95" />
-    <path d="M9 39.5c5.8-1.8 7.8-7 12.6-8.2 4.8-1.1 6.6-5.8 10.4-6.4 3-.5 5.4.9 7.5 2.5" fill="none" stroke="#7dd3fc" strokeWidth="1.6" strokeLinecap="round" opacity=".8" />
-    <circle cx="30.5" cy="21" r="3.4" fill="#f59e0b" stroke="#fff" strokeWidth="1.8" />
-    <path d="M30.5 27.5v-2.9" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+    <g clipPath="url(#rif-mark-clip)">
+      <rect width="48" height="48" rx="13" fill="url(#rif-mark)" />
+      <path d="M4 42V32.5L18.5 15l6 9 4.8-6.5L43 33v9Z" fill="#07293d" opacity=".82" />
+      <path d="M4 32.5 18.5 15l6 9 4.8-6.5L43 33" fill="none" stroke="#e0f2fe" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M9 41c5-2 7.6-5.2 12-7.4 4.3-2.2 7-6.1 8.3-14.6" fill="none" stroke="#fbbf24" strokeWidth="2.1" strokeLinecap="round" strokeDasharray=".1 4.3" />
+      <circle cx="29.3" cy="16.2" r="2.8" fill="#f59e0b" stroke="#e0f2fe" strokeWidth="1.5" />
+    </g>
   </svg>
 );
