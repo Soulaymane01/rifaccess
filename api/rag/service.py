@@ -47,8 +47,32 @@ def answer(message: str, session_id: str | None = None) -> ChatResponse:
     session_id = session_id or uuid.uuid4().hex
     history = _history(session_id)
     index = get_index()
-    entities = [entity for entity, _score in index.find(message)]
+    scored = index.find(message)
+    entities = [entity for entity, _score in scored]
     intent = route(message, entities, history)
+
+    if intent.name == "profile" and intent.entity and intent.entity.kind == "commune":
+        communes = [(entity, score) for entity, score in scored if entity.kind == "commune"]
+        if communes:
+            best_score = communes[0][1]
+            close = [entity for entity, score in communes if score >= best_score - 0.001]
+            if len(close) > 1:
+                names = [
+                    f"**{entity.name}**" + ("" if entity.pilot else " (hors pilote)")
+                    for entity in close[:5]
+                ]
+                _remember(session_id, message, intent, None)
+                return ChatResponse(
+                    answer=(
+                        "Plusieurs communes correspondent à votre question : "
+                        + ", ".join(names)
+                        + ". Précisez laquelle (ou donnez son code) pour obtenir son profil R1."
+                    ),
+                    facts={"ambiguous_communes": [e.code for e in close[:5]]},
+                    tool_calls=["clarify_commune"],
+                    session_id=session_id,
+                    mode="deterministic",
+                )
 
     if intent.name == "unknown":
         # Try a definition-aware knowledge search before falling back to help.

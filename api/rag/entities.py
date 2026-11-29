@@ -23,7 +23,28 @@ STOPWORDS = {
     "informations", "donne", "donner", "moi", "svp", "merci",
     "que", "ce", "qui", "quoi", "comment", "combien", "quel", "quelle",
     "quels", "quelles", "son", "sa", "ses", "leur", "leurs", "y",
+    "parle", "parler", "presente", "presenter", "connais", "connaitre",
+    "info", "infos", "propos", "me", "mon", "ma", "mes",
 }
+
+# Names that are too generic to identify one facility. They are only matched
+# through an explicit facility code, never through a name.
+GENERIC_FACILITY_NAMES = {
+    "ecole", "school", "centre de sante", "centre sante", "dispensaire",
+    "hopital", "hospital", "college", "lycee",
+}
+
+FACILITY_MENTIONS = {
+    "ecole", "ecoles", "school", "college", "colleges", "lycee", "lycees",
+    "centre", "centres", "sante", "hopital", "hopitaux", "dispensaire",
+    "etablissement", "etablissements", "facility", "csr", "dr",
+}
+
+
+def content_words(text: object) -> str:
+    """Normalized query without filler words, for name matching."""
+    words = [w for w in normalize(text).split() if w not in STOPWORDS and len(w) >= 2]
+    return " ".join(words)
 
 ARABIC_DIACRITICS = re.compile(r"[\u0617-\u061A\u064B-\u0652\u0670\u0640]")
 
@@ -94,6 +115,10 @@ class EntityIndex:
             str(row["douar_code"])
             for row in db.fetch_all("select douar_code from r1_villages")
         }
+        pilot_communes = {
+            str(row["commune_code"])
+            for row in db.fetch_all("select commune_code from r1_communes")
+        }
         for row in db.fetch_all(
             """
             select douar_code, douar_ar, commune_fr, province_fr, confidence, lat, lon
@@ -114,6 +139,7 @@ class EntityIndex:
                 kind="commune", code=str(row["commune_code"]),
                 name=row.get("commune_name_fr") or str(row["commune_code"]),
                 name_ar=row.get("commune_name_ar"), province=row.get("province"),
+                pilot=str(row["commune_code"]) in pilot_communes,
             ))
         for row in db.fetch_all(
             "select facility_id, name, type, commune_code, province from facilities_tth"
@@ -128,10 +154,11 @@ class EntityIndex:
     def find(self, query: str, limit: int = 5) -> list[tuple[Entity, float]]:
         if not query or not str(query).strip():
             return []
-        q_norm = normalize(query)
+        q_norm = content_words(query)
         q_tokens = tokens(query)
         if not q_norm:
             return []
+        mentions_facility = bool(q_tokens & FACILITY_MENTIONS)
 
         # Exact code / identifier lookup.
         compact = re.sub(r"\s+", "", str(query))
@@ -169,8 +196,18 @@ class EntityIndex:
                 best += 0.03
             if entity.kind == "douar" and "commune" in q_norm.split():
                 best -= 0.15
-            if entity.kind == "commune" and "commune" not in q_norm.split():
-                best -= 0.04
+            if entity.kind == "commune":
+                if "commune" not in q_norm.split():
+                    best -= 0.04
+                if not entity.pilot:
+                    # Prefer communes inside the pilot when a name is ambiguous;
+                    # exact matches still pass and are reported as outside pilot.
+                    best -= 0.06
+            if entity.kind == "facility":
+                if not mentions_facility:
+                    continue
+                if entity._name_norm in GENERIC_FACILITY_NAMES:
+                    best -= 0.45
             if best >= 0.60:
                 scored.append((entity, min(best, 1.0)))
         scored.sort(key=lambda item: (-item[1], item[0].kind != "douar", len(item[0].name)))

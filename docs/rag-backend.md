@@ -52,7 +52,8 @@ Response:
   "sources": [{"type": "postgis", "name": "r1_villages", "filter": "..."}],
   "tool_calls": ["aggregate_coverage"],
   "facts": {"beyond": 977, "threshold": 60, "...": "..."},
-  "map_focus": {"action": "highlight_and_fly", "commune_codes": ["11510711"], "bbox": []},
+  "map_focus": {"action": "highlight_and_fly", "commune_codes": ["11510711"],
+                "douar_codes": [], "facility_ids": [], "site_ids": [], "bbox": []},
   "session_id": "...",
   "mode": "deterministic",
   "llm_used": false
@@ -66,7 +67,7 @@ name and configured port.
 
 ### `GET /api/v1/rag/questions`
 
-Returns the 21-question French evaluation set.
+Returns the 27-question French evaluation set.
 
 ### `GET /docs`
 
@@ -140,14 +141,15 @@ Environment variables:
 
 ## 6. Evaluation
 
-`scripts/eval_rag.py` calls the 21 questions and checks a key fact in each
-answer. Latest run on 8002: **21/21 passed** (mostly 0.2–0.8 s; open-ended LLM
-answers ~10 s).
+`scripts/eval_rag.py` calls the 27 questions and checks a key fact in each
+answer. Latest run on 8002: **27/27 passed** (mostly 0.2–0.5 s; open-ended LLM
+answers ~9–25 s on the local 7B model).
 
 The evaluation covers:
 
 - counts and population;
-- located vs unlocated;
+- located vs unlocated, including the unlocated-only population (85,688);
+- facility counts and their TTH/province/pilot scope;
 - coverage and thresholds;
 - rankings;
 - profiles;
@@ -155,6 +157,10 @@ The evaluation covers:
 - M1/M2 metrics;
 - EARI/service bundle/ABI definitions;
 - constraint flags;
+- desk-only validation refusal;
+- RAI vs EARI;
+- singular "most isolated douar";
+- generic school questions (scenario options, not a random facility);
 - HCP data-policy refusal;
 - help.
 
@@ -190,7 +196,7 @@ api/
     service.py             route → tool → answer
     router.py              /api/v1/chat, /health, /rag/questions
     schemas.py             Pydantic contracts
-    questions.py           21-question evaluation set
+    questions.py           27-question evaluation set
 scripts/
   eval_rag.py              live evaluation runner
 tests/

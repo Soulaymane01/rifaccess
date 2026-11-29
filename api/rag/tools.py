@@ -19,7 +19,7 @@ from api.rag.config import (
     SERVICE_THRESHOLDS,
     SERVICE_TIME_COLUMNS,
 )
-from api.rag.entities import Entity
+from api.rag.entities import Entity, normalize
 from api.rag.intent import Intent
 
 
@@ -76,6 +76,7 @@ def _points_map(points: list[dict[str, Any]], action: str = "highlight_and_fly")
         "douar_codes": codes,
         "commune_codes": communes,
         "facility_ids": [str(p["facility_id"]) for p in located if p.get("facility_id")],
+        "site_ids": [str(p["site_id"]) for p in located if p.get("site_id")],
         "bbox": [min(lons) - pad, min(lats) - pad, max(lons) + pad, max(lats) + pad],
     }
 
@@ -213,8 +214,28 @@ def commune_profile(entity: Entity, intent: Intent) -> ToolResult:
         {"code": entity.code},
     )
     if not row:
+        outside = db.fetch_one(
+            "select commune_code, commune_name_fr, province from tth_communes where commune_code = :code",
+            {"code": entity.code},
+        )
+        if outside:
+            province = outside.get("province")
+            name = outside.get("commune_name_fr") or entity.name
+            suffix = f" ({province})" if province and province != name else ""
+            return ToolResult(
+                answer=(
+                    f"**{name}**{suffix} ne fait pas partie "
+                    f"des **{knowledge.SCOPE['communes']} communes du pilote** Stage 05. "
+                    "Je ne peux donc pas donner son profil R1 (temps, EARI, couverture). "
+                    "Le pilote couvre Chefchaouen ; les autres communes de la région TTH sont "
+                    "hors périmètre pour ces indicateurs."
+                ),
+                facts={"commune_code": entity.code, "outside_pilot": True},
+                sources=[{"type": "postgis", "name": "tth_communes", "filter": f"commune_code={entity.code}"}],
+                tool_calls=["commune_profile_outside_pilot"],
+            )
         return ToolResult(
-            answer=f"Je ne trouve pas la commune `{entity.code}` dans le pilote.",
+            answer=f"Je ne trouve pas la commune `{entity.code}` dans la base.",
             tool_calls=["commune_profile"],
         )
     top = db.fetch_all(
@@ -339,6 +360,7 @@ def ranking(intent: Intent) -> ToolResult:
     )
     labels = {"eari": "EARI", "old": "ancien score", "health": "temps santé hiver",
               "school": "temps école", "hospital": "temps hôpital", "road": "marche route"}
+    header = f"Top {len(rows)} douars" if len(rows) != 1 else "Top 1 douar"
     lines = "\n".join(
         f"{i}. **{r.get('douar_name_ar') or r['douar_code']}** ({r.get('commune_name_fr')}) — "
         f"{labels.get(metric, metric)} {(_fmt(r.get(col), 1) if col != 'eari' else _fmt(r.get('eari'), 1))}"
@@ -348,7 +370,7 @@ def ranking(intent: Intent) -> ToolResult:
     )
     return ToolResult(
         answer=(
-            f"Top {len(rows)} douars par {labels.get(metric, metric)}"
+            f"{header} par {labels.get(metric, metric)}"
             f"{' (localisés)' if confidence == 'located' else ''}"
             f"{' à ' + entity.name if entity and entity.kind == 'commune' else ''} :\n\n{lines}\n\n"
             "Les douars non localisés sont exclus de ce classement."
@@ -365,6 +387,7 @@ def aggregate(intent: Intent) -> ToolResult:
     service = intent.params.get("service", "health")
     threshold = int(intent.params.get("threshold") or SERVICE_THRESHOLDS[service])
     text = intent.raw.lower()
+    text_norm = normalize(intent.raw)
 
     if "commune" in text and "combien" in text and not any(
         w in text for w in ("personne", "habitant", "population", "temps", "min")
@@ -390,10 +413,63 @@ def aggregate(intent: Intent) -> ToolResult:
             tool_calls=["count_douars"],
         )
 
+    has_time_context_for_count = any(
+        w in text_norm for w in ("au-dela", "depasse", "couverture",
+                                 "couvre", "min ", "minutes", "seuil", "temps", "acces")
+    )
+    facility_count = (
+        "combien" in text_norm
+        and any(w in text_norm for w in ("centre de sante", "centres de sante", "centre sante",
+                                         "centres sante", "hopital", "hopitaux", "ecole", "ecoles",
+                                         "college", "colleges", "etablissement", "etablissements"))
+        and not has_time_context_for_count
+    )
+    if facility_count:
+        facility_type = {
+            "health": "health_centre",
+            "school": "primary_school",
+            "college": "college",
+            "hospital": "hospital",
+            "road": "health_centre",
+        }[service]
+        labels = {
+            "health_centre": "centres de santé",
+            "primary_school": "écoles primaires",
+            "college": "collèges",
+            "hospital": "hôpitaux",
+        }
+        row = db.fetch_one(
+            """
+            select count(*) as total,
+                   count(*) filter (where province = 'Chefchaouen') as chefchaouen,
+                   count(*) filter (where commune_code in (select commune_code from r1_communes)) as pilot
+            from facilities_tth where type = :type
+            """,
+            {"type": facility_type},
+        ) or {}
+        label = labels[facility_type]
+        return ToolResult(
+            answer=(
+                f"La base TTH contient **{_fmt(row.get('total'))} {label}** : "
+                f"**{_fmt(row.get('chefchaouen'))}** dans la province de Chefchaouen et "
+                f"**{_fmt(row.get('pilot'))}** dans les {knowledge.SCOPE['communes']} communes du pilote. "
+                "La source est `facilities_tth` ; le pilote ne couvre que Chefchaouen."
+            ),
+            facts={**row, "facility_type": facility_type},
+            sources=[{"type": "postgis", "name": "facilities_tth", "filter": f"type={facility_type}"}],
+            tool_calls=["count_facilities"],
+        )
+
     population_only = any(w in text for w in ("population", "habitants", "personnes"))
     has_time_context = any(w in text for w in ("au-dela", "au-delà", "depasse", "dépasse",
                                                  "couverture", "couvre", "min ", "minutes", "seuil"))
     if population_only and not has_time_context:
+        wants_unlocated = any(
+            w in text for w in ("non localis", "non-localis", "sans coordonnee", "sans coordonnées")
+        )
+        wants_located = (not wants_unlocated) and any(
+            w in text for w in ("localis", "geolocalis", "géolocalis")
+        )
         where = ["1=1"]
         params: dict[str, Any] = {}
         if entity is not None and entity.kind == "commune":
@@ -402,6 +478,10 @@ def aggregate(intent: Intent) -> ToolResult:
         elif entity is not None and entity.kind == "douar":
             where.append("douar_code = :douar_code")
             params["douar_code"] = entity.code
+        if wants_unlocated:
+            where.append("lat is null")
+        elif wants_located:
+            where.append("lat is not null")
         row = db.fetch_one(
             f"""
             select count(*) as n, sum(population) as population,
@@ -412,14 +492,30 @@ def aggregate(intent: Intent) -> ToolResult:
             params,
         ) or {}
         scope = f" à {entity.name}" if entity and entity.kind == "commune" else ""
-        return ToolResult(
-            answer=(
+        if wants_unlocated:
+            answer = (
+                f"Les **{_fmt(row.get('n'))} douars non localisés**{scope} représentent "
+                f"**{_fmt(row.get('population'))} habitants**. Ils n'ont ni coordonnées fiables "
+                "ni temps Stage 05 : ils sont exclus des agrégats de temps et ne sont jamais "
+                "comptés comme 0 min."
+            )
+        elif wants_located:
+            answer = (
+                f"Les **{_fmt(row.get('n'))} douars localisés**{scope} représentent "
+                f"**{_fmt(row.get('population'))} habitants**. Ils constituent la base des "
+                "agrégats de temps d'accès."
+            )
+        else:
+            answer = (
                 f"Population{scope} : **{_fmt(row.get('population'))} habitants** "
                 f"({_fmt(row.get('n'))} douars). "
                 f"Dont {_fmt(row.get('located_population'))} dans des douars localisés et "
                 f"{_fmt(row.get('unlocated_population'))} dans des douars non localisés."
-            ),
-            facts={**row, "population_only": True},
+            )
+        return ToolResult(
+            answer=answer,
+            facts={**row, "population_only": True,
+                   "population_filter": "unlocated" if wants_unlocated else ("located" if wants_located else "all")},
             sources=[{"type": "postgis", "name": "r1_villages"}],
             tool_calls=["aggregate_population"],
         )
@@ -512,11 +608,17 @@ def scenario(intent: Intent) -> ToolResult:
     compare = bool(intent.params.get("compare")) or objective == ""
 
     if budget is None:
+        example = (
+            "« plan 8M/60 équilibré »"
+            if service == "health"
+            else "« plan écoles 4M/30 équilibré »"
+        )
+        label = "santé" if service == "health" else "scolaires"
         return ToolResult(
             answer=(
-                f"Scénarios {service} disponibles : budgets {', '.join(_mad(b) for b in budgets)} ; "
+                f"Scénarios {label} disponibles : budgets {', '.join(_mad(b) for b in budgets)} ; "
                 f"seuils {', '.join(str(t) + ' min' for t in thresholds)}. "
-                "Précisez un budget et un seuil, par exemple « plan 8M/60 équilibré »."
+                f"Précisez un budget et un seuil, par exemple {example}."
             ),
             facts={"budgets": budgets, "thresholds": thresholds},
             tool_calls=["scenario_options"],
@@ -556,18 +658,26 @@ def scenario(intent: Intent) -> ToolResult:
     for row in rows:
         obj = row.get("objective")
         unit = cfg["unit"]
+        reached = (
+            f"**{_fmt(row.get(cfg['reached']))} {unit} couverts**"
+            if service == "school"
+            else f"**{_fmt(row.get(cfg['reached']))} personnes couvertes**"
+        )
         line = (
             f"- **{row.get('display_name') or obj}** : couverture "
             f"{_pct(row.get('coverage_before_pct'))} → {_pct(row.get('coverage_after_pct'))} "
             f"(+{_fmt(row.get('coverage_gain_pp'), 2)} pp), "
-            f"**{_fmt(row.get(cfg['reached']))} {unit}** atteintes, "
-            f"dont **{_fmt(row.get(cfg['vulnerable']))} vulnérables**, "
-            f"coût {_mad(row.get(cfg['cost']))}/{unit[:-1] if unit.endswith('s') else unit} ; "
-            f"sites : {row.get('selected_communes') or '—'}."
+            f"{reached}, dont **{_fmt(row.get(cfg['vulnerable']))} vulnérables**, "
+            f"coût {_mad(row.get(cfg['cost']))}/{unit[:-1] if unit.endswith('s') else unit}."
         )
         st = sites_by_plan.get(row["plan_id"], [])
         if st:
-            line += f" Contraintes : {_constraint_summary(st)}."
+            site_bits = [
+                f"{site['site_id']} ({site.get('commune_name_fr') or '—'}, "
+                f"{site.get('constraint_status') or 'inconnu'})"
+                for site in st
+            ]
+            line += f" Sites : {', '.join(site_bits)}."
         lines.append(line)
     label = "santé" if service == "health" else "écoles"
     answer = (
@@ -616,11 +726,22 @@ def metrics(intent: Intent) -> ToolResult:
 
 def definition(intent: Intent) -> ToolResult:
     # Exact definition questions should not be diluted by related topics;
-    # broader "how does it work" questions can use several chunks.
-    items = knowledge.search(intent.raw, top_k=1 if intent.name == "definition" else 3)
+    # comparisons need both sides, and broad explanations can use several chunks.
+    comparison = intent.params.get("compare") or any(
+        w in intent.raw.lower() for w in ("difference", "différence", "versus", " vs ", "compare")
+    )
+    top_k = 2 if comparison else (1 if intent.name == "definition" else 3)
+    items = knowledge.search(intent.raw, top_k=top_k)
     if not items:
         return help_result()
     text = "\n\n".join(f"**{i['title']}** — {i['text']}" for i in items)
+    raw = intent.raw.lower()
+    if comparison and "rai" in raw and "eari" in raw:
+        text = (
+            "**RAI classique vs EARI** — le RAI classique mesure la présence d'un "
+            "équipement ; l'EARI mesure l'accès réel (temps, saisonnalité, capacité) "
+            "et sert à prioriser les douars.\n\n" + text
+        )
     return ToolResult(
         answer=text,
         facts={"knowledge_ids": [i["id"] for i in items]},
@@ -656,6 +777,37 @@ def constraints(intent: Intent) -> ToolResult:
         facts={"constraints": statuses, "sites": len(sites)},
         sources=[{"type": "postgis", "name": "r2_sites"}],
         tool_calls=["constraint_lookup"],
+    )
+
+
+def limits(intent: Intent) -> ToolResult:
+    item = next((i for i in knowledge.KNOWLEDGE if i["id"] == "limits"), None)
+    text = item["text"] if item else (
+        "Le système est validé sur données (desk), pas sur le terrain."
+    )
+    return ToolResult(
+        answer=(
+            "**Non — pas au sens d'une validation de terrain.** "
+            + text
+            + "\n\nUn plan R2 reste une option sous scénario : ce n'est pas une "
+            "recommandation de construction."
+        ),
+        facts={"validation": "desk_only"},
+        sources=[{"type": "knowledge", "name": "Limites et validation"}],
+        tool_calls=["validation_limits"],
+    )
+
+
+def off_topic(intent: Intent) -> ToolResult:
+    return ToolResult(
+        answer=(
+            "Je suis l'assistant RifAccess : je réponds sur les douars, l'accès aux "
+            "services, les scénarios R2, les modèles M1/M2 et les limites du projet. "
+            "Je ne peux pas répondre aux questions hors sujet (météo, actualité, etc.)."
+        ),
+        facts={"off_topic": True},
+        sources=[],
+        tool_calls=["off_topic_refusal"],
     )
 
 
@@ -709,6 +861,10 @@ def dispatch(intent: Intent) -> ToolResult:
         return constraints(intent)
     if intent.name == "data_policy":
         return data_policy(intent)
+    if intent.name == "limits":
+        return limits(intent)
+    if intent.name == "off_topic":
+        return off_topic(intent)
     if intent.name == "help":
         return help_result()
     return help_result()

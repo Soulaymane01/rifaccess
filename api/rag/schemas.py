@@ -23,6 +23,7 @@ class MapFocus(BaseModel):
     douar_codes: list[str] = []
     commune_codes: list[str] = []
     facility_ids: list[str] = []
+    site_ids: list[str] = []
     bbox: Optional[list[float]] = None
 
 

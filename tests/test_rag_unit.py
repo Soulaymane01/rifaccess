@@ -45,6 +45,39 @@ def test_router_constraints_not_definition():
     assert route("Quelles contraintes ont les sites R2 ?", []).name == "constraints"
 
 
+def test_router_validation_before_scenario():
+    intent = route("Le plan 8M/60 est-il validé sur le terrain ?", [])
+    assert intent.name == "limits"
+
+
+def test_router_singular_ranking():
+    intent = route("Quel est le douar le plus isolé ?", [])
+    assert intent.name == "ranking"
+    assert intent.params["metric"] == "eari"
+    assert intent.params["top_n"] == 1
+
+
+def test_router_follow_up_scenario_inherits_budget():
+    history = [{
+        "intent": "scenario",
+        "params": {"service": "health", "budget": 8_000_000, "threshold": 60,
+                   "objective": "balanced"},
+        "entity": None,
+    }]
+    intent = route("Et en équité d'abord ?", [], history)
+    assert intent.name == "scenario"
+    assert intent.params["service"] == "health"
+    assert intent.params["budget"] == 8_000_000
+    assert intent.params["threshold"] == 60
+    assert intent.params["objective"] == "equity_first"
+
+
+def test_router_off_topic():
+    assert route("Quel temps fera-t-il demain à Chefchaouen ?", []).name == "off_topic"
+    # An access-time question must not be mistaken for weather.
+    assert route("Quel temps d'accès pour un centre de santé ?", []).name == "aggregate"
+
+
 def test_questions_are_present():
-    assert len(QUESTIONS) == 21
+    assert len(QUESTIONS) == 27
     assert all({"id", "question", "intent", "check"} <= set(q) for q in QUESTIONS)
