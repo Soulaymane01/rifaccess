@@ -6,7 +6,6 @@ import { useEffect, useLayoutEffect } from "react";
 import { loadAll } from "@/lib/data";
 import { getState, selectDouar, setState, useUI, type View } from "@/lib/store";
 import BriefView from "./BriefView";
-import Card from "./Card";
 import ListView from "./ListView";
 import MapDock from "./MapDock";
 import MapView from "./MapView";
@@ -66,7 +65,7 @@ export default function Dashboard({ page }: { page: View }) {
   }
   if (!data) return <div className="loading">Chargement des données…</div>;
 
-  const withMap = page === "map" || page === "list" || page === "scen";
+  const withMap = page === "map" || page === "scen";
 
   return (
     <div className={`app app-${page}`}>
@@ -74,7 +73,6 @@ export default function Dashboard({ page }: { page: View }) {
       <Sidebar />
       {page === "dash" && <OverviewView />}
       {page === "map" && <><TopBar /><MapDock /></>}
-      {page === "list" && <Card />}
       {page === "list" && <ListView />}
       {page === "scen" && <ScenariosView />}
       {page === "brief" && <BriefView />}

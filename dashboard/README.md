@@ -40,7 +40,7 @@ Each sidebar item is a real route: `/` (dashboard), `/carte` (map), `/douars`, `
 |---|---|
 | **Dashboard** | Landing overview: province KPIs, seasonal exposure, service bundle, EARI mini-map, most affected communes, health and school access, investment snapshot and data confidence. |
 | **Isolation map** | 580 located douars on a 3D satellite basemap, coloured by isolation score or travel time (health centre, hospital, primary school, road). 212 unlocated douars are kept in the inventory but not drawn. Douar and commune cards, search with location pin, confidence filter, season switch (summer / winter / heavy snow), access-time surface, commune boundaries and facilities. |
-| **Priority douars** | Sortable and filterable table of all douars (commune, level, confidence, text search), with CSV export. Clicking a row flies to the douar. |
+| **Priority douars** | Full-width, map-free data workspace: KPI strip, search, commune/level/confidence filters, sortable table with EARI, summer/winter health times, school EARI, services, vulnerability and confidence; clicking a row unfolds the full douar profile (access times by season, priority indices, nearest school, reasons) with CSV export. |
 | **Investment scenarios** | Health-centre and primary-school plans for each budget and threshold. The three objectives (efficient, balanced, equity-first) are shown side by side as a trade-off, with before/after figures and the selected sites on the map. Live solving when the API is available. |
 | **One-page brief** | Printable A4 summary for the whole province or a single commune: key figures, mini-map, priority communes, investment options, assumptions and limits. |
 | **Method & limits** | Isolation gap (22.7 pp), calculation chain, score weights and thresholds, M1 quality by confidence tier, drivers of access time (SHAP), threshold and season sensitivity, rank stability, equity, assumptions, caveats and licence attributions. |
@@ -172,7 +172,7 @@ dashboard/
         └── ListView.tsx, ScenariosView.tsx, BriefView.tsx, MethodView.tsx, MiniMap.tsx, Services.tsx
 ```
 
-The map mounts on the map, list and scenario routes; components change the shared state in `store.ts`, and small effects in
+The map mounts on the map and scenario routes; the priority-douars page is a dedicated full-width table. Components change the shared state in `store.ts`, and small effects in
 `MapView.tsx` push that state into MapLibre (filters, colours, selection, camera moves).
 
 ---
