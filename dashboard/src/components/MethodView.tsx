@@ -27,7 +27,7 @@ function Importance({ T }: { T: MethodTables }) {
   const top = [...T.imp].sort((x, y) => y.importance - x.importance).slice(0, 8);
   const maxG = groups[0][1], maxF = top[0].importance;
   return (
-    <section>
+    <section className="method-card" id="method-shap" data-method-section>
       <h2>3 bis. Ce qui explique le temps d&apos;accès</h2>
       <p>Pour chaque information donnée au modèle M1, de combien de minutes elle fait bouger la prédiction en moyenne (méthode SHAP, sur {fmt(T.imp.length)} variables).</p>
       <div className="cols">
@@ -52,7 +52,7 @@ function EariSection({ T }: { T: MethodTables }) {
   const label = (g: string) => g.includes("∩") ? "◆ Vulnérables ET très isolés (EARI)" : g.startsWith("EARI") ? "Top 20 % EARI (les plus isolés)" : "20 % les plus vulnérables (ancien groupe)";
   const atMost2 = ["0", "1", "2"].reduce((s, k) => s + (sb[k]?.population || 0), 0);
   return (
-    <section><h2>1 bis. Le nouvel indice de l&apos;équipe : EARI</h2>
+    <section className="method-card" id="method-eari" data-method-section><h2>1 bis. Le nouvel indice de l&apos;équipe : EARI</h2>
       <p>L&apos;<b>EARI</b> (<i>Effective Access &amp; Resilience Index</i>, 0–100) reprend l&apos;ancien score (temps vers les 5 services comparé aux seuils) et ajoute :
         la <b>saison</b> (écart hiver − été vers le centre de santé) et la <b>capacité</b> (centre proche mais chargé, méthode E2SFCA).
         La vulnérabilité <b>amplifie</b> la note, sans la créer : un douar sans problème d&apos;accès reste à 0. C&apos;est l&apos;indice de priorité affiché ; l&apos;ancien score reste la référence (décision D-026).</p>
@@ -116,7 +116,7 @@ function Sensitivity({ rows }: { rows: SensRow[] }) {
   if (!rows.length) return null;
   const objs: Array<[string, string]> = [["efficient", "Efficace"], ["balanced", "Équilibré"], ["equity_first", "Équité d'abord"]];
   return (
-    <section><h2>6 bis. Sensibilité des scénarios (santé)</h2>
+    <section className="method-card" id="method-scenario-sens" data-method-section><h2>6 bis. Sensibilité des scénarios (santé)</h2>
       <table className="bt"><thead><tr><th>Si on change…</th>{objs.map(([k, l]) => <th key={k} className="num">{l}</th>)}</tr></thead><tbody>
         {rows.map((r) => (
           <tr key={r.scenario} className={r.scenario === "base" ? "hl" : ""}>
@@ -144,7 +144,7 @@ function Gallery() {
   const shown = MAPS.filter(([f]) => !missing[f]);
   if (!shown.length) return null;
   return (
-    <section><h2>8. Cartes de l&apos;équipe</h2>
+    <section className="method-card" id="method-maps" data-method-section><h2>8. Cartes de l&apos;équipe</h2>
       <div className="gal">
         {shown.map(([f, label]) => (
           <button key={f} type="button" className="gal-item" onClick={() => setOpen(f)} title={`${label} — cliquer pour agrandir`}>
@@ -166,11 +166,48 @@ function Gallery() {
   );
 }
 
+const METHOD_TOC: Array<[string, string]> = [
+  ["method-distance", "1. Distance ≠ accès"],
+  ["method-eari", "1 bis. EARI"],
+  ["method-chain", "2. Chaîne de calcul"],
+  ["method-m1", "3. Qualité M1"],
+  ["method-shap", "3 bis. Explicabilité"],
+  ["method-sensitivity", "4–6. Seuils & stabilité"],
+  ["method-scenario-sens", "6 bis. Sensibilité R2"],
+  ["method-equity", "7. Équité"],
+  ["method-maps", "8. Cartes"],
+  ["method-limits", "Hypothèses & limites"],
+  ["method-licences", "Licences"],
+];
+
 export default function MethodView() {
   const data = useUI((s) => s.data)!;
   const [T, setT] = useState<MethodTables | null>(null);
+  const [active, setActive] = useState(METHOD_TOC[0][0]);
   useEffect(() => { loadTables().then(setT); }, []);
-  if (!T) return <section className="brief method-only" id="method"><article className="paper doc"><p>Chargement…</p></article></section>;
+
+  // Keep the table of contents in sync with the section being read.
+  useEffect(() => {
+    if (!T) return;
+    const page = document.querySelector<HTMLElement>(".method-page");
+    const sections = Array.from(document.querySelectorAll<HTMLElement>(".method-main [data-method-section]"));
+    if (!page || !sections.length) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = page.getBoundingClientRect().top + 110;
+      let current = sections[0].id;
+      for (const section of sections) if (section.getBoundingClientRect().top <= y) current = section.id;
+      if (page.scrollTop + page.clientHeight >= page.scrollHeight - 4) current = sections[sections.length - 1].id;
+      setActive(current);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    page.addEventListener("scroll", onScroll, { passive: true });
+    return () => { page.removeEventListener("scroll", onScroll); if (frame) cancelAnimationFrame(frame); };
+  }, [T]);
+
+  if (!T) return <section className="method-page method-only" id="method"><div className="method-wrap"><div className="method-loading">Chargement de la méthode…</div></div></section>;
 
   const hi = T.rai.find((r) => r.confidence === "high"), all = T.rai.find((r) => r.confidence === "all");
   const t = CONFIG.thresholdMin;
@@ -180,23 +217,81 @@ export default function MethodView() {
     / (hv.reduce((a, v) => a + (v.population || 0), 0) || 1);
   const confN: Record<string, number> = { high: 0, medium: 0, unlocated: 0 };
   data.villages.forEach((v) => { confN[v.geolocation_confidence]++; });
-  const unlocatedCount = [...data.byCode.values()].filter((v) => v.province === "Chefchaouen" && v.geolocation_confidence === "unlocated").length;
+  const headline = (data.manifest.headline ?? {}) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const unlocated = Number(headline.r1_douars_unlocated ?? 212);
+  const unlocatedPop = Number(headline.r1_population_unlocated ?? 85688);
+  const eqg = (headline.r1_eari ?? {}) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const eqDouars = Number(eqg.equity_intersection_douars ?? 29);
+  const eqPop = Number(eqg.equity_intersection_population ?? 9697);
+  const plansTotal = Number(headline.r2_plans_total ?? 27);
   const W = CONFIG.method.weights, TH = CONFIG.method.thresholds;
   const base = T.cv.find((r) => r.model === "baseline_median"), full = T.cv.find((r) => r.model === "m1_full_spatial_cv");
+  const highM1 = T.m1.find((r) => r.confidence === "high");
   const rank = T.rank[0];
   const sev = data.severeSummary;
   const lic = data.methodology?.licensing_attributions as Record<string, string> | undefined;
+  const sourceLabel = data.source === "api" ? "API PostGIS" : "Fichiers handoff";
+  const generated = data.manifest.generated_at ? new Date(data.manifest.generated_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : null;
 
   return (
-    <section className="brief method-only" id="method">
-      <article className="paper doc">
-        <header className="ph1"><div>
-          <div className="kicker">RifAccess · Méthode &amp; limites</div>
-          <h1>Comment les chiffres sont calculés, et ce qu&apos;ils ne disent pas</h1>
-          <div className="scope">Pilote : province de Chefchaouen · {fmt(data.villages.length)} douars · validé sur données, pas sur le terrain</div>
-        </div></header>
+    <section className="method-page method-only" id="method">
+      <div className="method-wrap">
+        <header className="method-head method-card">
+          <div className="method-head-main">
+            <div className="kicker">RifAccess · Méthode &amp; limites</div>
+            <h1>Comment les chiffres sont calculés, et ce qu&apos;ils ne disent pas</h1>
+            <p className="method-lede">Une lecture des données, des modèles et des hypothèses derrière chaque indicateur — pour savoir ce que l&apos;on peut décider avec, et ce qu&apos;il faut encore vérifier.</p>
+            <div className="method-scope"><b>Province de Chefchaouen</b><span>{fmt(data.villages.length)} douars localisés · {fmt(unlocated)} sans coordonnées · validation sur données, pas sur le terrain</span></div>
+          </div>
+          <div className="method-head-side">
+            <div className="method-meta">
+              <span>Contrat v{data.manifest.schema_version}</span>
+              <span className={`src-badge ${data.source}`}>{sourceLabel}</span>
+              {generated && <span>Données du {generated}</span>}
+              <span>Validation desk</span>
+            </div>
+            <div className="method-head-actions no-print">
+              <button type="button" className="dash-btn" onClick={() => window.print()}>🖨 Imprimer / PDF</button>
+            </div>
+          </div>
+        </header>
 
-        <section><h2>1. Le message central : la distance n&apos;est pas l&apos;accès</h2>
+        <section className="dash-kpis method-summary" aria-label="Repères de méthode">
+          <article className="dash-kpi hot">
+            <span className="dash-kpi-l">Écart route / accès</span>
+            <b>{fmt(hi?.gap_winter_pp, 1)} <em>pts</em></b>
+            <small>distance à la route vs accès réel · haute confiance</small>
+          </article>
+          <article className="dash-kpi">
+            <span className="dash-kpi-l">Erreur du modèle M1</span>
+            <b>{fmt(highM1?.mae ?? full?.mae, 1)} <em>min</em></b>
+            <small>MAE en validation spatiale · haute confiance</small>
+          </article>
+          <article className="dash-kpi">
+            <span className="dash-kpi-l">Douars sans coordonnées</span>
+            <b>{fmt(unlocated)} <em>douars</em></b>
+            <small>{fmt(unlocatedPop)} habitants exclus de la carte</small>
+          </article>
+          <article className="dash-kpi hot">
+            <span className="dash-kpi-l">Double désavantage</span>
+            <b>{fmt(eqDouars)} <em>douars</em></b>
+            <small>{fmt(eqPop)} habitants · EARI + vulnérabilité</small>
+          </article>
+          <article className="dash-kpi">
+            <span className="dash-kpi-l">Sites candidats</span>
+            <b>{fmt(data.siteConstraints.size || 511)} <em>sites</em></b>
+            <small>dont 37 exclus d&apos;office (parc, crue 100 ans)</small>
+          </article>
+          <article className="dash-kpi warn">
+            <span className="dash-kpi-l">Plans santé</span>
+            <b>{fmt(plansTotal)} <em>plans</em></b>
+            <small>précalculés · 3 objectifs, budgets et seuils</small>
+          </article>
+        </section>
+
+        <div className="method-grid">
+          <main className="method-main">
+            <section className="method-card" id="method-distance" data-method-section><h2>1. Le message central : la distance n&apos;est pas l&apos;accès</h2>
           {hi && all ? (
             <>
               <div className="gap">
@@ -212,10 +307,10 @@ export default function MethodView() {
 
         <EariSection T={T} />
 
-        <section><h2>2. La chaîne de calcul</h2>
+        <section className="method-card" id="method-chain" data-method-section><h2>2. La chaîne de calcul</h2>
           <ol className="steps">
             <li><b>Données</b> : douars et population (HCP RGPH 2024), routes et équipements (OpenStreetMap, listes officielles), relief (Copernicus 30 m), population fine (WorldPop 2024), neige et pluie (ERA5).</li>
-            <li><b>Géolocalisation</b> : le fichier HCP n&apos;a pas de coordonnées ; les douars localisés portent une confiance haute ({confN.high}) ou moyenne ({confN.medium}) ; {unlocatedCount} douars restent sans coordonnées et sont exclus de la carte, jamais inventés.</li>
+            <li><b>Géolocalisation</b> : le fichier HCP n&apos;a pas de coordonnées ; les douars localisés portent une confiance haute ({confN.high}) ou moyenne ({confN.medium}) ; {unlocated} douars restent sans coordonnées et sont exclus de la carte, jamais inventés.</li>
             <li><b>Temps de trajet</b> : marche jusqu&apos;à la route selon la pente (loi de Tobler), puis trajet en voiture sur le réseau routier. En hiver, la marche est 1,5 fois plus lente, davantage au-dessus de 1 200 m.</li>
             <li><b>Score d&apos;isolement (0–100)</b> : combine le temps vers chaque service par rapport à son seuil :
               <table className="bt mini"><thead><tr><th>Service</th><th className="num">Seuil</th><th className="num">Poids</th></tr></thead>
@@ -227,7 +322,7 @@ export default function MethodView() {
           </ol>
         </section>
 
-        <section><h2>3. Qualité du modèle M1</h2>
+        <section className="method-card" id="method-m1" data-method-section><h2>3. Qualité du modèle M1</h2>
           <p>Validation croisée par commune (le modèle n&apos;a jamais vu la commune qu&apos;il prédit). Erreur moyenne : <b>{full ? fmt(full.mae, 1) : "–"} min</b>, contre {base ? fmt(base.mae, 1) : "–"} min pour une estimation naïve.</p>
           {T.m1.length > 0 && (
             <table className="bt"><thead><tr><th>Douars</th><th className="num">Nombre</th><th className="num">Erreur moyenne</th><th className="num">R²</th><th className="num">Intervalle 80 % respecté</th></tr></thead>
@@ -245,7 +340,7 @@ export default function MethodView() {
 
         <Importance T={T} />
 
-        <section className="cols">
+        <section className="method-card cols" id="method-sensitivity" data-method-section>
           <div><h2>4. Sensibilité au seuil</h2>
             {T.thr.length > 0 && (
               <table className="bt"><thead><tr><th>Seuil santé</th><th className="num">Habitants au-delà</th><th className="num">Part de la population</th></tr></thead>
@@ -278,7 +373,7 @@ export default function MethodView() {
 
         <Sensitivity rows={T.sens} />
 
-        <section><h2>7. Équité</h2>
+        <section className="method-card" id="method-equity" data-method-section><h2>7. Équité</h2>
           {T.eq.length > 0 && (
             <table className="bt"><thead><tr><th>Groupe de vulnérabilité</th><th className="num">Habitants</th><th className="num">Temps moyen hiver</th><th className="num">À moins de {t} min</th></tr></thead>
               <tbody>{T.eq.map((r) => (
@@ -291,7 +386,7 @@ export default function MethodView() {
 
         <Gallery />
 
-        <section className="cols small">
+        <section className="method-card cols small" id="method-limits" data-method-section>
           <div><h2>Hypothèses</h2><ul>{ASSUMPTIONS.map((x) => <li key={x}>{x}</li>)}</ul></div>
           <div><h2>Limites</h2><ul>
             {CAVEATS.map((x) => <li key={x}>{x}</li>)}
@@ -303,14 +398,27 @@ export default function MethodView() {
         </section>
 
         {lic && (
-          <section className="small"><h2>Licences et attributions (API)</h2>
+          <section className="method-card" id="method-licences" data-method-section><h2>Licences et attributions (API)</h2>
             <ul>{Object.entries(lic).map(([k, v]) => <li key={k}><b>{k}</b> : {String(v)}</li>)}</ul>
           </section>
         )}
-        <footer className="pf">
-          Source des données de la page : {data.source === "api" ? "API RifAccess et " : ""}output/tables (validation sur données, {String(data.manifest.generated_at).slice(0, 10)}), output/handoff (contrat v{data.manifest.schema_version}), config/parameters.yml. Documents : docs/desk-validation.md, docs/final-report.md, models/m1_village_access/CARD.md.
+          </main>
+          <aside className="method-toc" aria-label="Sommaire de la méthode">
+            <div className="method-toc-head"><b>Sommaire</b><span>Méthode &amp; limites</span></div>
+            <nav>
+              {METHOD_TOC.map(([id, label]) => (
+                <a key={id} href={`#${id}`} className={active === id ? "on" : ""} onClick={() => setActive(id)}>{label}</a>
+              ))}
+            </nav>
+            <p className="method-toc-note">Chiffres calculés sur données · validation desk, pas terrain. Sources et licence détaillées en bas de page.</p>
+          </aside>
+        </div>
+
+        <footer className="method-footer">
+          <span>Source des données : {data.source === "api" ? "API RifAccess et " : ""}output/tables (validation sur données, {String(data.manifest.generated_at).slice(0, 10)}), output/handoff (contrat v{data.manifest.schema_version}), config/parameters.yml.</span>
+          <span>Documents : docs/desk-validation.md · docs/final-report.md · models/m1_village_access/CARD.md.</span>
         </footer>
-      </article>
+      </div>
     </section>
   );
 }
