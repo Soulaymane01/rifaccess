@@ -400,8 +400,11 @@ def build_road_graph_and_gateways(
     bbox_4326: tuple[float, float, float, float],
     dem_arr: np.ndarray,
     dem_transform,
+    slug: str,
 ) -> tuple[pd.DataFrame, dict[str, csr_matrix]]:
     """Extract OSM roads, densify gateways <=200m, build connected seasonal sparse graphs."""
+    if not slug or not slug.strip():
+        raise ValueError("slug must be a non-empty province slug")
     print("Step 2: Extracting OSM roads and building connected seasonal road graph...")
     t0 = time.time()
     pbf = RAW_DIR / "osm" / "morocco-latest.osm.pbf"
@@ -563,7 +566,7 @@ def build_road_graph_and_gateways(
     gw_4326 = gw_gdf.to_crs("EPSG:4326")
     gw_gdf["lat"] = gw_4326.geometry.y
     gw_gdf["lon"] = gw_4326.geometry.x
-    gw_gdf.drop(columns=["geometry"]).to_parquet(INTERIM_DIR / "chefchaouen_gateways.parquet", index=False)
+    gw_gdf.drop(columns=["geometry"]).to_parquet(INTERIM_DIR / f"{slug}_gateways.parquet", index=False)
 
     edges_df = pd.DataFrame(
         {
@@ -578,7 +581,7 @@ def build_road_graph_and_gateways(
             "time_winter_severe_min": season_weights["winter_severe"],
         }
     )
-    edges_df.to_parquet(INTERIM_DIR / "chefchaouen_road_edges.parquet", index=False)
+    edges_df.to_parquet(INTERIM_DIR / f"{slug}_road_edges.parquet", index=False)
 
     print(f"Built connected road graph: {n_nodes:,} gateways, {len(u_arr)//2:,} edges in {time.time() - t0:.1f}s")
     return gw_gdf.drop(columns=["geometry"]), graphs
@@ -1119,19 +1122,21 @@ def aggregate_and_plot(
     def draw_priority_panel(ax, communes_m, provinces_m, roads_m, hillshade):
         draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=hillshade, commune_fill="#E5E7EB")
         valid_c = prov_m[prov_m["mean_isolation_score_winter"].notna()]
-        valid_c.plot(column="mean_isolation_score_winter", ax=ax, cmap=iso_cmap, norm=iso_norm, alpha=0.82, edgecolor="none", zorder=1.5)
+        if not valid_c.empty:
+            valid_c.plot(column="mean_isolation_score_winter", ax=ax, cmap=iso_cmap, norm=iso_norm, alpha=0.82, edgecolor="none", zorder=1.5)
         draw_base_context(ax, communes_m, provinces_m, roads_m=roads_m, hillshade=(None, None), draw_commune_fill=False)
         top5 = valid_c.nsmallest(5, "priority_rank").copy()
-        top5["rank_lbl"] = top5.apply(lambda r: f"#{int(r['priority_rank'])} {r['commune_name_fr']}", axis=1)
-        place_labels_no_overlap(
-            ax,
-            top5,
-            "rank_lbl",
-            fontsize=8.0,
-            bold=True,
-            offsets_m={"Tassift": (0.0, -2500.0), "Tizgane": (1500.0, 2200.0)},
-            min_dist_m=6000.0,
-        )
+        if not top5.empty:
+            top5["rank_lbl"] = top5.apply(lambda r: f"#{int(r['priority_rank'])} {r['commune_name_fr']}", axis=1)
+            place_labels_no_overlap(
+                ax,
+                top5,
+                "rank_lbl",
+                fontsize=8.0,
+                bold=True,
+                offsets_m={"Tassift": (0.0, -2500.0), "Tizgane": (1500.0, 2200.0)},
+                min_dist_m=6000.0,
+            )
         handles = []
         for i in range(len(iso_bins) - 1):
             cnt = int(((valid_c["mean_isolation_score_winter"] >= iso_bins[i]) & (valid_c["mean_isolation_score_winter"] < iso_bins[i + 1])).sum())
@@ -1204,7 +1209,7 @@ def verify_quality_gates(df: pd.DataFrame) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Stage 05 — Two-Leg Multimodal Access Engine.")
-    parser.add_argument("--province", default="Chefchaouen", help="Target province (default: Chefchaouen)")
+    parser.add_argument("--province", required=True, help="Target province (e.g. Chefchaouen, Al Hoceima)")
     args = parser.parse_args()
 
     province_name = args.province
@@ -1234,7 +1239,7 @@ def main() -> None:
         float(prov_bounds[2] + 0.30),
         float(prov_bounds[3] + 0.25),
     )
-    gw_df, graphs = build_road_graph_and_gateways(road_bbox, dem_arr, dem_transform)
+    gw_df, graphs = build_road_graph_and_gateways(road_bbox, dem_arr, dem_transform, slug=slug)
 
     # 4. Two-leg access times + E2SFCA (only located facilities inside bbox)
     fac_in_bbox = fac_located.cx[road_bbox[0]:road_bbox[2], road_bbox[1]:road_bbox[3]].copy().reset_index(drop=True)
