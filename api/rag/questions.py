@@ -1,0 +1,31 @@
+"""A small French evaluation set for the RAG MVP.
+
+These are not "leaderboard" questions; they are the questions a planner or a
+jury is likely to ask, with a checkable fact in the answer.
+"""
+
+from __future__ import annotations
+
+QUESTIONS: list[dict[str, str]] = [
+    {"id": "q01", "question": "Combien de douars compte le pilote de Chefchaouen ?", "intent": "aggregate", "check": r"792"},
+    {"id": "q02", "question": "Combien de communes compte le pilote ?", "intent": "aggregate", "check": r"27"},
+    {"id": "q03", "question": "Combien de douars sont non localisés dans le pilote ?", "intent": "aggregate", "check": r"212"},
+    {"id": "q04", "question": "Combien de personnes sont au-delà de 60 min d'un centre de santé en hiver ?", "intent": "aggregate", "check": r"38[\s ]?534"},
+    {"id": "q05", "question": "Quelle est la couverture à 60 min pour les douars localisés ?", "intent": "aggregate", "check": r"85[,.]4"},
+    {"id": "q06", "question": "Quels sont les 5 douars les plus isolés selon l'EARI ?", "intent": "ranking", "check": r"EARI"},
+    {"id": "q07", "question": "Donne-moi le profil de Tassift.", "intent": "profile", "check": r"Tassift"},
+    {"id": "q08", "question": "Quelle est la population de la commune de Bni Selmane ?", "intent": "profile", "check": r"Bni Selmane"},
+    {"id": "q09", "question": "Quelles sont les 3 communes les plus prioritaires ?", "intent": "ranking", "check": r"Tassift"},
+    {"id": "q10", "question": "Quel est le plan 8M/60 équilibré pour la santé ?", "intent": "scenario", "check": r"9[\s ]?198|3[,.]49"},
+    {"id": "q11", "question": "Quel est le plan 8M/60 équité d'abord ?", "intent": "scenario", "check": r"4[\s ]?969|1[,.]46"},
+    {"id": "q12", "question": "Quelle est la différence entre le plan efficace et le plan équité d'abord à 8M/60 ?", "intent": "scenario", "check": r"équité|equite|equity"},
+    {"id": "q13", "question": "Quel est le plan écoles 4M/30 efficace ?", "intent": "scenario", "check": r"1[\s ]?087|3[,.]04"},
+    {"id": "q14", "question": "Qu'est-ce que l'EARI ?", "intent": "definition", "check": r"accès|acces|saison|capacité|capacite"},
+    {"id": "q15", "question": "Quelle est la performance de M1 ?", "intent": "metrics", "check": r"13[,.]9|15[,.]4|0[,.]58|0[,.]46"},
+    {"id": "q16", "question": "Quelle est la performance de M2 ?", "intent": "metrics", "check": r"0[,.]934|0[,.]954|0[,.]65|0[,.]814"},
+    {"id": "q17", "question": "Qu'est-ce que le service bundle ?", "intent": "definition", "check": r"5|services"},
+    {"id": "q18", "question": "Qu'est-ce que l'ABI ?", "intent": "definition", "check": r"heures|personnes|charge"},
+    {"id": "q19", "question": "Quelles contraintes ont les sites R2 ?", "intent": "constraints", "check": r"inondation|protég|proteg"},
+    {"id": "q20", "question": "Peut-on exporter les données brutes HCP ?", "intent": "data_policy", "check": r"pas|non|interne|redistribuable"},
+    {"id": "q21", "question": "Bonjour, que peux-tu faire ?", "intent": "help", "check": r"douar|scénario|scenario"},
+]

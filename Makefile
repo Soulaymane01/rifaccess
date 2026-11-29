@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 
-.PHONY: help data data-list data-check env test lint clean dashboard school-validation capacity-pressure engineering-evidence
+.PHONY: help data data-list data-check env test lint clean dashboard rag-api rag-eval school-validation capacity-pressure engineering-evidence
 
 help:
 	@echo "RifAccess — make targets"
@@ -79,3 +79,12 @@ DASHBOARD_PORT ?= 5175
 dashboard:
 	@echo "RifAccess dashboard: http://localhost:$(DASHBOARD_PORT)/dashboard/"
 	python3 -m http.server $(DASHBOARD_PORT)
+
+
+RAG_PORT ?= 8001
+
+rag-api:
+	PYTHONPATH=src:. .venv/bin/python -m uvicorn api.rag_main:app --host 0.0.0.0 --port $(RAG_PORT)
+
+rag-eval:
+	.venv/bin/python scripts/eval_rag.py --url http://localhost:$(RAG_PORT)

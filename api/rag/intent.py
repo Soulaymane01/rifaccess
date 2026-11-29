@@ -1,0 +1,204 @@
+"""Deterministic intent routing for the RAG MVP.
+
+The LLM does not choose the data tool. A small rule-based router selects a
+parameterized query, which keeps numeric answers exact and auditable. The LLM
+is used later only to explain retrieved facts.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Any
+
+from api.rag.entities import Entity
+from api.rag.config import SERVICE_THRESHOLDS
+
+ACTION_WORDS = {
+    "help": ("bonjour", "salut", "hello", "aide", "que peux-tu", "comment utiliser", "capacités"),
+    "ranking": ("top ", "classement", "plus isoles", "plus isolés", "plus isolees", "plus isolées",
+                "les plus", "pires", "meilleurs", "prioritaires", "rang", "classer"),
+    "aggregate": ("combien", "nombre", "population", "personnes", "habitants", "part ", "pourcentage",
+                  "au-dela", "au-delà", "plus de", "depasse", "dépasse", "couverture", "couvre"),
+    "scenario": ("scenario", "scénario", "plan", "budget", "million", "millions", "m mad", "investir",
+                 "equite", "équité", "efficace", "equilibre", "équilibré", "objectif", "sites proposes"),
+    "metrics": ("mae", "rmse", "auc", "average precision", "intervalle", "performance", "modele",
+                "modèle", "m1", "m2", "précision", "precision"),
+    "definition": ("eori", "eari", "qu'est-ce", "qu est ce", "difference", "différence", "comment",
+                   "pourquoi", "methode", "méthode", "signifie", "definition", "définition", "rai",
+                   "abi", "service bundle", "indice", "isolement", "limites"),
+    "constraints": ("contrainte", "contraintes", "inondation", "inondations", "flood",
+                    "protege", "protégé", "proteges", "protégés", "foret", "forêt",
+                    "riviere", "rivière", "site candidat", "sites candidats",
+                    "eligible", "éligible", "eligibles", "éligibles"),
+    "data_policy": ("donnees brutes", "données brutes", "export", "excel", "hcp", "data_supp", "licence"),
+    "general": ("comment fonctionne", "comment marche", "a quoi sert", "à quoi sert",
+                "presente le projet", "présente le projet", "resume le projet", "résume le projet",
+                "explique le projet", "explique-moi le projet", "explique moi le projet", "but du projet", "systeme", "système"),
+}
+
+
+@dataclass
+class Intent:
+    name: str
+    params: dict[str, Any] = field(default_factory=dict)
+    entities: list[Entity] = field(default_factory=list)
+    raw: str = ""
+    confidence: str = "high"
+
+    @property
+    def entity(self) -> Entity | None:
+        return self.entities[0] if self.entities else None
+
+
+def _norm(text: str) -> str:
+    from api.rag.entities import normalize
+    return normalize(text)
+
+
+def _has(text: str, group: str) -> bool:
+    # Word-boundary matching avoids false positives such as "rai" in
+    # "contraintes" or "m1" in an arbitrary identifier.
+    for word in ACTION_WORDS[group]:
+        phrase = word.strip()
+        if phrase and re.search(r"(?<!\w)" + re.escape(phrase) + r"(?!\w)", text):
+            return True
+    return False
+
+
+def parse_budget(text: str) -> float | None:
+    # "8 millions", "8M", "8 m mad", "8000000 MAD"
+    m = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:m|million|millions)\b", text, re.IGNORECASE)
+    if m:
+        return float(m.group(1).replace(",", ".")) * 1_000_000
+    # A bare 13-digit douar code is not a budget. Only accept a plain
+    # number when it is explicitly framed as money and has a plausible length.
+    m = re.search(r"(\d{6,9})\s*(?:mad|dh|dirham)\b", text, re.IGNORECASE)
+    if m:
+        return float(m.group(1))
+    return None
+
+
+def parse_threshold(text: str, service: str) -> int:
+    m = re.search(r"(\d{2,3})\s*(?:min|minutes)", text)
+    if m:
+        return int(m.group(1))
+    return SERVICE_THRESHOLDS[service]
+
+
+def parse_service(text: str) -> str:
+    if any(w in text for w in ("ecole", "école", "ecoles", "écoles", "scolaire", "school")):
+        return "school"
+    if any(w in text for w in ("college", "collège")):
+        return "college"
+    if any(w in text for w in ("hopital", "hôpital", "hospital")):
+        return "hospital"
+    if any(w in text for w in ("route", "piste", "goudron")):
+        return "road"
+    return "health"
+
+
+def parse_objective(text: str) -> str:
+    if any(w in text for w in ("equite", "équité", "equity", "vulnerable", "vulnérable", "plus vulnerables")):
+        return "equity_first"
+    if any(w in text for w in ("equilibre", "équilibré", "balanced", "compromis")):
+        return "balanced"
+    if any(w in text for w in ("efficace", "efficient", "couverture maximale", "plus de monde")):
+        return "efficient"
+    return ""
+
+
+def parse_metric(text: str) -> str:
+    if any(w in text for w in ("eori", "eari", "indice de priorite", "indice de priorité")):
+        return "eari"
+    if any(w in text for w in ("ancien score", "score historique", "isolation_score")):
+        return "old"
+    if any(w in text for w in ("ecole", "école", "scolaire")):
+        return "school"
+    if "hopital" in text or "hôpital" in text:
+        return "hospital"
+    if "route" in text:
+        return "road"
+    return "health"
+
+
+def parse_top_n(text: str, default: int = 5) -> int:
+    m = re.search(r"(?:top|les)\s+(\d{1,2})", text)
+    if m:
+        return max(1, min(int(m.group(1)), 25))
+    m = re.search(r"(\d{1,2})\s+(?:douars|communes|villages)", text)
+    if m:
+        return max(1, min(int(m.group(1)), 25))
+    return default
+
+
+def parse_confidence(text: str) -> str:
+    if "haute confiance" in text or "high confidence" in text:
+        return "high"
+    if "tous" in text or "toutes" in text or "all" in text:
+        return "all"
+    return "located"
+
+
+def route(message: str, entities: list[Entity], history: list[dict[str, Any]] | None = None) -> Intent:
+    text = _norm(message)
+    original = message.strip()
+    service = parse_service(text)
+    params: dict[str, Any] = {
+        "service": service,
+        "objective": parse_objective(text),
+        "metric": parse_metric(text),
+        "top_n": parse_top_n(original),
+        "budget": parse_budget(original),
+        "threshold": parse_threshold(original, service),
+        "confidence": parse_confidence(text),
+        "compare": any(w in text for w in ("difference", "différence", "compare", "comparer", "versus", "vs")),
+    }
+
+    # Follow-up: "et à Tassift ?" or "et pour 12M ?"
+    if history:
+        last = history[-1]
+        if last.get("entity") and not entities:
+            # Re-use the previous entity when the message is short and has a
+            # follow-up marker.
+            if len(text.split()) <= 5 and any(text.startswith(p) for p in ("et ", "et a ", "et à ")):
+                entities = [last["entity"]]
+        if last.get("params", {}).get("service") and "service" not in text:
+            params["service"] = last["params"]["service"]
+
+    # Data policy and explicit refusals take precedence.
+    if _has(text, "data_policy"):
+        return Intent("data_policy", params, entities, original, "high")
+
+    # Definitions/metrics before profile, otherwise "profil de X" could be
+    # swallowed by a generic question.
+    if _has(text, "metrics") and not _has(text, "scenario"):
+        return Intent("metrics", params, entities, original, "high")
+    if _has(text, "scenario") or params["budget"] is not None:
+        return Intent("scenario", params, entities, original, "high")
+
+    if _has(text, "ranking"):
+        if "commune" in text and entities and entities[0].kind == "commune":
+            params["scope"] = "commune_ranking"
+        return Intent("ranking", params, entities, original, "high")
+
+    if _has(text, "general") and not entities:
+        return Intent("general", params, entities, original, "high")
+    if _has(text, "definition") and not entities:
+        return Intent("definition", params, entities, original, "high")
+    if _has(text, "definition") and entities and any(w in text for w in ("eori", "eari", "difference", "différence", "limites", "method", "méthode")):
+        return Intent("definition", params, entities, original, "high")
+
+    if _has(text, "constraints"):
+        return Intent("constraints", params, entities, original, "high")
+
+    if _has(text, "aggregate"):
+        return Intent("aggregate", params, entities, original, "high")
+
+    if entities:
+        return Intent("profile", params, entities, original, "high")
+
+    if _has(text, "help") or len(text.split()) <= 2:
+        return Intent("help", params, entities, original, "high")
+
+    return Intent("unknown", params, entities, original, "low")

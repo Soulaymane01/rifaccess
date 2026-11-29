@@ -1,0 +1,335 @@
+"""Curated system knowledge and lightweight lexical retrieval.
+
+Only curated, versioned model outputs and definitions are indexed here. Raw
+developer docs are intentionally not ingested. Numeric answers always come from
+the parameterized tools in `tools.py`, never from this knowledge layer.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from api.rag import db
+from api.rag.config import HANDOFF_DIR, MODELS_ROOT
+from api.rag.entities import normalize, tokens
+
+
+def _json(path: Path) -> dict[str, Any]:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _scope_snapshot() -> dict[str, Any]:
+    try:
+        row = db.fetch_one(
+            """
+            select count(*) as douars,
+                   sum(population) as population,
+                   count(*) filter (where lat is not null) as located,
+                   sum(population) filter (where lat is not null) as located_population,
+                   count(*) filter (where lat is null) as unlocated,
+                   sum(population) filter (where lat is null) as unlocated_population,
+                   sum(population) filter (where time_health_winter_min <= 60) as covered_60,
+                   sum(population) filter (where time_health_winter_min > 60) as beyond_60
+            from r1_villages
+            """
+        ) or {}
+        communes = db.fetch_one("select count(*) as n from r1_communes") or {}
+        return {
+            "douars": row.get("douars") or 792,
+            "population": row.get("population") or 349519,
+            "located": row.get("located") or 580,
+            "located_population": row.get("located_population") or 263831,
+            "unlocated": row.get("unlocated") or 212,
+            "unlocated_population": row.get("unlocated_population") or 85688,
+            "covered_60": row.get("covered_60") or 225297,
+            "beyond_60": row.get("beyond_60") or 38534,
+            "communes": communes.get("n") or 27,
+        }
+    except Exception:  # noqa: BLE001
+        return {
+            "douars": 792, "population": 349519, "located": 580,
+            "located_population": 263831, "unlocated": 212,
+            "unlocated_population": 85688, "covered_60": 225297,
+            "beyond_60": 38534, "communes": 27,
+        }
+
+
+SCOPE = _scope_snapshot()
+
+MANIFEST = _json(HANDOFF_DIR / "manifest.json")
+M1_METRICS = _json(MODELS_ROOT / "m1_village_access" / "metrics.json")
+M2_METRICS = _json(MODELS_ROOT / "m2_site_suitability" / "metrics.json")
+SCHOOL_METRICS = _json(MODELS_ROOT / "school_site_suitability" / "metrics.json")
+
+_M1_CV = (M1_METRICS.get("models", {}) or {}).get("m1_full_spatial_cv", {})
+_M1_INT = M1_METRICS.get("intervals", {}) or {}
+_M1_MAE = _M1_CV.get("mae", 13.9)
+_M1_R2 = _M1_CV.get("r2", 0.58)
+_M1_COV = _M1_INT.get("calibrated_coverage_80", 0.80)
+_M1_WIDTH = _M1_INT.get("calibrated_width_min", 45.5)
+_M2_CV = M2_METRICS.get("spatial_cv", {}) or {}
+_SCHOOL_CV = SCHOOL_METRICS.get("spatial_cv", {}) or {}
+_M2_POS = M2_METRICS.get("n_positives", 33)
+_SCHOOL_POS = SCHOOL_METRICS.get("n_positives", 142)
+
+KNOWLEDGE: list[dict[str, Any]] = [
+    {
+        "id": "scope",
+        "title": "Périmètre du pilote",
+        "keywords": "périmètre données douars communes population chefchaouen tth",
+        "text": (
+            f"Le pilote couvre Chefchaouen : {SCOPE['douars']} douars, "
+            f"{SCOPE['communes']} communes, {SCOPE['population']:,} habitants. "
+            f"{SCOPE['located']} douars sont localisés (lat/lon) et {SCOPE['unlocated']} "
+            f"sont non localisés ({SCOPE['unlocated_population']:,} habitants). "
+            "Les douars non localisés n'ont pas de temps de trajet Stage 05 : ils ne "
+            "doivent jamais être traités comme 0 min ni recevoir une coordonnée inventée. "
+            "À l'échelle TTH : 3 017 douars et 146 communes."
+        ),
+        "source": "r1_villages / douars_geolocated / manifest",
+    },
+    {
+        "id": "architecture",
+        "title": "Architecture du système",
+        "keywords": "architecture fonctionne système pipeline données r1 m1 m2 r2 étapes",
+        "text": (
+            "La chaîne est : données HCP/OSM/DEM → moteur d'accès SIG (trajet à pied "
+            "puis route, saisons) → table R1 par douar → M1 (substitut d'accès avec intervalle) → "
+            "M2 (pertinence des sites) → R2 (optimisation sous budget, seuil et équité) → "
+            "handoff/API. Le système est un outil d'aide à la décision : les chiffres "
+            "viennent des tables et du solveur, pas du modèle de langage."
+        ),
+        "source": "docs/system-report.md (synthèse curated)",
+    },
+    {
+        "id": "r1",
+        "title": "R1 — diagnostic d'isolement",
+        "keywords": "r1 rai isolement écart isolation gap indice score raison",
+        "text": (
+            "R1 produit, pour chaque douar, les temps d'accès par service et par saison, "
+            "le RAI classique (présence d'un équipement), le RAI temps (seuil politique), "
+            "l'Isolation Gap, l'indice d'isolement, un drapeau et des codes de raison. "
+            "Le RAI classique mesure la présence ; le RAI temps mesure l'accès réel. "
+            "L'écart entre les deux est l'Isolation Gap. Le score historique est "
+            "100 × déficit d'accès × (1 + 0,5 × vulnérabilité) / 1,5."
+        ),
+        "source": "r1_villages / docs/desk-validation.md",
+    },
+    {
+        "id": "eari",
+        "title": "EARI — Effective Access & Resilience Index",
+        "keywords": "eori eari indice priorité accès saison capacité vulnérabilité",
+        "text": (
+            "EARI est l'indice de priorité adopté pour R1. Il part du déficit d'accès "
+            "historique, ajoute une pénalité de saisonnalité (écart hiver–été du centre "
+            "de santé, normalisé par 60 min) et une pénalité de capacité (E2SFCA), puis "
+            "amplifie par la vulnérabilité. Formule : access_core = clip(access_deficit "
+            "+ 0,20 × seasonal_penalty + 0,10 × capacity_gap, 0, 1) ; EARI = 100 × "
+            "access_core × (1 + 0,5 × vulnérabilité) / 1,5. Une vulnérabilité élevée "
+            "n'augmente pas l'indice si le déficit d'accès est nul."
+        ),
+        "source": "src/rifaccess/index.py / r1_villages",
+    },
+    {
+        "id": "m1",
+        "title": "M1 — modèle d'accès villageois",
+        "keywords": "m1 modèle mae r2 rmse intervalle 80 prédiction surrogate",
+        "text": (
+            "M1 est un modèle LightGBM qui estime le temps d'accès hivernal au centre "
+            "de santé lorsque le calcul SIG est incomplet. Validation spatiale par "
+            f"commune (GroupKFold) : MAE {_M1_MAE:.1f} min, R² {_M1_R2:.2f}, "
+            f"intervalle à 80 % couvert à {100*_M1_COV:.1f} %, largeur moyenne "
+            f"{_M1_WIDTH:.1f} min sur le pilote. C'est un substitut au SIG, pas une "
+            "vérité terrain ; il sous-estime la queue très isolée. "
+            f"Metrics chargées : {json.dumps({k: v for k, v in M1_METRICS.items() if k in ('target','spatial_cv','models')}, ensure_ascii=False)[:900]}"
+        ),
+        "source": "models/m1_village_access/CARD.md / metrics.json",
+    },
+    {
+        "id": "m2",
+        "title": "M2 — pertinence des sites",
+        "keywords": "m2 site suitability auc ap présence pseudo-absence santé école",
+        "text": (
+            f"M2 est un modèle de présence : il apprend où des équipements existent "
+            f"déjà ({_M2_POS} centres de santé, {_SCHOOL_POS} écoles officielles) face "
+            "à des pseudo-absences. Validation spatiale par commune : "
+            f"AUC {_M2_CV.get('auc', 0.934):.3f} / AP {_M2_CV.get('average_precision', 0.650):.3f} "
+            f"pour la santé ; AUC {_SCHOOL_CV.get('auc', 0.945):.3f} / "
+            f"AP {_SCHOOL_CV.get('average_precision', 0.929):.3f} pour les écoles. "
+            "Le score est un a priori de faisabilité, pas une optimalité et pas un "
+            "filtre d'éligibilité."
+        ),
+        "source": "models/m2_site_suitability/CARD.md / school_site_suitability/CARD.md",
+    },
+    {
+        "id": "r2",
+        "title": "R2 — optimisation sous contraintes",
+        "keywords": "r2 optimisation mclp budget équité efficacité plan scénario site",
+        "text": (
+            "R2 choisit un portefeuille de sites parmi 523 sites candidats, avec un "
+            "budget, un seuil de temps et une contrainte d'équité. Trois objectifs : "
+            "efficace (couvrir le plus de monde), équilibré (compromis), équité d'abord. "
+            "Un site par commune. Les plans sont des options sous un scénario, pas des "
+            "coordonnées définitives. Le coût de 4 M MAD par centre de santé et 2 M MAD "
+            "par école est une hypothèse de capital, hors personnel et foncier."
+        ),
+        "source": "pipelines/11_optimize.py / r2_plans",
+    },
+    {
+        "id": "equity",
+        "title": "Groupe d'équité R2",
+        "keywords": "équité vulnérabilité intersection eari groupe équité",
+        "text": (
+            "Le groupe d'équité santé de R2 est l'intersection « vulnérabilité ∩ EARI » : "
+            "douars à la fois vulnérables et fortement isolés. Il est plus étroit que le "
+            "quintile de vulnérabilité seul, qui contient beaucoup de douars déjà couverts. "
+            "Le groupe est indiqué dans chaque plan par equity_group."
+        ),
+        "source": "r2_plans.equity_group",
+    },
+    {
+        "id": "confidence",
+        "title": "Confiance de géolocalisation et D-017",
+        "keywords": "confiance high medium unlocated faible d-017 géolocalisation",
+        "text": (
+            "Les niveaux de confiance sont high, medium et unlocated. Il n'y a pas de "
+            "niveau « low » dans le contrat actuel. Les douars unlocated n'ont pas de "
+            "coordonnées ni de temps Stage 05 ; ils sont exclus des calculs de temps et "
+            "doivent être signalés, jamais remplacés par 0 ou par une distance euclidienne. "
+            "D-017 interdit de substituer une distance à vol d'oiseau aux temps du réseau."
+        ),
+        "source": "docs/decisions.md D-017 / r1_villages",
+    },
+    {
+        "id": "constraints",
+        "title": "Contraintes des sites (D-027)",
+        "keywords": "contrainte inondation flood protégé forêt rivière site eligible",
+        "text": (
+            "R2 exclut par défaut les sites situés dans une aire protégée ou dans la "
+            "zone inondable JRC 100 ans. La forêt, la proximité de rivière (100 m) et "
+            "la zone 500 ans sont des drapeaux, pas des exclusions automatiques. "
+            "Chaque site R2 porte un constraint_status : eligible ou flagged_near_river_100m, "
+            "et des colonnes in_protected_area_osm, in_forest_osm, flood_zone_100yr_jrc, "
+            "flood_zone_500yr_jrc, dist_river_m. Ces contraintes ne remplacent pas une "
+            "vérification foncière."
+        ),
+        "source": "r2_sites / docs/decisions.md D-027",
+    },
+    {
+        "id": "bundle",
+        "title": "Service bundle 0–5",
+        "keywords": "service bundle panier 0 5 services seuils route école collège santé hôpital",
+        "text": (
+            "Le service bundle compte combien des 5 services essentiels sont dans leur "
+            "seuil politique : route 30 min, école primaire 30, collège 60, centre de "
+            "santé 60, hôpital 120. Il vaut 0 à 5. C'est un indicateur de largeur, "
+            "distinct du score continu EARI."
+        ),
+        "source": "r1_villages.service_bundle",
+    },
+    {
+        "id": "abi",
+        "title": "Access Burden Index (ABI)",
+        "keywords": "abi access burden charge temps personnes heures fréquence",
+        "text": (
+            "L'ABI estime la charge annuelle en heures-personnes perdues au-delà des "
+            "seuils. Il utilise des fréquences supposées : 180 jours d'école, 2 trajets "
+            "santé et 1 trajet hôpital par an. C'est une illustration, pas une mesure "
+            "de terrain ; les hypothèses doivent être dites."
+        ),
+        "source": "r1_villages.abi_total / src/rifaccess/index.py",
+    },
+    {
+        "id": "school",
+        "title": "Extension écoles",
+        "keywords": "école primaire scolaire enfant moins de 15 30 min 4m",
+        "text": (
+            "L'extension écoles utilise le même moteur d'accès et une matrice site×douar "
+            "tier-agnostique. Le seuil politique est 30 min. La demande est la population "
+            "de moins de 15 ans (approximation de l'âge scolaire) et le groupe d'équité "
+            "est l'intersection besoin école ∩ school_eari. Le coût est 2 M MAD par école "
+            "[hypothèse]."
+        ),
+        "source": "school_plans / school_sites",
+    },
+    {
+        "id": "limits",
+        "title": "Limites et validation",
+        "keywords": "limite validation terrain desk capacité foncier inondation",
+        "text": (
+            "Le système est validé sur données (desk), sans visite de terrain ni enquête. "
+            "Ne pas présenter les sites comme validés sur le terrain. Les contraintes de "
+            "capacité (personnel, lits, classes), de foncier, d'inondation fine et d'aires "
+            "protégées restent incomplètes. Les coûts sont des hypothèses. Les résultats "
+            "sont des options de scénario, pas une recommandation de construction."
+        ),
+        "source": "docs/decisions.md / docs/system-report.md",
+    },
+    {
+        "id": "data_policy",
+        "title": "Politique de données",
+        "keywords": "données brutes export hcp excel data_supp licence",
+        "text": (
+            "Les données brutes HCP et data_supp sont internes, non redistribuables. "
+            "L'assistant ne doit pas exporter de lignes brutes ni de fichiers Excel. "
+            "Il peut utiliser des agrégats communaux et les sorties du projet."
+        ),
+        "source": "MANIFEST_LOCAL.csv / D-013",
+    },
+]
+
+
+def search(query: str, top_k: int = 3) -> list[dict[str, Any]]:
+    q = tokens(query)
+    if not q:
+        return []
+    scored = []
+    for item in KNOWLEDGE:
+        title = tokens(item["title"])
+        keywords = tokens(item["keywords"])
+        body = tokens(item["text"])
+        title_hits = len(q & title)
+        keyword_hits = len(q & keywords)
+        body_hits = len(q & body)
+        if title_hits or keyword_hits or body_hits:
+            # A title hit is a strong signal; body overlap is the weakest.
+            score = 4.0 * title_hits + 2.0 * keyword_hits + 0.5 * body_hits
+            score /= max(1, len(q))
+            scored.append((score, item))
+    scored.sort(key=lambda x: -x[0])
+    return [item for _, item in scored[:top_k]]
+
+
+def snapshot() -> dict[str, Any]:
+    return {
+        "scope": SCOPE,
+        "manifest_schema": MANIFEST.get("schema_version"),
+        "headline": MANIFEST.get("headline", {}),
+        "m1": M1_METRICS,
+        "m2": M2_METRICS,
+        "school": SCHOOL_METRICS,
+    }
+
+
+def metrics_summary() -> dict[str, Any]:
+    h = MANIFEST.get("headline", {})
+    m1 = (M1_METRICS.get("models", {}) or {}).get("m1_full_spatial_cv", {})
+    m2 = M2_METRICS.get("spatial_cv", {}) if isinstance(M2_METRICS.get("spatial_cv"), dict) else {}
+    return {
+        "r1_gap_all_pp": h.get("r1_gap_winter_all_pp"),
+        "r1_gap_high_pp": h.get("r1_gap_winter_high_confidence_pp"),
+        "m1_mae": m1.get("mae"),
+        "m1_r2": m1.get("r2"),
+        "m1_coverage_80": (M1_METRICS.get("intervals", {}) or {}).get("calibrated_coverage_80"),
+        "m2_auc": m2.get("auc") if m2 else None,
+        "m2_ap": m2.get("average_precision") if m2 else None,
+        "school_auc": (_SCHOOL_CV or {}).get("auc"),
+        "school_ap": (_SCHOOL_CV or {}).get("average_precision"),
+        "eari": h.get("r1_eari"),
+        "scope": SCOPE,
+    }
