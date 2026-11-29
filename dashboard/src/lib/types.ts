@@ -1,10 +1,11 @@
 // Shapes of the handoff contract (output/handoff/README.md, schema 1.x) as used by the dashboard.
 // Rows are parsed from CSV, so every column may be null; extra columns are allowed.
 
-export type Confidence = "high" | "medium" | "low";
+/** "unlocated" (team rule since 2026-11-28, zero synthetic fallback): no coordinates, no travel times. "low" kept for older data. */
+export type Confidence = "high" | "medium" | "low" | "unlocated";
 
 export interface Level {
-  id: "very" | "iso" | "watch" | "ok";
+  id: "very" | "iso" | "watch" | "ok" | "na";
   label: string;
   color: string;
   test: (v: Village) => boolean;
@@ -51,6 +52,10 @@ export interface Village {
   school_seasonal_penalty?: number | null;
   nearest_primary_school_id?: string | null;
   nearest_primary_school_name?: string | null;
+  // Contract 1.5.0 (D-028): school demand = HCP 7–12 cohort allocated to the douar.
+  primary_age_population?: number | null;
+  primary_age_share?: number | null;
+  primary_enrollment_pct?: number | null;
   // travel times: time_<service>_<season>_min (winter from the contract; summer/severe from Stage 05 when consistent)
   [key: string]: unknown;
   level: Level;
@@ -73,6 +78,9 @@ export interface Commune {
   mean_vulnerability_pct?: number | null;
   school_equity_intersection_douars?: number | null;
   school_equity_intersection_population?: number | null;
+  school_equity_intersection_children?: number | null;
+  primary_age_population?: number | null;
+  mean_primary_enrollment_pct?: number | null;
   equity_intersection_douars?: number | null;
   equity_intersection_population?: number | null;
   r1_priority_rank: number;
@@ -106,6 +114,22 @@ export interface Site extends Row {
   lon: number;
   lat: number;
   cost_mad: number;
+}
+
+/** One of the 523 feasible sites (Stage 09) with its screening flags and eligibility (dashboard/data/candidate_sites.csv). */
+export interface Candidate extends Row {
+  site_id: string;
+  commune_code: string;
+  commune_name_fr: string;
+  lon: number;
+  lat: number;
+  near_existing_health: number;     // within 1 km of an existing health centre (pipelines/09_sites.py)
+  near_existing_school: number;     // within 1 km of an existing primary school (pipelines/14_school_siting.py)
+  eligible_for_r2: number;          // not in a protected area nor in the JRC 100-year flood zone (D-027)
+  health_candidate: number;         // eligible and new: the sites pipeline 11 gives to the solver
+  school_candidate: number;         // eligible and new: the sites pipeline 14 gives to the solver
+  health_plans: number;             // number of team plans (handoff) that select this site
+  school_plans: number;
 }
 
 export interface Manifest {
@@ -145,6 +169,9 @@ export interface DataBundle {
   severeSummary: SevereSummary | null;
   legs: Map<string, Row>;
   siteConstraints: Map<string, Row>;   // Stage 05c screening flags per candidate site (Mohamed)
+  candidates: Candidate[];             // all 523 feasible sites with eligibility (empty if candidate_sites.csv is missing)
+  candById: Map<string, Candidate>;
+  reach: Map<string, Array<[string, number]>> | null;  // site_id → [douar_code, winter minutes] within 120 min (Stage 05b)
   methodology: Row | null;
   byCode: Map<string, Village>;
   communeByCode: Map<string, Commune>;

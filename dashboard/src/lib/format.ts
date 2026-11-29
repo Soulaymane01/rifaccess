@@ -13,7 +13,7 @@ export const sum = (xs: Array<number | null | undefined>): number => xs.reduce<n
 
 export const SEASON_NAME: Record<Season, string> = { summer: "été", winter: "hiver", severe: "neige forte" };
 export const SEASON_ICON: Record<Season, string> = { summer: "☀", winter: "❄", severe: "❄❄" };
-export const CONF_COLOR: Record<string, string> = { high: "#16a34a", medium: "#d97706", low: "#dc2626" };
+export const CONF_COLOR: Record<string, string> = { high: "#16a34a", medium: "#d97706", low: "#dc2626", unlocated: "#64748b" };
 
 const REASONS: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
   [/^walk_to_paved_road_(\d+)_min$/, (m) => `Route goudronnée à ${m[1]} min à pied`],

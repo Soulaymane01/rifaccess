@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fmt, norm } from "@/lib/format";
 import { getState, selectCommune, selectDouar } from "@/lib/store";
 
@@ -26,6 +26,19 @@ export default function SearchBox() {
   const [items, setItems] = useState<Hit[]>([]);
   const [active, setActive] = useState(-1);
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // « / » focuses the search from anywhere on the map (not while typing in another field).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      e.preventDefault(); inputRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const pick = (it: Hit | undefined) => {
     if (!it) return;
@@ -35,10 +48,10 @@ export default function SearchBox() {
   };
 
   return (
-    <div className="pill search">
-      <span>🔍</span>
+    <div className="pill search" role="search">
+      <svg className="s-ic" width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.75" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M13 13 L17 17" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
       <input
-        id="search" type="search" placeholder="Rechercher un douar, une commune, un code…" autoComplete="off" value={q}
+        ref={inputRef} id="search" type="search" placeholder="Rechercher un douar, une commune…" aria-label="Rechercher un douar, une commune ou un code" autoComplete="off" value={q}
         onChange={(e) => { setQ(e.target.value); setItems(search(e.target.value)); setActive(-1); }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") { setActive((a) => Math.min(items.length - 1, a + 1)); e.preventDefault(); }
@@ -48,6 +61,7 @@ export default function SearchBox() {
         }}
         onBlur={() => { blurTimer.current = setTimeout(() => setItems([]), 150); }}
       />
+      {!q && <kbd className="s-kbd" aria-hidden="true">/</kbd>}
       {items.length > 0 && (
         <div id="results" className="results glass-strong">
           {items.map((it, i) => (

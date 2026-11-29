@@ -1,7 +1,7 @@
 // Data access: Taha's API first (docs/platform-handoff.md), handoff files as fallback.
 import { CONFIG, type ScenType } from "./config";
 import { coerce, parseCSV, parseRows } from "./csv";
-import type { Commune, DataBundle, FeatureCollection, Manifest, Plan, Row, ScenData, Site, Village } from "./types";
+import type { Candidate, Commune, DataBundle, FeatureCollection, Manifest, Plan, Row, ScenData, Site, Village } from "./types";
 
 export class HttpError extends Error {
   constructor(message: string, public status: number) { super(message); }
@@ -46,7 +46,7 @@ function douarFromApi(f: Row): Row {
   return {
     douar_code: String(p.douar_code), douar_name_ar: p.douar_ar || "", commune_code: String(p.commune_code),
     commune_name_fr: p.commune_fr || "", province: p.province_fr || "",
-    lat: p.lat ?? g[1], lon: p.lon ?? g[0], geolocation_confidence: p.confidence || "low",
+    lat: p.lat ?? g[1], lon: p.lon ?? g[0], geolocation_confidence: p.confidence || "unlocated",
     population: p.population, households: p.households, vulnerability_pct: p.vulnerability_pct,
     share_60_plus: p.share_60_plus ?? null,
     time_health_winter_min: p.time_health_winter_min, time_health_summer_min: p.time_health_summer_min,
@@ -63,6 +63,8 @@ function douarFromApi(f: Row): Row {
     school_equity_intersection: p.school_equity_intersection ?? null, school_access_deficit: p.school_access_deficit ?? null,
     school_seasonal_penalty: p.school_seasonal_penalty ?? null,
     nearest_primary_school_id: p.nearest_primary_school_id ?? null, nearest_primary_school_name: p.nearest_primary_school_name ?? null,
+    primary_age_population: p.primary_age_population ?? null, primary_age_share: p.primary_age_share ?? null,
+    primary_enrollment_pct: p.primary_enrollment_pct ?? null,
   };
 }
 
@@ -95,6 +97,8 @@ async function loadFromApi(apiHealth: Row): Promise<Partial0> {
       equity_intersection_douars: p.equity_intersection_douars, equity_intersection_population: p.equity_intersection_population,
       mean_school_eari: p.mean_school_eari ?? null, mean_vulnerability_pct: p.mean_vulnerability_pct ?? null, school_equity_intersection_douars: p.school_equity_intersection_douars ?? null,
       school_equity_intersection_population: p.school_equity_intersection_population ?? null,
+      school_equity_intersection_children: p.school_equity_intersection_children ?? null,
+      primary_age_population: p.primary_age_population ?? null, mean_primary_enrollment_pct: p.mean_primary_enrollment_pct ?? null,
       r1_priority_rank: p.r1_priority_rank,
     };
   });
@@ -146,15 +150,32 @@ function cleanPolygons(fc: FeatureCollection | null): FeatureCollection | null {
   return fc;
 }
 
+/** site_reach.json: compact form (douars[] + [douar index, minutes x 10, ...] per site) or the older [[douar_code, minutes]] form. */
+interface ReachDoc { douars?: string[]; sites: Record<string, Array<[string, number]> | number[]> }
+function parseReach(doc: ReachDoc | null): DataBundle["reach"] {
+  if (!doc?.sites) return null;
+  const out = new Map<string, Array<[string, number]>>();
+  for (const [id, v] of Object.entries(doc.sites)) {
+    if (!v.length || Array.isArray(v[0])) { out.set(id, v as Array<[string, number]>); continue; }
+    const flat = v as number[], list: Array<[string, number]> = [];
+    for (let i = 0; i < flat.length; i += 2) list.push([doc.douars![flat[i]], flat[i + 1] / 10]);
+    out.set(id, list);
+  }
+  return out;
+}
+
 /** Load everything the dashboard needs. Never throws for optional layers; throws only if the contract is missing. */
 export async function loadAll(): Promise<DataBundle> {
-  const [access, severeSummary, seasonRows, legRows, constraintRows] = await Promise.all([
+  const [access, severeSummary, seasonRows, legRows, constraintRows, reachDoc, candRows] = await Promise.all([
     optionalJSON<DataBundle["access"]>(CONFIG.layersBase + "access_health.json"),
     optionalJSON<DataBundle["severeSummary"]>(CONFIG.layersBase + "severe_summary.json"),
     optionalCSV(CONFIG.layersBase + "season_times.csv"),
     optionalCSV(CONFIG.layersBase + "health_legs.csv"),
     optionalCSV(CONFIG.layersBase + "site_constraints.csv"),
+    optionalJSON<ReachDoc>(CONFIG.layersBase + "site_reach.json"),
+    optionalCSV(CONFIG.layersBase + "candidate_sites.csv"),
   ]);
+  const candidates = candRows.map((r) => ({ ...r, site_id: String(r.site_id), commune_code: String(r.commune_code) }) as Candidate);
   const apiHealth = await detectApi();
   let base: Partial0, source: DataBundle["source"] = apiHealth ? "api" : "files";
   if (apiHealth) {
@@ -174,7 +195,7 @@ export async function loadAll(): Promise<DataBundle> {
       row[`time_${f}_severe_min`] = sv[`${k}_severe_min`] ?? null;
     }
     const v = row as Village;
-    v.level = CONFIG.levels.find((l) => l.test(v))!;
+    v.level = v.geolocation_confidence === "unlocated" ? CONFIG.unlocatedLevel : CONFIG.levels.find((l) => l.test(v))!;
     byCode.set(v.douar_code, v);
     return v;
   });
@@ -201,6 +222,8 @@ export async function loadAll(): Promise<DataBundle> {
     source, apiHealth, manifest: base.manifest, villages, region, communes: base.communes,
     communeGeo: base.communeGeo, facilities: base.facilities, access, severeSummary, legs,
     siteConstraints: new Map(constraintRows.map((x) => [String(x.site_id), x])),
+    reach: parseReach(reachDoc),
+    candidates, candById: new Map(candidates.map((c) => [c.site_id, c])),
     methodology: base.methodology, byCode, communeByCode, warning,
   };
 }

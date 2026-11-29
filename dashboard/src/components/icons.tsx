@@ -1,5 +1,6 @@
 // Small inline SVG icons used in the cards.
 import type { ReactNode } from "react";
+import { LOGO_SRC } from "@/lib/logo";
 
 const Icon = ({ children }: { children: ReactNode }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1e40af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -16,7 +17,6 @@ export const I = {
 };
 
 export const Logo = () => (
-  <svg width="42" height="32" viewBox="0 0 42 32" aria-hidden="true">
-    <path d="M2 29 L15 8 L22 18 L28 11 L40 29Z" fill="none" stroke="#0ea5e9" strokeWidth="2.8" strokeLinejoin="round" />
-  </svg>
+  // eslint-disable-next-line @next/next/no-img-element
+  <img className="logo-img" src={LOGO_SRC} alt="" width={161} height={61} />
 );

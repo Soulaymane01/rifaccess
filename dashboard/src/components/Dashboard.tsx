@@ -12,7 +12,8 @@ import MapView from "./MapView";
 import MethodView from "./MethodView";
 import ScenariosView from "./ScenariosView";
 import Sidebar from "./Sidebar";
-import TopBar from "./TopBar";
+import { HudControls, HudPolicy, HudZone } from "./hud";
+import { MapBar, MapHeader } from "./TopBar";
 
 const VIEWS = ["map", "scen", "list", "brief", "method"] as const;
 let loading: Promise<void> | null = null; // one load, even when React runs effects twice in dev
@@ -64,8 +65,15 @@ export default function Dashboard() {
     <div className="app">
       <MapView />
       <Sidebar />
-      {view === "map" && <><TopBar /><Legend /><DistPanel /></>}
-      {(view === "map" || view === "list") && <Card />}
+      {view === "map" && (
+        // Map HUD: three zones in one grid, so floating controls never overlap; opening a panel pushes its neighbours.
+        <div className="hud" id="hud">
+          <HudPolicy />
+          <HudZone className="hud-left"><MapHeader /><Legend /><div className="hud-spacer" aria-hidden="true" /><DistPanel /></HudZone>
+          <HudZone className="hud-right"><Card /><div className="hud-spacer" aria-hidden="true" /><HudControls /></HudZone>
+          <HudZone className="hud-bottom"><MapBar /></HudZone>
+        </div>
+      )}
       {view === "list" && <ListView />}
       {view === "scen" && <ScenariosView />}
       {view === "brief" && <BriefView />}

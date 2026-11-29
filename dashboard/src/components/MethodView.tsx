@@ -51,6 +51,9 @@ function EariSection({ T }: { T: MethodTables }) {
   const groups = T.eariGroups;
   const label = (g: string) => g.includes("∩") ? "◆ Vulnérables ET très isolés (EARI)" : g.startsWith("EARI") ? "Top 20 % EARI (les plus isolés)" : "20 % les plus vulnérables (ancien groupe)";
   const atMost2 = ["0", "1", "2"].reduce((s, k) => s + (sb[k]?.population || 0), 0);
+  // Baseline coverage read from the same table rows shown below, so the prose can never drift from the figures (index_equity_groups.csv).
+  const ddGroup = groups.find((g) => String(g.group).includes("∩"));
+  const vulGroup = groups.find((g) => !String(g.group).includes("∩") && !String(g.group).startsWith("EARI"));
   return (
     <section><h2>1 bis. Le nouvel indice de l&apos;équipe : EARI</h2>
       <p>L&apos;<b>EARI</b> (<i>Effective Access &amp; Resilience Index</i>, 0–100) reprend l&apos;ancien score (temps vers les 5 services comparé aux seuils) et ajoute :
@@ -94,7 +97,7 @@ function EariSection({ T }: { T: MethodTables }) {
               <tr key={String(g.group)} className={String(g.group).includes("∩") ? "hl" : ""}><td>{label(String(g.group))}</td><td className="num">{fmt(g.n)}</td><td className="num">{fmt(g.population)}</td><td className="num">{fmt(g.baseline_60min_pct, 1)} %</td><td className="num">{fmt(g.mean_eari, 1)}</td></tr>
             ))}
           </tbody></table>
-          <p className="bn">L&apos;ancien groupe « vulnérables » était déjà couvert à 83 %. Le groupe <b>◆ double désavantage</b> (vulnérables et très isolés) ne l&apos;est qu&apos;à 22 % : c&apos;est désormais le groupe d&apos;équité des scénarios santé.</p>
+          <p className="bn">L&apos;ancien groupe « vulnérables » était déjà couvert à {fmt(vulGroup?.baseline_60min_pct, 0)} %. Le groupe <b>◆ double désavantage</b> (vulnérables et très isolés) ne l&apos;est qu&apos;à {fmt(ddGroup?.baseline_60min_pct, 0)} % : c&apos;est désormais le groupe d&apos;équité des scénarios santé.</p>
         </>
       )}
     </section>

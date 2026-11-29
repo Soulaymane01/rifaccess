@@ -1,1 +1,35 @@
-{"source":"data/interim/douars_access_chefchaouen.csv (étape 05, Mohamed), colonnes *_winter_severe_min","pop_beyond_60":{"summer":17713,"winter":52980,"severe":84040},"pop_total":349519,"hospital_beyond_120":{"winter":92617,"severe":160696},"top_communes_extra":[["Mansoura",4430],["Bni Smih",3852],["Bni Selmane",3245],["Tamorot",3041],["Laghdir",2904]]}
+{
+  "source": "output/handoff/r1_villages.csv (contrat) + data/interim/douars_access_chefchaouen.parquet (étape 05, Mohamed), colonnes *_winter_severe_min",
+  "pop_total": 349519,
+  "pop_beyond_60": {
+    "summer": 8525,
+    "winter": 38534,
+    "severe": 67129
+  },
+  "hospital_beyond_120": {
+    "winter": 58433,
+    "severe": 111336
+  },
+  "top_communes_extra": [
+    [
+      "Bni Mansour",
+      4612
+    ],
+    [
+      "Mansoura",
+      3453
+    ],
+    [
+      "Tamorot",
+      3041
+    ],
+    [
+      "Bni Faghloum",
+      2939
+    ],
+    [
+      "Laghdir",
+      2904
+    ]
+  ]
+}

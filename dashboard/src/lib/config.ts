@@ -20,6 +20,8 @@ export interface ScenarioConfig {
   label: string; one: string; plans: string; sites: string;
   budgets: number[]; thresholds: number[]; defaults: { budget: number; threshold: number };
   costPerSite: string; people: string; fem?: boolean;
+  costMad: number;                                   // capital cost per site used by the solver (config/parameters.yml costs_mad)
+  candidateKey: "health_candidate" | "school_candidate"; nearKey: "near_existing_health" | "near_existing_school"; nearText: string;
   reached: string; vulnerable: string; costPer: string; uncoveredBefore: string; uncoveredAfter: string;
 }
 
@@ -43,8 +45,9 @@ export const CONFIG = {
     satellite: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
     satelliteAttribution: "Imagery © Esri, Maxar, Earthstar Geographics",
     terrain: "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+    roads: "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
     terrainAttribution: "Terrain: Mapzen / AWS Terrain Tiles",
-    exaggeration: 1.6,
+    exaggeration: 2.2,
   },
 
   // Display levels, read from the EARI (the team's priority index) so labels, colours and ranks agree.
@@ -54,8 +57,10 @@ export const CONFIG = {
     { id: "very", label: "Très isolé", color: "#c81e32", test: (v: Village) => (v.eari ?? v.isolation_score_winter ?? 0) >= 50 },
     { id: "iso", label: "Isolé", color: "#e8692e", test: (v: Village) => (v.eari != null ? v.eari_top20 === 1 : v.isolated_flag_winter === 1) },
     { id: "watch", label: "À surveiller", color: "#f0b429", test: (v: Village) => (v.eari ?? v.isolation_score_winter ?? 0) >= 20 },
-    { id: "ok", label: "Accessible", color: "#2ea078", test: () => true },
+    { id: "ok", label: "Accessible", color: "#3d8bd9", test: () => true },
   ] as Level[],
+  // Douars without coordinates (team: unlocated, no travel time computed): never on the map, never ranked.
+  unlocatedLevel: { id: "na", label: "Sans coordonnées", color: "#64748b", test: () => false } as Level,
 
   indicators: {
     // EARI is the team's priority/display index (decision D-026); the old score stays as the reference.
@@ -68,7 +73,8 @@ export const CONFIG = {
     school: { label: "Temps à l'école primaire", field: { winter: "time_primary_school_winter_min", summer: "time_primary_school_summer_min", severe: "time_primary_school_severe_min" }, unit: "min", stops: [0, 30, 60, 120] },
     road: { label: "Marche jusqu'à la route", field: { winter: "time_road_winter_min", summer: "time_road_summer_min", severe: "time_road_severe_min" }, unit: "min", stops: [0, 15, 45, 120] },
   } as Record<IndicatorKey, Indicator>,
-  rampColors: ["#2ea078", "#f0b429", "#e8692e", "#c81e32"],
+  // Blue → yellow → orange → red: readable with red-green colour blindness; green stays the identity of the province.
+  rampColors: ["#3d8bd9", "#f0b429", "#e8692e", "#c81e32"],
 
   layers: { access: true, communes: true, health: true, hospital: true, schools: false, park: false, forest: false, rivers: false, flood: false },
   // Stage 05c constraint layers, loaded on first use. Protected areas and the 100-year flood zone exclude sites (D-027).
@@ -90,22 +96,27 @@ export const CONFIG = {
       label: "centres de santé", one: "centre de santé", plans: "r2_plans.csv", sites: "r2_sites.csv",
       budgets: [4e6, 8e6, 12e6], thresholds: [60, 90, 120], defaults: { budget: 8e6, threshold: 60 },
       costPerSite: "4 M MAD par centre (capital seul)", people: "personnes", fem: true,
+      costMad: 4e6, candidateKey: "health_candidate", nearKey: "near_existing_health", nearText: "à moins d'1 km d'un centre de santé existant",
       reached: "people_reached", vulnerable: "most_vulnerable_newly_covered", costPer: "cost_per_person_mad",
       uncoveredBefore: "uncovered_pop_before", uncoveredAfter: "uncovered_pop_after",
     },
     school: {
       label: "écoles primaires", one: "école", plans: "school_plans.csv", sites: "school_sites.csv",
       budgets: [2e6, 4e6, 6e6], thresholds: [15, 30, 45], defaults: { budget: 4e6, threshold: 30 },
-      costPerSite: "2 M MAD par école", people: "enfants (moins de 15 ans)",
+      costPerSite: "2 M MAD par école (capital seul)", people: "enfants (7 à 12 ans)",
+      costMad: 2e6, candidateKey: "school_candidate", nearKey: "near_existing_school", nearText: "à moins d'1 km d'une école primaire existante",
       reached: "children_reached", vulnerable: "vulnerable_children_newly_covered", costPer: "cost_per_child_mad",
       uncoveredBefore: "uncovered_children_before", uncoveredAfter: "uncovered_children_after",
     },
   } as Record<ScenType, ScenarioConfig>,
   objectives: {
-    efficient: { label: "Efficace", hint: "Couvrir le plus de monde" },
-    balanced: { label: "Équilibré", hint: "Compromis" },
-    equity_first: { label: "Équité d'abord", hint: "Les plus vulnérables d'abord" },
-  } as Record<Objective, { label: string; hint: string }>,
+    efficient: { label: "Efficace", hint: "Couvrir le plus de monde",
+      rule: "maximise la population qui passe sous le seuil, pondérée par la vulnérabilité (poids 1 + 0,5 × vulnérabilité)" },
+    balanced: { label: "Équilibré", hint: "Compromis",
+      rule: "maximise la même population pondérée que le plan efficace, mais doit couvrir au moins la moitié de ce que le plan « équité d'abord » couvre dans le groupe en double désavantage" },
+    equity_first: { label: "Équité d'abord", hint: "Les plus vulnérables d'abord",
+      rule: "maximise d'abord le groupe en double désavantage qui passe sous le seuil, puis départage par la population totale" },
+  } as Record<Objective, { label: string; hint: string; rule: string }>,
 
   // Copied from config/parameters.yml; overridden by /methodology when the API is up.
   method: {
@@ -114,7 +125,7 @@ export const CONFIG = {
     labels: { health_centre: "Centre de santé", hospital: "Hôpital", road: "Route goudronnée (à pied)", primary_school: "École primaire", college: "Collège" } as Record<string, string>,
   },
 
-  confidenceLabels: { high: "Haute", medium: "Moyenne", low: "Faible" } as Record<string, string>,
+  confidenceLabels: { high: "Haute", medium: "Moyenne", low: "Faible", unlocated: "Sans coordonnées" } as Record<string, string>,
 };
 
 export type Config = typeof CONFIG;
