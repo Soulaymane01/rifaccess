@@ -10,6 +10,30 @@
 > contract now includes SSE streaming, suggestions and session reset so the
 > dashboard can be wired later without changing the service again.
 
+## Documentation map
+
+| Document | Content |
+|---|---|
+| **[rag-backend.md](rag-backend.md)** | This overview: architecture, capabilities, safety, run and limitations |
+| **[rag-api.md](rag-api.md)** | Full endpoint reference, request/response fields, SSE protocol and client examples |
+| **[rag-operations.md](rag-operations.md)** | Start/stop, ports, env vars, model management, data refresh, sessions, troubleshooting |
+| **[rag-evaluation.md](rag-evaluation.md)** | 32-question set, tool/mode assertions, how to add a case, latest results |
+| **[rag-development.md](rag-development.md)** | Code map, request flow, router precedence, adding intents/tools/knowledge |
+| **[rag-data-contract.md](rag-data-contract.md)** | Tables, columns, current scope counts and refresh behaviour |
+
+### What is new in `0.2.0`
+
+| Feature | Change |
+|---|---|
+| Streaming | `POST /api/v1/chat/stream` SSE: `meta`, `token`, `replace`, `done`, `error` |
+| Conversation | 5-turn memory, 2 h TTL, 200-session cap, reset endpoint |
+| Suggestions | Up to 3 deterministic follow-up questions per answer |
+| Comparison | Two douars or two communes side by side |
+| Ranking drivers | Top 3 EARI results explain déficit, saisonnalité, capacité, vulnérabilité |
+| Retrieval | TF-IDF sparse vectors + lexical/title/keyword scoring |
+| Evaluation | 32 questions assert answer fact, tool path and mode |
+| English | Counts, rankings, scenarios, constraints and validation are recognized |
+
 ---
 
 ## 1. Architecture
@@ -262,8 +286,9 @@ Environment variables:
 - the expected `mode` (`context` for definitions, `llm` for the open-ended case,
   `deterministic` for numeric/mechanical answers).
 
-Latest run on 8002: **32/32 passed**. Numeric answers are typically 0.2–0.7 s;
-the LLM case is ~14 s. SSE streams the same answer token by token.
+Latest run on 8002: **32/32 passed**; the full test suite is
+**114 passed, 1 skipped**. Numeric answers are typically 0.2–0.7 s; the LLM case
+is ~14 s. SSE streams the same answer token by token.
 
 The evaluation covers:
 
