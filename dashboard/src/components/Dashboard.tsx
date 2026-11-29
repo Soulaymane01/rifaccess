@@ -7,9 +7,8 @@ import { loadAll } from "@/lib/data";
 import { getState, selectDouar, setState, useUI, type View } from "@/lib/store";
 import BriefView from "./BriefView";
 import Card from "./Card";
-import DistPanel from "./DistPanel";
-import Legend from "./Legend";
 import ListView from "./ListView";
+import MapDock from "./MapDock";
 import MapView from "./MapView";
 import MethodView from "./MethodView";
 import OverviewView from "./OverviewView";
@@ -74,8 +73,8 @@ export default function Dashboard({ page }: { page: View }) {
       {withMap && <MapView />}
       <Sidebar />
       {page === "dash" && <OverviewView />}
-      {page === "map" && <><TopBar /><Legend /><DistPanel /></>}
-      {(page === "map" || page === "list") && <Card />}
+      {page === "map" && <><TopBar /><MapDock /></>}
+      {page === "list" && <Card />}
       {page === "list" && <ListView />}
       {page === "scen" && <ScenariosView />}
       {page === "brief" && <BriefView />}

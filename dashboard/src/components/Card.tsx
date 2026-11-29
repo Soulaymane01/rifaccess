@@ -288,14 +288,32 @@ function CommuneCard({ c, data, season }: { c: Commune; data: DataBundle; season
   );
 }
 
-export default function Card() {
+function PlaceContent({ v, c, data, season }: { v?: Village; c?: Commune; data: DataBundle; season: Season }) {
+  if (v) return v.regional ? <RegionalCard v={v} /> : <VillageCard v={v} season={season} data={data} />;
+  if (c) return <CommuneCard c={c} data={data} season={season} />;
+  return null;
+}
+
+function useSelectedPlace() {
   const data = useUI((s) => s.data)!;
   const selected = useUI((s) => s.selected);
   const commune = useUI((s) => s.commune);
   const season = useUI((s) => s.season);
-  const open = useUI((s) => s.cardOpen);
   const v = selected ? data.byCode.get(selected) : undefined;
   const c = !v && commune ? data.communeByCode.get(commune) : undefined;
+  return { data, v, c, season };
+}
+
+/** The douar / commune details without the floating-card chrome, for the map dock. */
+export function PlaceDetails() {
+  const { data, v, c, season } = useSelectedPlace();
+  if (!v && !c) return null;
+  return <div className="card place-inline"><PlaceContent v={v} c={c} data={data} season={season} /></div>;
+}
+
+export default function Card() {
+  const { data, v, c, season } = useSelectedPlace();
+  const open = useUI((s) => s.cardOpen);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") closeCard(); };
@@ -329,7 +347,7 @@ export default function Card() {
     <section className="glass card" id="card">
       <button className="close" aria-label="Fermer" onClick={closeCard}>✕</button>
       <button className="fold" aria-label="Réduire" title="Réduire" onClick={() => setState({ cardOpen: false })}>▴</button>
-      {v ? (v.regional ? <RegionalCard v={v} /> : <VillageCard v={v} season={season} data={data} />) : <CommuneCard c={c!} data={data} season={season} />}
+      <PlaceContent v={v} c={c} data={data} season={season} />
     </section>
   );
 }

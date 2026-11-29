@@ -39,6 +39,23 @@ export function SidebarIcon({ name, size = 21 }: { name: SidebarIconName; size?:
   return <svg {...common}><path d="m14 6-6 6 6 6" /><path d="m19 6-6 6 6 6" /></svg>;
 }
 
+export type DockIconName = "place" | "legend" | "distribution" | "display" | "scenario" | "sites" | "info";
+
+/** Icons for the right-side map dock. */
+export function DockIcon({ name, size = 20 }: { name: DockIconName; size?: number }) {
+  const common = {
+    width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+    strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true,
+  };
+  if (name === "place") return <svg {...common}><path d="M12 21s6.5-5.7 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.3 12 21 12 21Z" /><circle cx="12" cy="10" r="2.4" /></svg>;
+  if (name === "legend") return <svg {...common}><path d="m12 3 8.5 4.5L12 12 3.5 7.5 12 3Z" /><path d="m3.5 12 8.5 4.5 8.5-4.5" /><path d="m3.5 16.5 8.5 4.5 8.5-4.5" /></svg>;
+  if (name === "distribution") return <svg {...common}><path d="M5 20v-8M10 20V6M15 20v-5M20 20V9" /><path d="M3 20h18" /></svg>;
+  if (name === "scenario") return <svg {...common}><path d="M4 19V5M4 19h16" /><path d="m7 15 3.5-4.5 3 2 4.5-6" /><circle cx="18" cy="6.5" r="1.4" fill="currentColor" stroke="none" /></svg>;
+  if (name === "sites") return <svg {...common}><path d="M12 21s6.5-5.7 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.3 12 21 12 21Z" /><path d="m12 12.6 1.1-2.2 2.4-.3-1.8-1.7.4-2.4-2.1 1.1-2.1-1.1.4 2.4-1.8 1.7 2.4.3Z" /></svg>;
+  if (name === "info") return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>;
+  return <svg {...common}><path d="M4 7h5M13 7h7M4 17h8M16 17h4" /><circle cx="11" cy="7" r="2" /><circle cx="14" cy="17" r="2" /></svg>;
+}
+
 /** RifAccess mark: a massif crossed by a dotted route to a summit marker. */
 export const Logo = () => (
   <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true" className="logo-mark">

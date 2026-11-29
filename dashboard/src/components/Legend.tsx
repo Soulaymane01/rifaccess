@@ -1,5 +1,6 @@
 "use client";
-// Map legend: what the douar circles mean, the access-time background, and one switch per map layer.
+// Map legend content: what the douar circles mean, the access-time background,
+// and one switch per map layer. Rendered inside the right map dock.
 import type { ReactNode } from "react";
 import { CONFIG } from "@/lib/config";
 import { facilityIcon } from "@/lib/facilityIcon";
@@ -20,27 +21,15 @@ function Icon({ type }: { type: string }) {
   return ic ? <img src={ic.url} width={16} height={16} alt="" /> : <span className="lg-dot" style={{ background: CONFIG.facilityTypes[type]?.color }} />;
 }
 
-export default function Legend() {
+export default function LegendContent() {
   const data = useUI((s) => s.data)!;
   const indicator = useUI((s) => s.indicator);
   const season = useUI((s) => s.season);
   const layers = useUI((s) => s.layers);
-  const open = useUI((s) => s.legendOpen);
   const ind = CONFIG.indicators[indicator];
   const st = ind.stops;
   const access = data.access;
   const setLayer = (k: LayerKey, on: boolean) => setState({ layers: { ...layers, [k]: on } });
-
-  if (!open) {
-    return (
-      <section className="glass legend map-only mini" id="legend">
-        <button className="mini-btn" aria-expanded={false} onClick={() => setState({ legendOpen: true })}>
-          <span className="mini-ramp" style={{ background: `linear-gradient(90deg,${CONFIG.rampColors.join(",")})` }} />
-          Légende<span className="chev">▾</span>
-        </button>
-      </section>
-    );
-  }
 
   const indSeason = ind.winterOnly ? "hiver" : SEASON_NAME[season];
   const note = `Ronds : un rond par douar, coloré selon « ${ind.label.toLowerCase()} » (${indSeason}), taille selon la population ; rond pâle = position peu fiable.`
@@ -55,15 +44,13 @@ export default function Legend() {
   ];
 
   return (
-    <section className="glass legend map-only" id="legend">
-      <div className="lg-top">
-        <button className="lg-title" aria-expanded onClick={() => setState({ legendOpen: false })}>Légende</button>
+    <div className="legend-dock">
+      <div className="dock-lede">
+        <span>Ronds = douars · {ind.label.toLowerCase()} ({indSeason})</span>
         <span className="info" tabIndex={0} title={note} aria-label={note}>ⓘ</span>
-        <button className="lg-close" aria-label="Réduire la légende" onClick={() => setState({ legendOpen: false })}>▴</button>
       </div>
 
       <div className="lg-sec">
-        <div className="lg-st">Ronds = douars · {ind.label.toLowerCase()} ({indSeason})</div>
         <div className="ramp" style={{ background: `linear-gradient(90deg,${CONFIG.rampColors.join(",")})` }} />
         <div className="ramp-labels">
           {ind.unit === "/100"
@@ -106,6 +93,7 @@ export default function Legend() {
       </div>
 
       <div className="lg-sec">
+        <div className="lg-st">Équipements et limites</div>
         {rows.filter((r) => r.show).map((r) => (
           <div key={r.k} className="lg-row">
             {r.icon}<span className="n">{r.label}</span>
@@ -113,6 +101,6 @@ export default function Legend() {
           </div>
         ))}
       </div>
-    </section>
+    </div>
   );
 }
