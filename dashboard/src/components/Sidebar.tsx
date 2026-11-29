@@ -8,6 +8,7 @@ type NavItem = { href: string; label: string; icon: SidebarIconName };
 
 const NAV: NavItem[] = [
   { href: "/", label: "Dashboard", icon: "dashboard" },
+  { href: "/assistant", label: "Assistant", icon: "assistant" },
   { href: "/carte", label: "Carte d'enclavement", icon: "map" },
   { href: "/douars", label: "Douars prioritaires", icon: "douars" },
   { href: "/scenarios", label: "Scénarios d'investissement", icon: "scenarios" },

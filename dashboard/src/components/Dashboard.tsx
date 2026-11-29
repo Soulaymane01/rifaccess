@@ -10,12 +10,13 @@ import ListView from "./ListView";
 import MapDock from "./MapDock";
 import MapView from "./MapView";
 import MethodView from "./MethodView";
+import AssistantView from "./AssistantView";
 import OverviewView from "./OverviewView";
 import ScenariosView from "./ScenariosView";
 import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
 
-const VIEWS = ["dash", "map", "scen", "list", "brief", "method"] as const;
+const VIEWS = ["dash", "assistant", "map", "scen", "list", "brief", "method"] as const;
 let loading: Promise<void> | null = null; // one load, even when React runs effects twice in dev
 
 export default function Dashboard({ page }: { page: View }) {
@@ -72,6 +73,7 @@ export default function Dashboard({ page }: { page: View }) {
       {withMap && <MapView />}
       <Sidebar />
       {page === "dash" && <OverviewView />}
+      {page === "assistant" && <AssistantView />}
       {page === "map" && <><TopBar /><MapDock /></>}
       {page === "list" && <ListView />}
       {page === "scen" && <ScenariosView />}

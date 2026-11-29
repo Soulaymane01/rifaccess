@@ -1,9 +1,10 @@
 // Tiny global store (React useSyncExternalStore) for UI state shared by the panels and the map.
 import { useSyncExternalStore } from "react";
 import { CONFIG, type IndicatorKey, type Objective, type ScenType, type Season } from "./config";
+import type { AssistantMapFocus } from "./assistant";
 import type { Confidence, DataBundle, ScenData, Site } from "./types";
 
-export type View = "dash" | "map" | "list" | "scen" | "brief" | "method";
+export type View = "dash" | "assistant" | "map" | "list" | "scen" | "brief" | "method";
 export type DockTab = "place" | "legend" | "dist" | "display";
 export type Basemap = "satellite" | "terrain" | "light";
 
@@ -116,3 +117,17 @@ export function flyToCommuneList(code: string, left = 820): void {
 }
 
 export function flyTo(center: [number, number], zoom = 12.5): void { setState({ fly: nextFly({ center, zoom, pitch: 55 }) }); }
+
+/** Map action returned by the RAG assistant. */
+export function focusAssistantMap(focus: AssistantMapFocus): void {
+  const singleDouar = focus.douar_codes?.length === 1 ? focus.douar_codes[0] : null;
+  const singleCommune = focus.commune_codes?.length === 1 ? focus.commune_codes[0] : null;
+  if (singleDouar) { selectDouar(singleDouar, { fly: true, pin: true }); return; }
+  if (singleCommune) { selectCommune(singleCommune, true); return; }
+  if (focus.bbox && focus.bbox.length === 4) {
+    setState({ fly: nextFly({ bounds: [[focus.bbox[0], focus.bbox[1]], [focus.bbox[2], focus.bbox[3]]], padding: { top: 110, bottom: 80, left: 320, right: 440 }, pitch: 45, maxZoom: 11 }) });
+    return;
+  }
+  if (focus.commune_codes?.length) { selectCommune(focus.commune_codes[0], true); return; }
+  if (focus.douar_codes?.length) { selectDouar(focus.douar_codes[0], { fly: true, pin: true }); }
+}

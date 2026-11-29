@@ -33,6 +33,11 @@ export const CONFIG = {
   // Taha's backend (api/, docker compose). Used automatically when /health answers;
   // otherwise the dashboard reads the handoff files. Port 5173 is in the API CORS list.
   api: { enabled: true, base: "http://localhost:8000/api/v1", timeoutMs: 1500 },
+  // Local RAG assistant (api/rag_main.py). Frontend-only integration; no RAG changes.
+  assistant: {
+    base: process.env.NEXT_PUBLIC_ASSISTANT_API_URL ?? "http://localhost:8002/api/v1",
+    healthTimeoutMs: 4000,
+  },
   expectedSchemaMajor: 1, // contract 1.6.0: EARI, school EARI, nullable geometry, unlocated tier
 
   thresholdMin: 60,

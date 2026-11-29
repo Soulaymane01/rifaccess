@@ -28,9 +28,10 @@ npm run dev        # http://localhost:5175
 - `npm run build` produces a static site in `out/` (no Node server needed); `npm start` serves it on port 5175.
 - `npm run typecheck` runs the TypeScript compiler.
 - An internet connection is needed for the basemap (Esri satellite imagery, AWS terrain tiles).
+- The **Assistant** page consumes the standalone local RAG API at `http://localhost:8002/api/v1` (override with `NEXT_PUBLIC_ASSISTANT_API_URL`). The RAG backend is not embedded or modified.
 - Port 5175 is in the API CORS allow-list (`api/main.py`); the API itself runs on 8000.
 
-Each sidebar item is a real route: `/` (dashboard), `/carte` (map), `/douars`, `/scenarios`, `/brief` and `/method`. The old single-page static version has been removed.
+Each sidebar item is a real route: `/` (dashboard), `/assistant` (RAG assistant), `/carte` (map), `/douars`, `/scenarios`, `/brief` and `/method`. The old single-page static version has been removed.
 
 ---
 
@@ -39,6 +40,7 @@ Each sidebar item is a real route: `/` (dashboard), `/carte` (map), `/douars`, `
 | Screen | What it shows |
 |---|---|
 | **Dashboard** | Landing overview: province KPIs, seasonal exposure, service bundle, EARI mini-map, most affected communes, health and school access, investment snapshot and data confidence. |
+| **Assistant** | Streaming chat with the local RAG service: source-cited answers, deterministic/LLM mode, follow-up suggestions, conversation persistence, service health and a “Voir sur la carte” action when the answer has a map focus. |
 | **Isolation map** | 580 located douars on a 3D satellite basemap, coloured by isolation score or travel time (health centre, hospital, primary school, road). 212 unlocated douars are kept in the inventory but not drawn. Douar and commune cards, search with location pin, confidence filter, season switch (summer / winter / heavy snow), access-time surface, commune boundaries and facilities. |
 | **Priority douars** | Full-width, map-free data workspace: KPI strip, search, commune/level/confidence filters, sortable table with EARI, summer/winter health times, school EARI, services, vulnerability and confidence; clicking a row unfolds the full douar profile (access times by season, priority indices, nearest school, reasons) with CSV export. |
 | **Investment scenarios** | Health-centre and primary-school plans for each budget and threshold. The three objectives (efficient, balanced, equity-first) are shown side by side as a trade-off, with before/after figures and the selected sites on the map. Live solving when the API is available. |
@@ -157,7 +159,7 @@ dashboard/
 ├── scripts/sync-data.mjs     copies output/ and data/ into public/data/
 ├── data/                     derived layers (see above)
 └── src/
-    ├── app/                  layout.tsx, page.tsx, carte/, douars/, scenarios/, brief/, method/
+    ├── app/                  layout.tsx, page.tsx, carte/, douars/, scenarios/, brief/, method/, assistant/
     ├── lib/
     │   ├── config.ts         product settings (no data)
     │   ├── types.ts          shapes of the handoff contract
@@ -167,12 +169,13 @@ dashboard/
     └── components/
         ├── Dashboard.tsx     loads data, renders the current route page
         ├── OverviewView.tsx  dashboard landing page
+        ├── AssistantView.tsx RAG chat page (consumes the service on port 8002)
         ├── MapView.tsx       MapLibre map (layers, tooltip, pin, scenario sites, camera)
         ├── Sidebar.tsx, TopBar.tsx, SearchBox.tsx, Legend.tsx, DistPanel.tsx, Card.tsx
-        └── ListView.tsx, ScenariosView.tsx, BriefView.tsx, MethodView.tsx, MiniMap.tsx, Services.tsx
+        └── ListView.tsx, ScenariosView.tsx, BriefView.tsx, MethodView.tsx, MiniMap.tsx, Services.tsx, Markdown.tsx
 ```
 
-The map mounts on the map and scenario routes; the priority-douars page is a dedicated full-width table. Components change the shared state in `store.ts`, and small effects in
+The map mounts on the map and scenario routes; the priority-douars page is a dedicated full-width table and the assistant is a source-cited chat workspace. Components change the shared state in `store.ts`, and small effects in
 `MapView.tsx` push that state into MapLibre (filters, colours, selection, camera moves).
 
 ---
