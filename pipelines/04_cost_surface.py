@@ -339,7 +339,7 @@ def generate_cost_map(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build terrain slope and seasonal cost surface.")
-    parser.add_argument("--province", default="Chefchaouen", help="Target province (default: Chefchaouen)")
+    parser.add_argument("--province", required=True, help="Target province (e.g. Chefchaouen, Al Hoceima)")
     args = parser.parse_args()
 
     province_name = args.province
