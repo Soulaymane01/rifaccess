@@ -111,3 +111,93 @@ def test_llm_refusal_detection():
 def test_questions_are_present():
     assert len(QUESTIONS) == 32
     assert all({"id", "question", "intent", "check"} <= set(q) for q in QUESTIONS)
+
+
+def test_sql_identifier_allowlist_blocks_injection():
+    import pytest
+
+    from api.rag.tools import _ALLOWED_PLAN_TABLES, _require_identifier
+
+    assert _require_identifier("r2_plans", _ALLOWED_PLAN_TABLES, "plan table") == "r2_plans"
+    with pytest.raises(ValueError, match="Invalid plan table"):
+        _require_identifier("r2_plans; drop table r1_villages", _ALLOWED_PLAN_TABLES, "plan table")
+
+
+def test_scope_cache_retries_after_db_failure(monkeypatch):
+    from api.rag import knowledge
+
+    calls = 0
+
+    def fake_fetch():
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return dict(knowledge._FALLBACK_SCOPE), False
+        live = dict(knowledge._FALLBACK_SCOPE)
+        live["douars"] = 999
+        return live, True
+
+    monkeypatch.setattr(knowledge, "_fetch_scope_from_db", fake_fetch)
+    monkeypatch.setattr(knowledge, "_SCOPE_CACHE", None)
+    monkeypatch.setattr(knowledge, "_SCOPE_IS_LIVE", False)
+
+    first = knowledge.get_scope()
+    assert first["douars"] == 792
+    # Prior attempt fell back, so the next call must retry DB instead of serving stale fallback.
+    second = knowledge.get_scope()
+    assert second["douars"] == 999
+    # Cached live value is reused without hitting DB again until TTL/force.
+    third = knowledge.get_scope()
+    assert third["douars"] == 999
+    assert calls == 2
+
+
+def test_standalone_question_does_not_inherit_prior_service():
+    history = [{
+        "intent": "scenario",
+        "params": {"service": "school", "budget": 4_000_000, "threshold": 30, "objective": "efficient"},
+        "entity": {"kind": "commune", "code": "11510711", "name": "Tassift", "pilot": True},
+    }]
+    standalone = route("Combien de personnes sont au-delà de 60 min ?", [], history)
+    assert standalone.name == "aggregate"
+    assert standalone.params["service"] == "health"
+    assert standalone.params["budget"] is None
+    assert standalone.entity is None
+
+    follow_up = route("Et pour ce douar ?", [], history)
+    assert follow_up.entity is not None
+    assert follow_up.entity.code == "11510711"
+
+
+def test_follow_up_can_switch_from_school_back_to_health():
+    history = [{
+        "intent": "scenario",
+        "params": {"service": "school", "budget": 4_000_000, "threshold": 30, "objective": "efficient"},
+        "entity": None,
+    }]
+    switched = route("Et pour la santé ?", [], history)
+    assert switched.name == "scenario"
+    assert switched.params["service"] == "health"
+    assert switched.params["budget"] is None
+    assert switched.params["threshold"] == 60
+
+
+def test_conf_drops_legacy_low_tier_and_session_memory_is_json_safe():
+    import json
+
+    from api.rag import service
+    from api.rag.tools import _conf
+
+    assert _conf("high") == "haute"
+    assert _conf("unlocated") == "non localisée"
+    assert _conf("low") != "faible"
+    assert "inconnue" in _conf("low")
+
+    tassift = Entity(kind="commune", code="11510711", name="Tassift", province="Chefchaouen")
+    intent = route("Donne-moi le profil de Tassift", [tassift])
+    service._remember("unit-json-test", "Donne-moi le profil de Tassift", intent, tassift)
+    try:
+        serialized = json.dumps(service._history("unit-json-test"))
+        assert "11510711" in serialized
+    finally:
+        service.reset_session("unit-json-test")
