@@ -158,8 +158,8 @@ export default function MapView() {
       });
       mapRef.current = map;
       (window as unknown as { __rifMap?: MLMap }).__rifMap = map; // handy for debugging in the browser console
-      map.addControl(new ml.NavigationControl({ visualizePitch: true }), "top-right");
-      map.addControl(resetControl(), "top-right");
+      map.addControl(new ml.NavigationControl({ visualizePitch: true }), "bottom-right");
+      map.addControl(resetControl(), "bottom-right");
       map.addControl(new ml.ScaleControl({ unit: "metric" }), "bottom-right");
       map.on("load", () => { if (!cancelled && map) { addLayers(map); setReady(true); } });
     })();
@@ -171,7 +171,7 @@ export default function MapView() {
     return {
       onAdd(map: MLMap) {
         el = document.createElement("div");
-        el.className = "maplibregl-ctrl maplibregl-ctrl-group";
+        el.className = "maplibregl-ctrl maplibregl-ctrl-group rif-reset-ctrl";
         el.innerHTML = `<button title="Recentrer sur le pilote" aria-label="Recentrer">⌖</button><button title="Vue 2D / 3D" aria-label="Basculer 2D/3D" style="font-weight:700;font-size:11px">3D</button>`;
         const [reset, dim] = Array.from(el.querySelectorAll("button"));
         reset.onclick = () => map.flyTo({ ...CONFIG.view, duration: 1200 });
