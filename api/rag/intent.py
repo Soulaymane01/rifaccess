@@ -15,36 +15,95 @@ from api.rag.entities import Entity
 from api.rag.config import SERVICE_THRESHOLDS
 
 ACTION_WORDS = {
-    "help": ("bonjour", "salut", "hello", "aide", "que peux-tu", "comment utiliser", "capacités"),
+    "help": ("bonjour", "salut", "hello", "hi", "hey", "bonsoir", "coucou", "test",
+             "aide", "help", "help me", "can you help", "que peux-tu", "comment utiliser",
+             "capacités", "what can you do", "how are you", "comment vas tu",
+             "good morning", "good evening", "who are you", "qui es tu"),
     "ranking": ("top ", "classement", "plus isoles", "plus isolés", "plus isolees", "plus isolées",
                 "plus isole", "plus isolé", "plus isolee", "plus isolée",
-                "le plus", "la plus", "les plus", "pires", "meilleurs", "prioritaires", "rang", "classer"),
+                "le plus", "la plus", "les plus", "pires", "meilleurs", "prioritaires", "rang", "classer",
+                "most isolated", "most vulnerable", "priority", "priorities", "ranking", "worst", "best"),
     "aggregate": ("combien", "nombre", "population", "personnes", "habitants", "part ", "pourcentage",
                   "au-dela", "au-delà", "plus de", "depasse", "dépasse", "couverture", "couvre",
-                  "temps d'acces", "temps d acces", "temps de trajet", "temps de parcours"),
+                  "temps d'acces", "temps d acces", "temps de trajet", "temps de parcours",
+                  "how many", "number of", "people", "inhabitants", "beyond", "over",
+                  "coverage", "covered", "percentage", "percent"),
     "scenario": ("scenario", "scénario", "plan", "budget", "million", "millions", "m mad", "investir",
-                 "equite", "équité", "efficace", "equilibre", "équilibré", "objectif", "sites proposes",
+                 "equite", "équité", "equity", "efficace", "efficient", "equilibre", "équilibré",
+                 "balanced", "objectif", "sites proposes", "schools", "investment",
                  "resultat", "resultats", "résultat", "résultats"),
-    "metrics": ("mae", "rmse", "auc", "average precision", "intervalle", "performance", "modele",
-                "modèle", "m1", "m2", "précision", "precision"),
+    "metrics": ("mae", "rmse", "auc", "average precision", "interval", "intervalle", "performance",
+                "modele", "model", "modèle", "m1", "m2", "précision", "precision", "accuracy"),
     "definition": ("eori", "eari", "qu'est-ce", "qu est ce", "difference", "différence", "comment",
                    "pourquoi", "methode", "méthode", "signifie", "definition", "définition", "rai",
                    "abi", "service bundle", "indice", "isolement", "limites"),
-    "constraints": ("contrainte", "contraintes", "inondation", "inondations", "flood",
-                    "protege", "protégé", "proteges", "protégés", "foret", "forêt",
-                    "riviere", "rivière", "site candidat", "sites candidats",
+    "constraints": ("contrainte", "contraintes", "constraint", "constraints",
+                    "inondation", "inondations", "flood", "protege", "protégé",
+                    "proteges", "protégés", "protected", "foret", "forêt", "forest",
+                    "riviere", "rivière", "river", "site candidat", "sites candidats",
                     "eligible", "éligible", "eligibles", "éligibles"),
-    "data_policy": ("donnees brutes", "données brutes", "export", "excel", "hcp", "data_supp", "licence"),
+    "data_policy": ("donnees brutes", "données brutes", "raw data", "export", "excel",
+                    "hcp", "data_supp", "licence", "license"),
     "validation": ("valide sur le terrain", "validé sur le terrain", "validation terrain",
-                   "validation de terrain", "validation sur le terrain", "est-il valide",
-                   "est-elle valide", "recommendation de construction", "recommandation de construction",
+                   "validation de terrain", "validation sur le terrain", "field validation",
+                   "validated in the field", "is it validated", "est-il valide",
+                   "est-elle valide", "recommendation de construction",
+                   "recommandation de construction", "construction recommendation",
                    "peut-on construire", "valide-t-on"),
-    "off_topic": ("meteo", "météo", "temps fera", "actualite", "actualités",
-                  "football", "match de", "blague", "recette de cuisine"),
+    "off_topic": ("meteo", "météo", "temps fera", "weather", "actualite", "actualités",
+                  "news", "football", "match de", "joke", "blague", "recipe", "recette de cuisine"),
     "general": ("comment fonctionne", "comment marche", "a quoi sert", "à quoi sert",
-                "presente le projet", "présente le projet", "resume le projet", "résume le projet",
-                "explique le projet", "explique-moi le projet", "explique moi le projet", "but du projet", "systeme", "système"),
+                "presente", "présente", "presenter", "présenter", "presente-moi", "présente-moi",
+                "resume", "résume", "resumer", "résumer", "explique", "expliquer", "explique-moi",
+                "explique moi", "but du projet", "objectif du projet", "projet", "projets",
+                "rifaccess", "utilite", "utilité", "finalite", "finalité", "systeme", "système",
+                "what is rifaccess", "what is this", "what is it", "what does this system",
+                "what does it do", "how does it work", "how does this work", "how it works",
+                "explain", "tell me about", "overview", "purpose", "project", "system"),
 }
+
+# Specific concepts must keep their deterministic tool instead of being
+# swallowed by a broad "what is / explain" trigger.
+CONCEPT_TERMS = (
+    "eari", "eori", "abi", "service bundle", "rai", "m1", "m2", "d-017", "d017",
+    "mae", "rmse", "auc", "average precision", "contrainte", "contraintes",
+    "scenario", "scénario", "plan", "budget", "inondation", "inondations",
+    "foret", "forêt", "riviere", "rivière", "site candidat", "sites candidats",
+)
+
+
+PROJECT_TERMS = (
+    "rifaccess", "projet", "project", "douar", "commune", "chefchaouen",
+    "r1", "r2", "m1", "m2", "eori", "eari", "rai", "abi", "sig", "gis",
+    "scenario", "budget", "equite", "equity", "vulnerabilite", "vulnerability",
+    "acces", "access", "sante", "health", "ecole", "school", "college",
+    "hopital", "hospital", "site", "sites", "indicateur", "indicator",
+    "architecture", "pipeline", "methode", "method", "limite", "limit", "donnee", "data",
+    "objectif", "mission", "cartographie", "systeme", "system",
+)
+
+GENERAL_PHRASES = (
+    "comment fonctionne", "comment marche", "how does it work", "how does this work",
+    "how it works", "what is this", "what is it", "what does this do", "what does it do",
+    "what is rifaccess", "c est quoi", "qui es tu", "who are you",
+)
+
+
+def looks_in_scope(message: str) -> bool:
+    text = _norm(message)
+    if any(phrase in text for phrase in GENERAL_PHRASES):
+        return True
+    for term in PROJECT_TERMS:
+        if re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", text):
+            return True
+    return False
+
+
+def _has_concept(text: str) -> bool:
+    for term in CONCEPT_TERMS:
+        if re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", text):
+            return True
+    return False
 
 
 @dataclass
@@ -128,7 +187,8 @@ def parse_objective(text: str) -> str:
 
 def parse_metric(text: str) -> str:
     if any(w in text for w in ("eori", "eari", "indice de priorite", "indice de priorité",
-                               "isole", "isolé", "isolee", "isolée", "isolement")):
+                               "isole", "isolé", "isolee", "isolée", "isolement",
+                               "isolated", "isolation")):
         return "eari"
     if any(w in text for w in ("ancien score", "score historique", "isolation_score")):
         return "old"
@@ -205,6 +265,8 @@ def route(message: str, entities: list[Entity], history: list[dict[str, Any]] | 
         return Intent("off_topic", params, entities, original, "high")
     if _has(text, "validation"):
         return Intent("limits", params, entities, original, "high")
+    if any(p in text for p in ("comment vas tu", "how are you", "ca va", "good morning", "good evening")):
+        return Intent("help", params, entities, original, "high")
 
     # Definitions/metrics before profile, otherwise "profil de X" could be
     # swallowed by a generic question.
@@ -218,7 +280,7 @@ def route(message: str, entities: list[Entity], history: list[dict[str, Any]] | 
             params["scope"] = "commune_ranking"
         return Intent("ranking", params, entities, original, "high")
 
-    if _has(text, "general") and not entities:
+    if _has(text, "general") and not entities and not _has_concept(text):
         return Intent("general", params, entities, original, "high")
     if _has(text, "definition") and not entities:
         return Intent("definition", params, entities, original, "high")

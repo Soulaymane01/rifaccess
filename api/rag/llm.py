@@ -19,7 +19,10 @@ Règles strictes :
 - Utilise UNIQUEMENT le CONTEXTE fourni. N'invente aucun chiffre, aucune date,
   aucun nom de douar ou de commune.
 - Reprends les chiffres exactement comme ils sont écrits. Ne fais pas de calculs.
-- Si une donnée est absente, dis-le clairement.
+- Si une donnée est absente ou si la question ne porte pas sur RifAccess,
+  réponds exactement : "Je ne peux pas répondre à cette question avec les
+  données RifAccess." N'ajoute aucune connaissance générale, aucun chiffre et
+  aucun nom de lieu qui ne figure pas dans le CONTEXTE.
 - Ne présente jamais les sites comme une recommandation de construction.
 - Rappelle, si pertinent, que la validation est faite sur données (desk), pas
   sur le terrain, et que les douars non localisés sont exclus des temps.
@@ -29,6 +32,28 @@ Règles strictes :
 
 class LLMUnavailable(RuntimeError):
     pass
+
+
+_OUT_OF_CONTEXT_ANSWER = (
+    "Je ne peux pas répondre à cette question avec les données RifAccess."
+)
+
+_REFUSAL_MARKERS = (
+    "ne concerne pas le contexte",
+    "ne mentionne pas",
+    "pas dans le contexte",
+    "contexte fourni",
+    "hors du contexte",
+    "hors contexte",
+    "je ne peux pas repondre",
+    "je ne peux pas répondre",
+)
+
+
+def is_refusal(answer: str) -> bool:
+    """Detect a model answer that admits the context does not cover the question."""
+    lowered = (answer or "").lower()
+    return any(marker in lowered for marker in _REFUSAL_MARKERS)
 
 
 def available() -> bool:

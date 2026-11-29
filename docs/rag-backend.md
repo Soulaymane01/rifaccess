@@ -27,6 +27,8 @@ The LLM is the **explanation layer**, not the calculator:
   fixed, parameterized SQL and returned deterministically;
 - definitions and open-ended “how does it work” explanations use the LLM with
   curated knowledge;
+- questions the router does not recognize are sent to the LLM **only if they
+  are on-topic**; off-topic questions get a deterministic refusal;
 - the LLM never writes SQL and never receives a database cursor.
 
 This avoids the classic RAG failure on numeric/geospatial data: vector retrieval
@@ -67,7 +69,7 @@ name and configured port.
 
 ### `GET /api/v1/rag/questions`
 
-Returns the 27-question French evaluation set.
+Returns the 31-question evaluation set.
 
 ### `GET /docs`
 
@@ -141,9 +143,9 @@ Environment variables:
 
 ## 6. Evaluation
 
-`scripts/eval_rag.py` calls the 27 questions and checks a key fact in each
-answer. Latest run on 8002: **27/27 passed** (mostly 0.2–0.5 s; open-ended LLM
-answers ~9–25 s on the local 7B model).
+`scripts/eval_rag.py` calls the 31 questions and checks a key fact in each
+answer. Latest run on 8002: **31/31 passed** (mostly 0.2–0.5 s; open-ended LLM
+answers ~7–25 s on the local 7B model).
 
 The evaluation covers:
 
@@ -161,6 +163,7 @@ The evaluation covers:
 - RAI vs EARI;
 - singular "most isolated douar";
 - generic school questions (scenario options, not a random facility);
+- English numeric questions map to the same deterministic tools;
 - HCP data-policy refusal;
 - help.
 
@@ -196,7 +199,7 @@ api/
     service.py             route → tool → answer
     router.py              /api/v1/chat, /health, /rag/questions
     schemas.py             Pydantic contracts
-    questions.py           27-question evaluation set
+    questions.py           31-question evaluation set
 scripts/
   eval_rag.py              live evaluation runner
 tests/

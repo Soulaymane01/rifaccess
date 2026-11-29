@@ -106,6 +106,16 @@ def test_ambiguous_commune_asks_for_precision():
     assert data["tool_calls"] == ["clarify_commune"]
 
 
+def test_english_numeric_questions_use_the_same_tools():
+    population = _chat("How many people live in unlocated douars?")
+    assert population["tool_calls"] == ["aggregate_population"]
+    assert "85 688" in population["answer"]
+
+    facilities = _chat("How many health centres are in the database?")
+    assert facilities["tool_calls"] == ["count_facilities"]
+    assert "307" in facilities["answer"]
+
+
 def test_scenario_returns_site_ids_and_follow_up_keeps_budget():
     first = _chat("Quel est le plan 8M/60 équilibré pour la santé ?")
     assert first["map_focus"]["site_ids"]
