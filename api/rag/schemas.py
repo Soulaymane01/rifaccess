@@ -4,12 +4,24 @@ from __future__ import annotations
 
 from typing import Any, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=1000)
     session_id: Optional[str] = Field(None, max_length=100)
+
+    @field_validator("session_id")
+    @classmethod
+    def _validate_session_id(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        if ".." in cleaned or "/" in cleaned or "\\" in cleaned or "\x00" in cleaned:
+            raise ValueError("Invalid session_id")
+        return cleaned
 
 
 class Source(BaseModel):

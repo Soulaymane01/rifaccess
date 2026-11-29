@@ -14,6 +14,7 @@ router = APIRouter(prefix="/api/v1", tags=["RAG Chat"])
 
 
 @router.get("/health", response_model=RagHealth)
+@router.get("/rag/health", response_model=RagHealth)
 def health() -> RagHealth:
     db_status = db.health()
     return RagHealth(
@@ -61,6 +62,18 @@ def chat_stream(request: ChatRequest):
 @router.delete("/rag/sessions/{session_id}")
 def reset_session(session_id: str) -> dict[str, bool]:
     return {"deleted": service.reset_session(session_id)}
+
+
+@router.post("/rag/reload")
+def reload_rag() -> dict:
+    """Refresh entity index and scope cache from PostGIS after a db-reload."""
+    try:
+        return service.reload()
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=503,
+            detail=f"Impossible de recharger l'index RAG depuis PostGIS : {exc}",
+        ) from exc
 
 
 @router.get("/rag/questions", response_model=list[QuestionItem])

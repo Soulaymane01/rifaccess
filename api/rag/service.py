@@ -8,6 +8,7 @@ is only used for open-ended explanations.
 from __future__ import annotations
 
 import json
+import threading
 import time
 import uuid
 from collections import OrderedDict
@@ -15,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from api.rag import knowledge, llm, tools
-from api.rag.entities import get_index
+from api.rag.entities import get_index, reload_index
 from api.rag.intent import looks_in_scope, route
 from api.rag.config import MAX_SESSIONS, SESSION_TTL_S
 from api.rag.schemas import ChatResponse, MapFocus, Source
@@ -35,6 +36,7 @@ OUT_OF_CONTEXT_ANSWER = (
 _MAX_SESSIONS = MAX_SESSIONS
 _MAX_TURNS = 5
 _SESSION_TTL_S = SESSION_TTL_S
+_SESSIONS_LOCK = threading.Lock()
 _sessions: "OrderedDict[str, dict[str, Any]]" = OrderedDict()
 
 
@@ -49,45 +51,70 @@ class PreparedAnswer:
 
 
 def _history(session_id: str) -> list[dict[str, Any]]:
-    entry = _sessions.get(session_id)
-    if not entry:
-        return []
-    if time.time() - float(entry.get("updated_at", 0)) > _SESSION_TTL_S:
-        _sessions.pop(session_id, None)
-        return []
-    _sessions.move_to_end(session_id)
-    return list(entry.get("turns", []))
+    with _SESSIONS_LOCK:
+        entry = _sessions.get(session_id)
+        if not entry:
+            return []
+        if time.time() - float(entry.get("updated_at", 0)) > _SESSION_TTL_S:
+            _sessions.pop(session_id, None)
+            return []
+        _sessions.move_to_end(session_id)
+        return list(entry.get("turns", []))
+
+
+def _serialize_entity(entity: Any) -> dict[str, Any] | None:
+    if entity is None:
+        return None
+    if isinstance(entity, dict):
+        return entity
+    return {
+        "kind": entity.kind,
+        "code": entity.code,
+        "name": entity.name,
+        "name_ar": entity.name_ar,
+        "commune": entity.commune,
+        "province": entity.province,
+        "confidence": entity.confidence,
+        "lat": entity.lat,
+        "lon": entity.lon,
+        "pilot": entity.pilot,
+    }
 
 
 def _remember(session_id: str, message: str, intent, entity) -> None:
-    entry = _sessions.get(session_id) or {"turns": []}
-    turns = list(entry.get("turns", []))
-    turns.append({
-        "message": message,
-        "intent": intent.name,
-        "params": intent.params,
-        "entity": entity,
-    })
-    _sessions[session_id] = {
-        "turns": turns[-_MAX_TURNS:],
-        "updated_at": time.time(),
-    }
-    _sessions.move_to_end(session_id)
-    while len(_sessions) > _MAX_SESSIONS:
-        _sessions.popitem(last=False)
+    with _SESSIONS_LOCK:
+        entry = _sessions.get(session_id) or {"turns": []}
+        turns = list(entry.get("turns", []))
+        turns.append({
+            "message": message,
+            "intent": intent.name,
+            "params": intent.params,
+            "entity": _serialize_entity(entity),
+        })
+        _sessions[session_id] = {
+            "turns": turns[-_MAX_TURNS:],
+            "updated_at": time.time(),
+        }
+        _sessions.move_to_end(session_id)
+        while len(_sessions) > _MAX_SESSIONS:
+            _sessions.popitem(last=False)
 
 
 def reset_session(session_id: str) -> bool:
-    return _sessions.pop(session_id, None) is not None
+    with _SESSIONS_LOCK:
+        return _sessions.pop(session_id, None) is not None
 
 
 def _prepare(message: str, session_id: str | None = None) -> PreparedAnswer:
     session_id = session_id or uuid.uuid4().hex
     history = _history(session_id)
-    index = get_index()
-    scored = index.find(message)
-    entities = [entity for entity, _score in scored]
-    intent = route(message, entities, history)
+    try:
+        index = get_index()
+        scored = index.find(message)
+        entities = [entity for entity, _score in scored]
+        intent = route(message, entities, history)
+    except Exception as exc:  # noqa: BLE001
+        raise RagServiceError(f"Erreur de chargement de l'index ou du routage : {exc}") from exc
 
     if intent.name == "general" and not looks_in_scope(message):
         intent.name = "off_topic"
@@ -112,6 +139,30 @@ def _prepare(message: str, session_id: str | None = None) -> PreparedAnswer:
                     ),
                     facts={"ambiguous_communes": [e.code for e in close[:5]]},
                     tool_calls=["clarify_commune"],
+                )
+                return PreparedAnswer(session_id, message, intent, result, "", False)
+
+    if intent.name == "profile" and intent.entity and intent.entity.kind == "douar":
+        douars = [(entity, score) for entity, score in scored if entity.kind == "douar"]
+        if douars:
+            best_score = douars[0][1]
+            close = [entity for entity, score in douars if score >= best_score - 0.001]
+            if len(close) > 1:
+                choices = [
+                    f"**{e.name}** ({e.commune or e.province}, code `{e.code}`)"
+                    + ("" if e.pilot else " (hors pilote)")
+                    for e in close[:5]
+                ]
+                intent.name = "clarify_douar"
+                intent.entities = []
+                result = tools.ToolResult(
+                    answer=(
+                        "Plusieurs douars portent un nom proche : "
+                        + ", ".join(choices)
+                        + ". Précisez la commune ou le code du douar."
+                    ),
+                    facts={"ambiguous_douars": [e.code for e in close[:5]]},
+                    tool_calls=["clarify_douar"],
                 )
                 return PreparedAnswer(session_id, message, intent, result, "", False)
 
@@ -288,4 +339,15 @@ def index_info() -> dict[str, Any]:
 
 
 def sessions_count() -> int:
-    return len(_sessions)
+    with _SESSIONS_LOCK:
+        return len(_sessions)
+
+
+def reload() -> dict[str, Any]:
+    """Reload the entity index and live scope counts from PostGIS."""
+    idx = reload_index()
+    scope = knowledge.get_scope(force=True)
+    counts: dict[str, int] = {}
+    for entity in idx.entities:
+        counts[entity.kind] = counts.get(entity.kind, 0) + 1
+    return {"reloaded": True, "entities": counts, "scope": scope}
