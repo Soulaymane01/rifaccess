@@ -389,8 +389,9 @@ def aggregate(intent: Intent) -> ToolResult:
     text = intent.raw.lower()
     text_norm = normalize(intent.raw)
 
-    if "commune" in text and "combien" in text and not any(
-        w in text for w in ("personne", "habitant", "population", "temps", "min")
+    if "commune" in text and ("combien" in text or "how many" in text) and not any(
+        w in text for w in ("personne", "habitant", "population", "temps", "min",
+                            "people", "inhabitants", "beyond", "minutes", "coverage")
     ):
         n = knowledge.SCOPE["communes"]
         return ToolResult(
@@ -399,8 +400,9 @@ def aggregate(intent: Intent) -> ToolResult:
             sources=[{"type": "postgis", "name": "r1_communes"}],
             tool_calls=["count_communes"],
         )
-    if "douar" in text and "combien" in text and not any(
-        w in text for w in ("personne", "habitant", "population", "temps", "min")
+    if "douar" in text and ("combien" in text or "how many" in text) and not any(
+        w in text for w in ("personne", "habitant", "population", "temps", "min",
+                            "people", "inhabitants", "beyond", "minutes", "coverage")
     ):
         return ToolResult(
             answer=(
@@ -414,14 +416,18 @@ def aggregate(intent: Intent) -> ToolResult:
         )
 
     has_time_context_for_count = any(
-        w in text_norm for w in ("au-dela", "depasse", "couverture",
-                                 "couvre", "min ", "minutes", "seuil", "temps", "acces")
+        w in text_norm for w in ("au-dela", "depasse", "couverture", "couvre",
+                                 "min ", "minutes", "seuil", "temps", "acces",
+                                 "beyond", "coverage", "covered", "threshold", "travel time")
     )
     facility_count = (
-        "combien" in text_norm
+        ("combien" in text_norm or "how many" in text_norm)
         and any(w in text_norm for w in ("centre de sante", "centres de sante", "centre sante",
                                          "centres sante", "hopital", "hopitaux", "ecole", "ecoles",
-                                         "college", "colleges", "etablissement", "etablissements"))
+                                         "college", "colleges", "etablissement", "etablissements",
+                                         "health centre", "health centre", "health center",
+                                         "health centers", "hospital", "hospitals", "school",
+                                         "schools", "facility", "facilities"))
         and not has_time_context_for_count
     )
     if facility_count:
@@ -460,15 +466,22 @@ def aggregate(intent: Intent) -> ToolResult:
             tool_calls=["count_facilities"],
         )
 
-    population_only = any(w in text for w in ("population", "habitants", "personnes"))
-    has_time_context = any(w in text for w in ("au-dela", "au-delà", "depasse", "dépasse",
-                                                 "couverture", "couvre", "min ", "minutes", "seuil"))
+    population_only = any(
+        w in text for w in ("population", "habitants", "personnes", "people", "inhabitants")
+    )
+    has_time_context = any(
+        w in text for w in ("au-dela", "au-delà", "depasse", "dépasse", "couverture",
+                            "couvre", "min ", "minutes", "seuil", "beyond", "coverage",
+                            "covered", "threshold")
+    )
     if population_only and not has_time_context:
         wants_unlocated = any(
-            w in text for w in ("non localis", "non-localis", "sans coordonnee", "sans coordonnées")
+            w in text for w in ("non localis", "non-localis", "sans coordonnee",
+                                "sans coordonnées", "unlocated", "not located",
+                                "without coordinates")
         )
         wants_located = (not wants_unlocated) and any(
-            w in text for w in ("localis", "geolocalis", "géolocalis")
+            w in text for w in ("localis", "geolocalis", "géolocalis", "located")
         )
         where = ["1=1"]
         params: dict[str, Any] = {}
@@ -732,6 +745,8 @@ def definition(intent: Intent) -> ToolResult:
     )
     top_k = 2 if comparison else (1 if intent.name == "definition" else 3)
     items = knowledge.search(intent.raw, top_k=top_k)
+    if not items and intent.name == "general":
+        return general_fallback(intent)
     if not items:
         return help_result()
     text = "\n\n".join(f"**{i['title']}** — {i['text']}" for i in items)
@@ -825,10 +840,26 @@ def data_policy(intent: Intent) -> ToolResult:
     )
 
 
-def help_result() -> ToolResult:
+def general_fallback(intent: Intent) -> ToolResult:
+    return ToolResult(
+        answer=knowledge.base_context(),
+        facts={"fallback": True, "knowledge_ids": ["project", "scope", "architecture", "limits", "data_policy"]},
+        sources=[
+            {"type": "knowledge", "name": "RifAccess — objectif du projet"},
+            {"type": "knowledge", "name": "Périmètre du pilote"},
+            {"type": "knowledge", "name": "Architecture du système"},
+            {"type": "knowledge", "name": "Limites et validation"},
+        ],
+        tool_calls=["llm_fallback"],
+        mode="context",
+    )
+
+
+def help_result(prefix: str | None = None) -> ToolResult:
     return ToolResult(
         answer=(
-            "Je peux répondre sur :\n"
+            (prefix or "")
+            + "Je peux répondre sur :\n"
             "- un **douar** ou une **commune** (profil, population, temps, EARI, raisons) ;\n"
             "- les **classements** (douars/communes les plus isolés, par EARI ou temps) ;\n"
             "- les **agrégats** (population au-delà d'un seuil, couverture, confiance) ;\n"
@@ -857,6 +888,8 @@ def dispatch(intent: Intent) -> ToolResult:
         return metrics(intent)
     if intent.name in {"definition", "general"}:
         return definition(intent)
+    if intent.name == "general_fallback":
+        return general_fallback(intent)
     if intent.name == "constraints":
         return constraints(intent)
     if intent.name == "data_policy":
@@ -866,5 +899,7 @@ def dispatch(intent: Intent) -> ToolResult:
     if intent.name == "off_topic":
         return off_topic(intent)
     if intent.name == "help":
-        return help_result()
+        return help_result(
+            "Je n'ai pas identifié votre question. " if intent.params.get("unrecognized") else None
+        )
     return help_result()

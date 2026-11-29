@@ -34,4 +34,8 @@ QUESTIONS: list[dict[str, str]] = [
     {"id": "q25", "question": "Quel est le douar le plus isolé ?", "intent": "ranking", "check": r"EARI"},
     {"id": "q26", "question": "Quelle est la différence entre le RAI classique et l'EARI ?", "intent": "definition", "check": r"RAI classique|présence|presence"},
     {"id": "q27", "question": "Quels sont les résultats pour les écoles ?", "intent": "scenario", "check": r"budget|seuil"},
+    {"id": "q28", "question": "Présente-moi le projet.", "intent": "general", "check": r"RifAccess|projet|accès"},
+    {"id": "q29", "question": "What is the capital of France?", "intent": "off_topic", "check": r"pas|hors sujet"},
+    {"id": "q30", "question": "How many people are beyond 60 min?", "intent": "aggregate", "check": r"38[\s ]?534"},
+    {"id": "q31", "question": "How many health centres are in the database?", "intent": "aggregate", "check": r"307"},
 ]

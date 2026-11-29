@@ -9,12 +9,19 @@ from typing import Any
 
 from api.rag import knowledge, llm, tools
 from api.rag.entities import get_index
-from api.rag.intent import route
+from api.rag.intent import looks_in_scope, route
 from api.rag.schemas import ChatResponse, MapFocus, Source
 
 
 class RagServiceError(RuntimeError):
     pass
+
+
+OUT_OF_CONTEXT_ANSWER = (
+    "Je ne peux pas répondre à cette question avec les données RifAccess. "
+    "Je réponds sur les douars, l'accès aux services, les scénarios R2, "
+    "les modèles M1/M2 et les limites du projet."
+)
 
 
 _MAX_SESSIONS = 200
@@ -51,6 +58,9 @@ def answer(message: str, session_id: str | None = None) -> ChatResponse:
     entities = [entity for entity, _score in scored]
     intent = route(message, entities, history)
 
+    if intent.name == "general" and not looks_in_scope(message):
+        intent.name = "off_topic"
+
     if intent.name == "profile" and intent.entity and intent.entity.kind == "commune":
         communes = [(entity, score) for entity, score in scored if entity.kind == "commune"]
         if communes:
@@ -75,11 +85,18 @@ def answer(message: str, session_id: str | None = None) -> ChatResponse:
                 )
 
     if intent.name == "unknown":
-        # Try a definition-aware knowledge search before falling back to help.
-        if knowledge.search(message, top_k=2):
+        # Retrieve curated knowledge first; if nothing matches but the question
+        # is on-topic, let the LLM answer from the compact project context.
+        if not looks_in_scope(message):
+            intent.name = "off_topic"
+        elif knowledge.search(message, top_k=2):
             intent.name = "definition"
+        elif llm.available():
+            intent.name = "general_fallback"
+            intent.params["fallback"] = True
         else:
             intent.name = "help"
+            intent.params["unrecognized"] = True
 
     try:
         result = tools.dispatch(intent)
@@ -93,14 +110,19 @@ def answer(message: str, session_id: str | None = None) -> ChatResponse:
     # The LLM is the explanation layer. Numeric answers stay deterministic so
     # the model cannot alter a count; definitions are rewritten from curated
     # context.
-    if intent.name in {"general"} and result.mode == "context":
+    if intent.name in {"general", "general_fallback"} and result.mode == "context":
         context_parts = [result.answer]
         if result.facts:
             context_parts.append("Faits structurés : " + json.dumps(result.facts, ensure_ascii=False)[:4000])
         try:
             answer_text = llm.generate(message, "\n\n".join(context_parts))
-            llm_used = True
-            mode = "llm"
+            if llm.is_refusal(answer_text):
+                answer_text = OUT_OF_CONTEXT_ANSWER
+                llm_used = False
+                mode = "fallback"
+            else:
+                llm_used = True
+                mode = "llm"
         except llm.LLMUnavailable:
             mode = "fallback"
 

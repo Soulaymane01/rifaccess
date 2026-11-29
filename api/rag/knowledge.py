@@ -94,9 +94,24 @@ KNOWLEDGE: list[dict[str, Any]] = [
         "source": "r1_villages / douars_geolocated / manifest",
     },
     {
+        "id": "project",
+        "title": "RifAccess — objectif du projet",
+        "keywords": "rifaccess projet project objectif but mission aide decision accès services ruraux maroc overview purpose",
+        "text": (
+            "RifAccess est un outil d'aide à la décision pour l'accès aux services "
+            "essentiels (santé, école primaire, collège, hôpital, route) en milieu "
+            "rural, à Chefchaouen. Il combine un moteur d'accès SIG, la table R1, "
+            "les modèles M1 et M2, l'optimisation R2 et une API. Son objectif est de "
+            "prioriser les douars et de comparer des scénarios d'implantation sous "
+            "budget, seuil de temps et contrainte d'équité. La validation est faite "
+            "sur données (desk), pas sur le terrain."
+        ),
+        "source": "docs/system-report.md / README.md (synthèse curated)",
+    },
+    {
         "id": "architecture",
         "title": "Architecture du système",
-        "keywords": "architecture fonctionne système pipeline données r1 m1 m2 r2 étapes",
+        "keywords": "architecture fonctionne système pipeline données r1 m1 m2 r2 étapes how does it work how it works steps",
         "text": (
             "La chaîne est : données HCP/OSM/DEM → moteur d'accès SIG (trajet à pied "
             "puis route, saisons) → table R1 par douar → M1 (substitut d'accès avec intervalle) → "
@@ -303,6 +318,13 @@ def search(query: str, top_k: int = 3) -> list[dict[str, Any]]:
             scored.append((score, item))
     scored.sort(key=lambda x: -x[0])
     return [item for _, item in scored[:top_k]]
+
+
+def base_context() -> str:
+    """Compact, curated context for open-ended LLM explanations."""
+    wanted = ("project", "scope", "architecture", "limits", "data_policy")
+    items = [item for item in KNOWLEDGE if item["id"] in wanted]
+    return "\n\n".join(f"**{item['title']}** — {item['text']}" for item in items)
 
 
 def snapshot() -> dict[str, Any]:

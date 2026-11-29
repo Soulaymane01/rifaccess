@@ -1,5 +1,6 @@
 from api.rag.entities import Entity, normalize
-from api.rag.intent import parse_budget, parse_threshold, route
+from api.rag.intent import looks_in_scope, parse_budget, parse_threshold, route
+from api.rag.llm import is_refusal
 from api.rag.questions import QUESTIONS
 
 
@@ -78,6 +79,35 @@ def test_router_off_topic():
     assert route("Quel temps d'accès pour un centre de santé ?", []).name == "aggregate"
 
 
+def test_general_english_questions_reach_the_llm_layer():
+    assert route("How does it work?", []).name == "general"
+    assert route("What is RifAccess?", []).name == "general"
+    assert route("Présente-moi le projet", []).name == "general"
+    # Specific concepts must stay on their deterministic tools.
+    assert route("What is EARI?", []).name == "definition"
+    assert route("Qu'est-ce que le service bundle ?", []).name == "definition"
+
+
+def test_english_numeric_and_scenario_routing():
+    assert route("How many people are beyond 60 min?", []).name == "aggregate"
+    assert route("How many health centres are in the database?", []).name == "aggregate"
+    assert route("What are the 5 most isolated douars?", []).name == "ranking"
+    assert route("What is the 8M/60 balanced health plan?", []).name == "scenario"
+    assert route("Is the 8M/60 plan validated in the field?", []).name == "limits"
+
+
+def test_scope_filter_blocks_non_project_questions():
+    assert looks_in_scope("What is RifAccess?")
+    assert looks_in_scope("How does it work?")
+    assert not looks_in_scope("What is the capital of France?")
+    assert not looks_in_scope("Who won the World Cup?")
+
+
+def test_llm_refusal_detection():
+    assert is_refusal("La question ne concerne pas le contexte fourni. Paris.")
+    assert not is_refusal("RifAccess est un outil d'aide à la décision.")
+
+
 def test_questions_are_present():
-    assert len(QUESTIONS) == 27
+    assert len(QUESTIONS) == 31
     assert all({"id", "question", "intent", "check"} <= set(q) for q in QUESTIONS)
