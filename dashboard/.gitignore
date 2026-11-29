@@ -1,0 +1,7 @@
+node_modules/
+.next/
+out/
+# copied from ../output and ./data by scripts/sync-data.mjs
+public/data/
+public/maplibre-gl-worker.mjs
+*.tsbuildinfo

@@ -1,0 +1,123 @@
+// Tiny global store (React useSyncExternalStore) for UI state shared by the panels and the map.
+import { useSyncExternalStore } from "react";
+import { CONFIG, type IndicatorKey, type Objective, type ScenType, type Season } from "./config";
+import type { Confidence, DataBundle, ScenData, Site } from "./types";
+
+export type View = "map" | "list" | "scen" | "brief" | "method";
+
+export interface UIState {
+  data: DataBundle | null;
+  loadError: string | null;
+  view: View;
+  season: Season;
+  indicator: IndicatorKey;
+  conf: Confidence[];
+  scope: "pilot" | "region";
+  layers: { access: boolean; communes: boolean; health: boolean; hospital: boolean; schools: boolean; park: boolean; forest: boolean; rivers: boolean; flood: boolean };
+  legendOpen: boolean;
+  distOpen: boolean;
+  cardOpen: boolean;              // douar / commune card expanded (otherwise a small chip)
+  selected: string | null;        // douar_code
+  commune: string | null;         // commune_code
+  pin: string | null;             // douar_code with a search pin
+  fly: { center?: [number, number]; bounds?: [[number, number], [number, number]]; zoom?: number; padding?: number | { top: number; bottom: number; left: number; right: number }; pitch?: number; maxZoom?: number; n: number } | null;
+  list: { commune: string; level: string; conf: Confidence[]; q: string; sort: string; dir: 1 | -1; equity: boolean };
+  scen: {
+    type: ScenType; budget: number; threshold: number; objective: Objective;
+    data: Partial<Record<ScenType, ScenData>>;
+    mode: "pre" | "live"; live: (ScenData & { budget: number; threshold: number; hc: boolean }) | null;
+    liveOpen: boolean; liveMsg: string; loading: boolean;
+    planOpen: boolean;              // the selected plan's tile is unfolded
+    showCandidates: boolean;        // show the 511 candidate sites (screening colours, never the suitability score)
+  };
+  sites: Site[];                  // sites currently drawn on the map (scenarios view)
+  brief: { commune: string };
+}
+
+const ALL_CONF: Confidence[] = ["high", "medium"];
+
+let state: UIState = {
+  data: null, loadError: null, view: "map", season: "winter", indicator: "eari", conf: ALL_CONF, scope: "pilot",
+  layers: { ...CONFIG.layers }, legendOpen: false, distOpen: false, cardOpen: false, selected: null, commune: null, pin: null, fly: null,
+  list: { commune: "", level: "", conf: ALL_CONF, q: "", sort: "eari_rank", dir: 1, equity: false },
+  scen: { type: "health", ...CONFIG.scenarios.health.defaults, objective: "balanced", data: {}, mode: "pre", live: null, liveOpen: false, liveMsg: "", loading: false, planOpen: true, showCandidates: false },
+  sites: [], brief: { commune: "" },
+};
+
+const listeners = new Set<() => void>();
+export const getState = (): UIState => state;
+export function setState(patch: Partial<UIState> | ((s: UIState) => Partial<UIState>)): void {
+  const p = typeof patch === "function" ? patch(state) : patch;
+  state = { ...state, ...p };
+  listeners.forEach((l) => l());
+}
+export function subscribe(l: () => void): () => void { listeners.add(l); return () => listeners.delete(l); }
+
+/** Select a slice of the UI state; re-renders only when the slice changes (Object.is). */
+export function useUI<T>(selector: (s: UIState) => T): T {
+  return useSyncExternalStore(subscribe, () => selector(state), () => selector(state));
+}
+
+// ---------- Actions ----------
+let flyN = 0;
+const nextFly = (f: Omit<NonNullable<UIState["fly"]>, "n">) => ({ ...f, n: ++flyN });
+
+export function bounds(pts: Array<{ lon: number | null; lat: number | null }>, pad = 0): [[number, number], [number, number]] {
+  const valid = pts.filter((p): p is { lon: number; lat: number } => p.lon != null && p.lat != null && Number.isFinite(p.lon) && Number.isFinite(p.lat));
+  const lons = valid.map((p) => p.lon), lats = valid.map((p) => p.lat);
+  if (!lons.length) return [[-6.6, 34.4], [-3.6, 36.0]];
+  return [[Math.min(...lons) - pad, Math.min(...lats) - pad], [Math.max(...lons) + pad, Math.max(...lats) + pad]];
+}
+
+export function selectDouar(code: string, opts: { fly?: boolean; pin?: boolean; open?: boolean } = {}): void {
+  const v = state.data?.byCode.get(code); if (!v) return;
+  const hasPoint = v.lon != null && v.lat != null;
+  setState({
+    selected: code, commune: null, pin: opts.pin && hasPoint ? code : null, cardOpen: opts.open ?? true,
+    fly: opts.fly && hasPoint ? nextFly({ center: [v.lon as number, v.lat as number], zoom: 13, pitch: 55 }) : state.fly,
+  });
+}
+
+export function selectCommune(code: string, fly = true): void {
+  const d = state.data; if (!d || !d.communeByCode.get(code)) return;
+  const pts = d.villages.filter((v) => v.commune_code === code);
+  setState({
+    commune: code, selected: null, pin: null, cardOpen: true,
+    fly: fly && pts.length ? nextFly({ bounds: bounds(pts), padding: { top: 120, bottom: 260, left: 520, right: 400 }, pitch: 50, maxZoom: 12.5 }) : state.fly,
+  });
+}
+
+export function closeCard(): void { setState({ selected: null, commune: null, pin: null }); }
+
+export function flyHome(): void { setState({ fly: nextFly({ center: CONFIG.view.center, zoom: CONFIG.view.zoom, pitch: CONFIG.view.pitch }) }); }
+
+export function setScope(scope: UIState["scope"]): void {
+  const d = state.data;
+  if (scope === "region" && d && d.region.length) {
+    setState({ scope, fly: nextFly({ bounds: bounds([...d.villages, ...d.region]), padding: 80, pitch: 35 }) });
+  } else { setState({ scope }); flyHome(); }
+}
+
+export function setView(view: View): void {
+  setState({ view, pin: null, sites: view === "scen" ? state.sites : [] });
+  if (view !== "scen" && !(view === "list" && state.list.commune)) flyHome();
+}
+
+/** "Voir les douars de la commune" from the commune card. */
+export function openCommuneList(code: string): void {
+  setState((s) => ({ list: { ...s.list, commune: code } }));
+  setView("list");
+}
+
+export function flyToSites(sites: Site[]): void {
+  if (!sites.length) return;
+  setState({ fly: nextFly({ bounds: bounds(sites, 0.12), padding: { top: 110, bottom: 420, left: 300, right: 80 }, pitch: 45, maxZoom: 11 }) });
+}
+
+export function flyToCommuneList(code: string, left = 820): void {
+  const d = state.data; if (!d) return;
+  const pts = d.villages.filter((v) => v.commune_code === code);
+  if (pts.length) setState({ fly: nextFly({ bounds: bounds(pts), padding: { top: 80, bottom: 80, left, right: 380 }, pitch: 45, maxZoom: 12.5 }) });
+}
+
+export function flyTo(center: [number, number], zoom = 12.5): void { setState({ fly: nextFly({ center, zoom, pitch: 55 }) }); }
