@@ -9,6 +9,7 @@ similarity when a wrong douar would change a decision.
 from __future__ import annotations
 
 import re
+import threading
 import unicodedata
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
@@ -111,10 +112,11 @@ class EntityIndex:
         self.by_code[entity.code] = entity
 
     def _load(self) -> None:
-        pilot_codes = {
-            str(row["douar_code"])
-            for row in db.fetch_all("select douar_code from r1_villages")
+        pilot_names = {
+            str(row["douar_code"]): row.get("douar_name_ar")
+            for row in db.fetch_all("select douar_code, douar_name_ar from r1_villages")
         }
+        pilot_codes = set(pilot_names)
         pilot_communes = {
             str(row["commune_code"])
             for row in db.fetch_all("select commune_code from r1_communes")
@@ -126,9 +128,10 @@ class EntityIndex:
             """
         ):
             code = str(row["douar_code"])
+            preferred_ar = pilot_names.get(code) or row.get("douar_ar")
             self._add(Entity(
-                kind="douar", code=code, name=row.get("douar_ar") or code,
-                name_ar=row.get("douar_ar"), commune=row.get("commune_fr"),
+                kind="douar", code=code, name=preferred_ar or code,
+                name_ar=preferred_ar, commune=row.get("commune_fr"),
                 province=row.get("province_fr"), confidence=row.get("confidence"),
                 lat=row.get("lat"), lon=row.get("lon"), pilot=code in pilot_codes,
             ))
@@ -221,10 +224,28 @@ class EntityIndex:
 
 
 _INDEX: EntityIndex | None = None
+_INDEX_LOCK = threading.Lock()
 
 
 def get_index() -> EntityIndex:
     global _INDEX
-    if _INDEX is None:
-        _INDEX = EntityIndex()
-    return _INDEX
+    with _INDEX_LOCK:
+        if _INDEX is None:
+            _INDEX = EntityIndex()
+        return _INDEX
+
+
+def invalidate_index() -> None:
+    """Clear the cached entity index so the next lookup reloads from PostGIS."""
+    global _INDEX
+    with _INDEX_LOCK:
+        _INDEX = None
+
+
+def reload_index() -> EntityIndex:
+    """Rebuild the entity index from PostGIS and swap it in atomically."""
+    global _INDEX
+    fresh = EntityIndex()
+    with _INDEX_LOCK:
+        _INDEX = fresh
+        return _INDEX
