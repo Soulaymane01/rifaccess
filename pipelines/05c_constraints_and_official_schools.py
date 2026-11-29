@@ -18,6 +18,7 @@ saved Stage 05b road-graph edges) with zero Euclidean shortcuts.
 
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 import os
@@ -120,15 +121,61 @@ def _sample_jrc_flood_flags(coords: list[tuple[float, float]], tif_path: Path) -
         return flags
 
 
-def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str) -> pd.DataFrame:
-    print("Step 1: Computing candidate site constraints (protected area, forest, river proxies, JRC flood)...")
-    sites_path = OUTPUT_DIR / "tables" / "m2_suitability_sites.csv"
-    if not sites_path.exists():
-        sites_path = INTERIM_DIR / "m2_suitability_sites.csv"
-    sites_df = pd.read_csv(sites_path, dtype={"site_id": str, "commune_code": str})
+PROVINCE_PREFIX_MAP = {
+    "chefchaouen": "CH",
+    "tanger-assilah": "TA",
+    "al_hoceima": "AH",
+    "tétouan": "TE",
+    "larache": "LA",
+    "fahs-anjra": "FA",
+    "mdiq-fnideq": "MF",
+    "ouezzane": "OU",
+}
+
+
+def _province_slug(province_name: str) -> str:
+    return province_name.lower().replace(" ", "_").replace("'", "")
+
+
+def _resolve_sites_path(slug: str, sites_override: str | None = None) -> Path:
+    if sites_override:
+        return Path(sites_override)
+    candidates = (
+        [
+            OUTPUT_DIR / "tables" / "m2_suitability_sites.csv",
+            INTERIM_DIR / "m2_suitability_sites.csv",
+        ]
+        if slug == "chefchaouen"
+        else [
+            OUTPUT_DIR / "tables" / f"m2_suitability_sites_{slug}.csv",
+            INTERIM_DIR / f"candidate_sites_{slug}_scored.parquet",
+            INTERIM_DIR / f"candidate_sites_{slug}.parquet",
+        ]
+    )
+    for p in candidates:
+        if p.exists():
+            return p
+    raise FileNotFoundError(f"Could not find candidate sites file for {slug!r}; checked {candidates}")
+
+
+def build_candidate_site_constraints(
+    communes_gdf: gpd.GeoDataFrame,
+    m_crs: str,
+    province_name: str,
+    slug: str,
+    sites_override: str | None = None,
+) -> pd.DataFrame:
+    print(f"Step 1: Computing candidate site constraints for {province_name}...")
+    sites_path = _resolve_sites_path(slug, sites_override)
+    if sites_path.suffix.lower() == ".parquet":
+        sites_df = pd.read_parquet(sites_path)
+        sites_df["site_id"] = sites_df["site_id"].astype(str)
+        sites_df["commune_code"] = sites_df["commune_code"].astype(str)
+    else:
+        sites_df = pd.read_csv(sites_path, dtype={"site_id": str, "commune_code": str})
     if sites_df["site_id"].nunique() != len(sites_df):
         raise AssertionError(f"Duplicate site IDs in {sites_path}")
-    print(f"Candidate sites: {len(sites_df)} (dynamic grid, Stage 09/10)")
+    print(f"Candidate sites: {len(sites_df)} (from {sites_path.name})")
 
     sites_gdf = gpd.GeoDataFrame(
         sites_df,
@@ -136,7 +183,9 @@ def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str)
         crs="EPSG:4326",
     ).to_crs(m_crs)
 
-    prov = communes_gdf[communes_gdf["province"] == "Chefchaouen"]
+    prov = communes_gdf[communes_gdf["province"] == province_name]
+    if prov.empty:
+        raise ValueError(f"Province {province_name!r} not found in tth_communes.gpkg")
     bbox = tuple(prov.to_crs("EPSG:4326").total_bounds)
     # Pad bbox slightly for edge distance measurements
     bbox_pad = (bbox[0] - 0.05, bbox[1] - 0.05, bbox[2] + 0.05, bbox[3] + 0.05)
@@ -156,7 +205,7 @@ def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str)
     rivers_m = rivers.to_crs(m_crs).reset_index(drop=True)
 
     # Save optional GPKG for maps/audit in EPSG:4326
-    gpkg_path = INTERIM_DIR / "chefchaouen_constraints.gpkg"
+    gpkg_path = INTERIM_DIR / f"{slug}_constraints.gpkg"
     if gpkg_path.exists():
         gpkg_path.unlink()
     protect[["osm_id", "name", "boundary", "leisure", "geometry"]].to_crs("EPSG:4326").to_file(
@@ -253,7 +302,7 @@ def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str)
         )
 
     out_df = pd.DataFrame(rows)
-    out_csv = INTERIM_DIR / "candidate_sites_constraints_chefchaouen.csv"
+    out_csv = INTERIM_DIR / f"candidate_sites_constraints_{slug}.csv"
     out_df.to_csv(out_csv, index=False, encoding="utf-8")
 
     n_f100 = int(out_df["flood_zone_100yr_jrc"].fillna(0).sum())
@@ -267,16 +316,16 @@ def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str)
     )
 
     # Write constraints README
-    readme_text = f"""# Candidate Site Constraints — Chefchaouen (`candidate_sites_constraints_chefchaouen.csv`)
+    readme_text = f"""# Candidate Site Constraints — {province_name} (`candidate_sites_constraints_{slug}.csv`)
 
 **Generated:** {datetime.now(timezone.utc).isoformat()}  
-**Rows:** {len(out_df)} (`{out_df['site_id'].iloc[0]}` .. `{out_df['site_id'].iloc[-1]}`, matching `m2_suitability_sites.csv`)
+**Rows:** {len(out_df)} (`{out_df['site_id'].iloc[0]}` .. `{out_df['site_id'].iloc[-1]}`)
 **Computation CRS:** `EPSG:32630` (UTM Zone 30N, metres)  
-**Optional Vector Audit File:** `data/interim/chefchaouen_constraints.gpkg` (layers: `protected_areas`, `forest`, `rivers` in `EPSG:4326`)
+**Optional Vector Audit File:** `data/interim/{slug}_constraints.gpkg` (layers: `protected_areas`, `forest`, `rivers` in `EPSG:4326`)
 
 ## Sources & Filters
-- **OSM Extract:** `data/raw/osm/morocco-latest.osm.pbf` (Geofabrik extract recorded in `data/raw/MANIFEST.csv` on `2026-11-19`, SHA-256 `f7481770c1789e15bec8716f04d2c6a7f609077712e2b19bf1d61d1b977d72f8`).
-- **Protected Areas (`in_protected_area_osm`):** OSM `multipolygons` where `boundary IN ('protected_area', 'national_park')` or `leisure = 'nature_reserve'`. In Chefchaouen, this captures **Parc National de Talassemtane** (`{int(out_df['in_protected_area_osm'].sum())}` of {len(out_df)} sites inside).
+- **OSM Extract:** `data/raw/osm/morocco-latest.osm.pbf`
+- **Protected Areas (`in_protected_area_osm`):** OSM `multipolygons` where `boundary IN ('protected_area', 'national_park')` or `leisure = 'nature_reserve'` (`{int(out_df['in_protected_area_osm'].sum())}` of {len(out_df)} sites inside).
 - **Forest / Woodland Proxy (`in_forest_osm`):** OSM `multipolygons` where `landuse = 'forest'` or `natural = 'wood'` (`{int(out_df['in_forest_osm'].sum())}` of {len(out_df)} sites inside).
 - **River Proximity Proxy (`dist_river_m`, `near_river_100m`, `near_river_200m`):** Euclidean distance in `EPSG:32630` to OSM `lines` where `waterway IN ('river', 'stream', 'canal', 'dam')` (`{int(out_df['near_river_100m'].sum())}` sites <= 100 m; `{int(out_df['near_river_200m'].sum())}` sites <= 200 m).
 - **JRC Flood Zones (`flood_zone_100yr_jrc`, `flood_zone_500yr_jrc`):** {jrc_status}
@@ -285,9 +334,10 @@ def build_candidate_site_constraints(communes_gdf: gpd.GeoDataFrame, m_crs: str)
 - **Screening flags only:** No candidate sites are excluded in this table. Downstream R2 optimization decides policy rules.
 - **River proximity is NOT a flood zone:** `near_river_100m` and `near_river_200m` measure horizontal distance to mapped OSM waterways, not hydrologic flood depth or return-period inundation.
 - **OSM forest is NOT a legal cadastre:** `in_forest_osm` reflects mapped tree cover/woodland in OpenStreetMap, not an official ANCFCC/Eaux-et-Forêts legal land-tenure parcel boundary.
-- **Protected area:** Uses the OSM boundary for Parc National de Talassemtane rather than an external WDPA download.
 """
-    (INTERIM_DIR / "candidate_sites_constraints_README.md").write_text(readme_text, encoding="utf-8")
+    (INTERIM_DIR / f"candidate_sites_constraints_{slug}_README.md").write_text(readme_text, encoding="utf-8")
+    if slug == "chefchaouen":
+        (INTERIM_DIR / "candidate_sites_constraints_README.md").write_text(readme_text, encoding="utf-8")
     print(f"Wrote {out_csv} ({len(out_df)} rows): {int(out_df['in_protected_area_osm'].sum())} in park, {int(out_df['in_forest_osm'].sum())} in forest, {int(out_df['near_river_100m'].sum())} <=100m river, {n_f100} JRC 100yr, {n_f500} JRC 500yr.")
     return out_df
 
@@ -343,35 +393,52 @@ def best_unambiguous(cands: list[tuple[float, Point, str]], accept: float, m_crs
     return tops[0][1], tops[0][2]
 
 
+def _match_ll_prov(series: pd.Series, province_name: str) -> pd.Series:
+    target = latin_only(province_name)
+    # Handle MENPS "Préfecture: Tanger-Assila" spelling
+    target_prefix = target[:-1] if target == "tanger assilah" else target
+
+    def _is_match(val: object) -> bool:
+        norm = latin_only(str(val or ""))
+        norm = re.sub(r"^(province|prefecture)\s+", "", norm).strip()
+        return norm == target or norm.startswith(target_prefix)
+
+    return series.apply(_is_match)
+
+
 def geocode_official_primary_schools(
     communes_gdf: gpd.GeoDataFrame,
     douars_gdf: gpd.GeoDataFrame,
     access05,
     m_crs: str,
+    province_name: str,
+    slug: str,
 ) -> pd.DataFrame:
-    print("Step 2: Geocoding 151 official MENPS primary schools in Chefchaouen...")
+    print(f"Step 2: Geocoding official MENPS primary schools in {province_name}...")
     ps_df = pd.read_excel(RAW_DIR / "facilities" / "education" / "primary_schools_2026.xlsx")
-    ps_chef = ps_df[ps_df["LL_PROV"].astype(str).str.contains("Chefchaouen", case=False, na=False)].copy().reset_index(drop=True)
-    if len(ps_chef) != 151:
-        raise AssertionError(f"Expected 151 Chefchaouen schools, got {len(ps_chef)}")
+    ps_prov = ps_df[_match_ll_prov(ps_df["LL_PROV"], province_name)].copy().reset_index(drop=True)
+    if ps_prov.empty:
+        raise AssertionError(f"No MENPS primary schools matched province {province_name!r}")
+    if slug == "chefchaouen" and len(ps_prov) != 151:
+        raise AssertionError(f"Expected 151 Chefchaouen schools, got {len(ps_prov)}")
 
-    chef_comm = communes_gdf[communes_gdf["province"] == "Chefchaouen"].to_crs("EPSG:4326").copy()
-    chef_comm["commune_code"] = chef_comm["commune_code"].astype(str)
-    chef_comm["norm_fr"] = chef_comm["commune_name_fr"].apply(access05.norm_name)
-    comm_name_lookup = dict(zip(chef_comm["commune_code"], chef_comm["commune_name_fr"]))
-    comm_ar_lookup = dict(zip(chef_comm["commune_code"], chef_comm["commune_name_ar"].fillna("").apply(norm_ar)))
+    prov_comm = communes_gdf[communes_gdf["province"] == province_name].to_crs("EPSG:4326").copy()
+    prov_comm["commune_code"] = prov_comm["commune_code"].astype(str)
+    prov_comm["norm_fr"] = prov_comm["commune_name_fr"].apply(access05.norm_name)
+    comm_name_lookup = dict(zip(prov_comm["commune_code"], prov_comm["commune_name_fr"]))
+    comm_ar_lookup = dict(zip(prov_comm["commune_code"], prov_comm["commune_name_ar"].fillna("").apply(norm_ar)))
 
     def match_commune(ll_com: str) -> str:
         n = access05.norm_name(ll_com)
-        scored = sorted(((fuzz.ratio(n, r["norm_fr"]), str(r["commune_code"])) for _, r in chef_comm.iterrows()), reverse=True)
+        scored = sorted(((fuzz.ratio(n, r["norm_fr"]), str(r["commune_code"])) for _, r in prov_comm.iterrows()), reverse=True)
         if scored[0][0] < 75 or (len(scored) > 1 and scored[0][0] == scored[1][0]):
             raise ValueError(f"Could not match commune '{ll_com}' unambiguously: {scored[:2]}")
         return scored[0][1]
 
-    # HOT/OSM schools inside Chefchaouen communes (names carry the official MENPS names)
+    # HOT/OSM schools inside province communes (names carry the official MENPS names)
     hot_edu = gpd.read_parquet(RAW_DIR / "facilities" / "education" / "hotosm_mar_education_facilities.parquet")
     hot_edu = hot_edu.rename_geometry("geometry").to_crs("EPSG:4326")
-    hot_edu = gpd.sjoin(hot_edu, chef_comm[["commune_code", "geometry"]], how="inner", predicate="within")
+    hot_edu = gpd.sjoin(hot_edu, prov_comm[["commune_code", "geometry"]], how="inner", predicate="within")
     hot_edu = hot_edu[hot_edu["amenity"].astype(str).str.lower() == "school"]
     hot_rows = []
     for _, r in hot_edu.iterrows():
@@ -380,17 +447,17 @@ def geocode_official_primary_schools(
         pt = r.geometry.centroid if r.geometry.geom_type != "Point" else r.geometry
         hot_rows.append({"commune_code": str(r["commune_code"]), "norm_fr": norm_fr(nm_fr),
                          "norm_ar": norm_ar(nm_ar), "label": str(r.get("name") or ""), "geometry": pt})
-    hot_df = pd.DataFrame(hot_rows)
+    hot_df = pd.DataFrame(hot_rows) if hot_rows else pd.DataFrame(columns=["commune_code", "norm_fr", "norm_ar", "label", "geometry"])
 
-    chef_douars = douars_gdf[
-        (douars_gdf["province_fr"] == "Chefchaouen") & douars_gdf.geometry.notna()
+    prov_douars = douars_gdf[
+        (douars_gdf["province_fr"] == province_name) & douars_gdf.geometry.notna()
     ].to_crs("EPSG:4326").copy()
-    chef_douars["commune_code"] = chef_douars["commune_code"].astype(str)
-    chef_douars["norm_ar"] = chef_douars["douar_ar"].apply(norm_ar)
+    prov_douars["commune_code"] = prov_douars["commune_code"].astype(str)
+    prov_douars["norm_ar"] = prov_douars["douar_ar"].apply(norm_ar)
 
     pbf = RAW_DIR / "osm" / "morocco-latest.osm.pbf"
-    osm_pts = gpd.read_file(pbf, layer="points", bbox=tuple(chef_comm.total_bounds), where="place IS NOT NULL").to_crs("EPSG:4326")
-    osm_pts = gpd.sjoin(osm_pts, chef_comm[["commune_code", "geometry"]], how="inner", predicate="within")
+    osm_pts = gpd.read_file(pbf, layer="points", bbox=tuple(prov_comm.total_bounds), where="place IS NOT NULL").to_crs("EPSG:4326")
+    osm_pts = gpd.sjoin(osm_pts, prov_comm[["commune_code", "geometry"]], how="inner", predicate="within")
     name_ar_re = re.compile(r'"name:ar"=>"([^"]+)"')
     name_fr_re = re.compile(r'"name:fr"=>"([^"]+)"')
     other_tags_ser = osm_pts.get("other_tags", pd.Series([""] * len(osm_pts)))
@@ -406,8 +473,9 @@ def geocode_official_primary_schools(
     def geocode_unmatched() -> tuple[None, str]:
         return None, "unlocated"
 
+    id_tag = PROVINCE_PREFIX_MAP.get(slug, slug[:2].upper())
     out_rows = []
-    for idx, r in ps_chef.iterrows():
+    for idx, r in ps_prov.iterrows():
         c_code = match_commune(str(r["LL_COM"]))
         name_fr = str(r.get("NOM_ETABL") or "").strip()
         name_ar = str(r.get("NOM_ETABA") or "").strip()
@@ -432,7 +500,7 @@ def geocode_official_primary_schools(
 
         # 2. HCP douar named in school name / address
         if pt is None:
-            sub_d = chef_douars[chef_douars["commune_code"] == c_code]
+            sub_d = prov_douars[prov_douars["commune_code"] == c_code]
             for tok in tokens:
                 cands = [(fuzz.ratio(tok, d["norm_ar"]), d.geometry, f"{d['douar_ar']}|{d['confidence']}")
                          for _, d in sub_d.iterrows() if d["norm_ar"]]
@@ -477,7 +545,7 @@ def geocode_official_primary_schools(
             conf = "unlocated"
 
         out_rows.append({
-            "school_id": f"MENPS-CH-{idx + 1:03d}",
+            "school_id": f"MENPS-{id_tag}-{idx + 1:03d}",
             "name": f"{name_fr} ({name_ar})" if name_ar else name_fr,
             "commune_code": c_code,
             "commune_name": comm_name_lookup[c_code],
@@ -493,7 +561,7 @@ def geocode_official_primary_schools(
         })
 
     out_df = pd.DataFrame(out_rows)
-    out_df.to_csv(INTERIM_DIR / "primary_schools_official_chefchaouen.csv", index=False, encoding="utf-8")
+    out_df.to_csv(INTERIM_DIR / f"primary_schools_official_{slug}.csv", index=False, encoding="utf-8")
     print(f"Geocoded {len(out_df)} official primary schools -> confidence: {out_df['confidence'].value_counts().to_dict()}")
     return out_df
 
@@ -507,17 +575,17 @@ class TwoLegEngine:
 
     SEASONS = (("summer", 1.0), ("winter_moderate", 1.5), ("winter_severe", 2.2))
 
-    def __init__(self, douars_m: gpd.GeoDataFrame, access05, params: dict):
+    def __init__(self, douars_m: gpd.GeoDataFrame, access05, params: dict, slug: str):
         self.access05 = access05
         self.douars_m = douars_m
-        gw_df = pd.read_parquet(INTERIM_DIR / "chefchaouen_gateways.parquet")
-        edges = pd.read_parquet(INTERIM_DIR / "chefchaouen_road_edges.parquet")
+        gw_df = pd.read_parquet(INTERIM_DIR / f"{slug}_gateways.parquet")
+        edges = pd.read_parquet(INTERIM_DIR / f"{slug}_road_edges.parquet")
         n = len(gw_df)
         u = edges["u"].to_numpy(dtype=np.int32)
         v = edges["v"].to_numpy(dtype=np.int32)
         self.graphs = {s: csr_matrix((edges[f"time_{s}_min"].to_numpy(dtype=np.float64), (u, v)), shape=(n, n))
                        for s, _ in self.SEASONS}
-        with rasterio.open(INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif") as src:
+        with rasterio.open(INTERIM_DIR / "rasters" / f"{slug}_dem_30m.tif") as src:
             dem = src.read(1)
             self.dem = np.where(dem == src.nodata, np.nan, dem)
             self.dem_t = src.transform
@@ -575,8 +643,8 @@ class TwoLegEngine:
         return res
 
 
-def school_road_bbox(communes_gdf: gpd.GeoDataFrame) -> tuple[float, float, float, float]:
-    b = communes_gdf[communes_gdf["province"] == "Chefchaouen"].total_bounds
+def school_road_bbox(communes_gdf: gpd.GeoDataFrame, province_name: str) -> tuple[float, float, float, float]:
+    b = communes_gdf[communes_gdf["province"] == province_name].total_bounds
     return (float(b[0] - 0.30), float(b[1] - 0.25), float(b[2] + 0.30), float(b[3] + 0.25))
 
 
@@ -587,22 +655,24 @@ def build_official_school_access(
     access05,
     params: dict,
     m_crs: str,
+    province_name: str,
+    slug: str,
 ) -> dict:
     print("Step 3: Two-leg Stage 05 access to official schools (validation gate first)...")
     t0 = time.time()
-    all_prov_douars = douars_gdf[douars_gdf["province_fr"] == "Chefchaouen"].copy().reset_index(drop=True)
+    all_prov_douars = douars_gdf[douars_gdf["province_fr"] == province_name].copy().reset_index(drop=True)
     all_prov_douars["douar_code"] = all_prov_douars["douar_code"].astype(str)
     douars_m = all_prov_douars[all_prov_douars.geometry.notna()].to_crs(m_crs).copy().reset_index(drop=True)
-    engine = TwoLegEngine(douars_m, access05, params)
+    engine = TwoLegEngine(douars_m, access05, params, slug)
 
     fac = gpd.read_parquet(INTERIM_DIR / "facilities_tth.parquet")
     fac = fac[fac.geometry.notna()].copy()
-    bbox = school_road_bbox(communes_gdf)
+    bbox = school_road_bbox(communes_gdf, province_name)
     fac_bbox = fac.cx[bbox[0]:bbox[2], bbox[1]:bbox[3]]
     ps_bbox = fac_bbox[fac_bbox["type"] == "primary_school"].copy()
 
-    # Validation gate: same destinations as Stage 05 -> must reproduce douars_access_chefchaouen for located douars
-    ref = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
+    # Validation gate: same destinations as Stage 05 -> must reproduce douars_access_{slug} for located douars
+    ref = pd.read_parquet(INTERIM_DIR / f"douars_access_{slug}.parquet")
     ref["douar_code"] = ref["douar_code"].astype(str)
     ref = ref.set_index("douar_code").loc[douars_m["douar_code"]]
     gate_res = engine.nearest(ps_bbox.to_crs(m_crs).reset_index(drop=True))
@@ -616,13 +686,13 @@ def build_official_school_access(
             raise AssertionError(f"School engine validation gate failed ({s}): {gate[s]}")
     print("Validation gate vs Stage 05 primary_school times:", json.dumps(gate))
 
-    # Destinations: located official Chefchaouen schools + located outside-province primary schools in road bbox
+    # Destinations: located official province schools + located outside-province primary schools in road bbox
     loc_schools = schools_df[schools_df["lat"].notna() & schools_df["lon"].notna()].copy()
     off = gpd.GeoDataFrame(
         loc_schools[["school_id", "name"]].copy(),
         geometry=gpd.points_from_xy(loc_schools["lon"], loc_schools["lat"]), crs="EPSG:4326",
     )
-    outside = ps_bbox[ps_bbox["province"] != "Chefchaouen"][["facility_id", "name", "geometry"]].rename(columns={"facility_id": "school_id"})
+    outside = ps_bbox[ps_bbox["province"] != province_name][["facility_id", "name", "geometry"]].rename(columns={"facility_id": "school_id"})
     dest = pd.concat([off, outside.to_crs("EPSG:4326")], ignore_index=True)
     dest = gpd.GeoDataFrame(dest, geometry="geometry", crs="EPSG:4326").to_crs(m_crs)
     res = engine.nearest(dest)
@@ -641,15 +711,15 @@ def build_official_school_access(
     acc_loc["time_primary_school_winter_severe_min"] = np.maximum(acc_loc["time_primary_school_winter_severe_min"], acc_loc["time_primary_school_winter_moderate_min"])
 
     acc = all_prov_douars[["douar_code"]].merge(acc_loc, on="douar_code", how="left")
-    acc.to_parquet(INTERIM_DIR / "douars_access_chefchaouen_official_schools.parquet", index=False)
+    acc.to_parquet(INTERIM_DIR / f"douars_access_{slug}_official_schools.parquet", index=False)
 
-    n_outside = int((~acc_loc["nearest_primary_school_id"].str.startswith("MENPS-CH-")).sum())
+    n_outside = int((~acc_loc["nearest_primary_school_id"].isin(set(loc_schools["school_id"]))).sum())
     nearest_conf = acc_loc["nearest_primary_school_id"].map(loc_schools.set_index("school_id")["confidence"]).fillna("outside_province_osm")
-    print(f"Wrote douars_access_chefchaouen_official_schools.parquet ({len(acc)} rows, {len(acc_loc)} located) in {time.time() - t0:.1f}s; "
+    print(f"Wrote douars_access_{slug}_official_schools.parquet ({len(acc)} rows, {len(acc_loc)} located) in {time.time() - t0:.1f}s; "
           f"{n_outside} douars nearest to an outside-province school")
     return {
         "validation_gate_vs_stage05_osm_schools": gate,
-        "destinations": {"official_chefchaouen_located": int(len(off)), "official_chefchaouen_unlocated": int(len(schools_df) - len(off)), "outside_province_osm_in_bbox": int(len(outside))},
+        f"destinations": {f"official_{slug}_located": int(len(off)), f"official_{slug}_unlocated": int(len(schools_df) - len(off)), "outside_province_osm_in_bbox": int(len(outside))},
         "douars_located": int(len(acc_loc)),
         "douars_unlocated": int(len(acc) - len(acc_loc)),
         "douars_nearest_outside_province": n_outside,
@@ -688,10 +758,10 @@ def access05_norm(text: str) -> str:
     return " ".join(re.sub(r"[^a-z0-9\u0600-\u06FF]+", " ", s).split())
 
 
-def build_health_capacity_table(m_crs: str) -> pd.DataFrame:
-    print("Step 4: Building health_facility_capacity_chefchaouen.csv (official categories, no invented beds/staff)...")
+def build_health_capacity_table(m_crs: str, province_name: str, slug: str) -> pd.DataFrame:
+    print(f"Step 4: Building health_facility_capacity_{slug}.csv (official categories, no invented beds/staff)...")
     fac = gpd.read_parquet(INTERIM_DIR / "facilities_tth.parquet")
-    fac_h = fac[(fac["province"] == "Chefchaouen") & (fac["type"].isin(["health_centre", "hospital"]))].copy()
+    fac_h = fac[(fac["province"] == province_name) & (fac["type"].isin(["health_centre", "hospital"]))].copy()
     fac_h_m = fac_h[fac_h.geometry.notna()].to_crs(m_crs)
     fac_h["_geom_m"] = fac_h_m["geometry"].reindex(fac_h.index)
     fac_h = fac_h.reset_index(drop=True)
@@ -746,7 +816,7 @@ def build_health_capacity_table(m_crs: str) -> pd.DataFrame:
             if fuzz.ratio(df.at[i, "_core"], df.at[j, "_core"]) >= 85 and df.at[i, "_geom"].distance(df.at[j, "_geom"]) <= 1500.0:
                 df.at[j, "possible_duplicate_of"] = df.at[i, "facility_id"]
     df = df.drop(columns=["_geom", "_core"])
-    df.to_csv(INTERIM_DIR / "health_facility_capacity_chefchaouen.csv", index=False, encoding="utf-8")
+    df.to_csv(INTERIM_DIR / f"health_facility_capacity_{slug}.csv", index=False, encoding="utf-8")
 
     # Category mapping: official labels + the relative weights Stage 05 already uses (no beds/staff invented)
     mapping = (df.groupby("category").agg(n_facilities=("facility_id", "size"),
@@ -757,13 +827,22 @@ def build_health_capacity_table(m_crs: str) -> pd.DataFrame:
     mapping["status"] = ("beds/staff norms are not available in data/raw; stage05_supply_weight is the existing "
                          "E2SFCA relative-capacity ASSUMPTION (DR 0.2, other centres 0.5, hospital 1.0)")
     mapping = mapping[["category", "official_label", "n_facilities", "stage05_supply_weight", "beds_norm", "staff_norm", "status"]]
-    mapping.to_csv(INTERIM_DIR / "health_capacity_category_mapping.csv", index=False, encoding="utf-8")
+    mapping.to_csv(INTERIM_DIR / f"health_capacity_category_mapping_{slug}.csv", index=False, encoding="utf-8")
+    if slug == "chefchaouen":
+        mapping.to_csv(INTERIM_DIR / "health_capacity_category_mapping.csv", index=False, encoding="utf-8")
     print(f"Wrote {len(df)} facilities: {df['category'].value_counts().to_dict()}; "
           f"{int((df['possible_duplicate_of'] != '').sum())} flagged as possible duplicates")
     return df
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Stage 05c — Constraints, Official Schools & Health Capacity.")
+    parser.add_argument("--province", required=True, help="Target province (e.g. Chefchaouen, Al Hoceima)")
+    parser.add_argument("--sites", default=None, help="Optional path to candidate sites CSV/Parquet")
+    args = parser.parse_args()
+
+    province_name = args.province
+    slug = _province_slug(province_name)
     t_start = time.time()
     params = load_parameters()
     m_crs = metric_crs()
@@ -772,14 +851,15 @@ def main() -> None:
     communes_gdf = gpd.read_file(INTERIM_DIR / "osm" / "tth_communes.gpkg")
     douars_gdf = gpd.read_parquet(INTERIM_DIR / "douars_geolocated.parquet")
 
-    cons = build_candidate_site_constraints(communes_gdf, m_crs)
-    schools_df = geocode_official_primary_schools(communes_gdf, douars_gdf, access05, m_crs)
-    acc_meta = build_official_school_access(schools_df, communes_gdf, douars_gdf, access05, params, m_crs)
-    cap = build_health_capacity_table(m_crs)
+    cons = build_candidate_site_constraints(communes_gdf, m_crs, province_name, slug, sites_override=args.sites)
+    schools_df = geocode_official_primary_schools(communes_gdf, douars_gdf, access05, m_crs, province_name, slug)
+    acc_meta = build_official_school_access(schools_df, communes_gdf, douars_gdf, access05, params, m_crs, province_name, slug)
+    cap = build_health_capacity_table(m_crs, province_name, slug)
 
     meta = {
         "stage": "05c_constraints_and_official_schools",
-        "province": "Chefchaouen",
+        "province": province_name,
+        "slug": slug,
         "constraints": {
             "sites": int(len(cons)),
             "in_protected_area_osm": int(cons["in_protected_area_osm"].sum()),
@@ -802,7 +882,7 @@ def main() -> None:
         },
         "generated_at": datetime.now(timezone.utc).isoformat(),
     }
-    (INTERIM_DIR / "chefchaouen_05c_metadata.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+    (INTERIM_DIR / f"{slug}_05c_metadata.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(meta, indent=2, ensure_ascii=False))
     print(f"All Stage 05c deliverables completed in {time.time() - t_start:.1f}s")
 
