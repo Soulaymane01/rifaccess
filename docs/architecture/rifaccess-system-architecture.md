@@ -361,6 +361,14 @@ flowchart TB
   PG --> OR
 ```
 
+> **Implementation note (RAG assistant).** A separate read-only service,
+> `api/rag_main.py`, answers planner questions over the same PostGIS database
+> and a local Ollama model. It uses fixed, parameterized SQL tools for every
+> number and the LLM only for open-ended explanations; it never writes to the
+> database and does not replace the scenario API or dashboard. It exposes JSON
+> and SSE streaming, comparisons, suggestions and citations. See
+> [../rag-backend.md](../rag-backend.md) and [../rag-api.md](../rag-api.md).
+
 ### 3.4 End-to-end pipeline
 
 ```mermaid

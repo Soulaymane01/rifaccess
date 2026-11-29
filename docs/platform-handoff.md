@@ -106,6 +106,36 @@ All endpoints are served under `/api/v1` (with `/villages` also exposed at root 
   - **D-017 Guard:** Requires `data/interim/chefchaouen_site_douar_times.parquet` (Stage 05b matrix). If that gitignored file is not present on disk, the endpoint returns **HTTP 503** with a clear message rather than silently substituting Euclidean distances.
   - **D-019 Guard:** Does not filter candidate sites by M2 suitability score.
 
+### RAG assistant (separate service)
+
+A separate read-only assistant answers planner questions over the same PostGIS
+tables. It does **not** replace the dashboard or the main API.
+
+- **Default port:** `8001`; tested on `8002` (8001 is occupied by another local app).
+- **Base path:** `/api/v1`
+- **JSON:** `POST /api/v1/chat` — answer, sources, facts, `map_focus`, `suggestions`
+- **SSE:** `POST /api/v1/chat/stream` — `meta`, `token`, `replace`, `done`, `error`
+- **Health:** `GET /api/v1/health` — PostGIS/Ollama/index/session status
+- **Questions:** `GET /api/v1/rag/questions` — 32-question evaluation set
+- **Session reset:** `DELETE /api/v1/rag/sessions/{session_id}`
+
+Key rules for the frontend:
+
+1. The chat UI should consume `POST /chat/stream` with `fetch` (not
+   `EventSource`, which only supports GET).
+2. Render `token` events incrementally, but use `done.answer` as the
+   authoritative final text (it may follow a `replace`).
+3. Use `map_focus.douar_codes`, `commune_codes` and `site_ids` to drive
+   MapLibre; use `suggestions` for follow-up chips.
+4. Numeric answers are deterministic; `llm_used: false` is expected for counts,
+   profiles and scenarios.
+5. The RAG service has no auth or rate limiting; keep it on localhost/trusted
+   networks.
+
+Full docs: [rag-backend.md](rag-backend.md), [rag-api.md](rag-api.md),
+[rag-operations.md](rag-operations.md), [rag-evaluation.md](rag-evaluation.md),
+[rag-development.md](rag-development.md), [rag-data-contract.md](rag-data-contract.md).
+
 ---
 
 ## 5. Regional M1 Inference (`scripts/14_m1_regional_predict.py`)

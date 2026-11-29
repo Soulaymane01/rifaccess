@@ -592,6 +592,15 @@ The platform layer loads these into PostGIS and serves them through FastAPI
 dashboard is the planner-facing layer; it must show confidence, M1 intervals,
 `prediction_source`, all three plans and the underlying assumptions.
 
+A separate **backend RAG assistant** (`api/rag_main.py`, port 8001 by default,
+tested on 8002) answers planner questions over the same PostGIS tables. It uses
+fixed, parameterized SQL tools for every number and a local Ollama model only
+for open-ended explanations; it never writes SQL. It exposes JSON and SSE
+streaming, comparisons, suggestions and citations. See
+[rag-backend.md](rag-backend.md), [rag-api.md](rag-api.md) and
+[rag-data-contract.md](rag-data-contract.md). It is read-only and does not
+replace the dashboard.
+
 ---
 
 ## 11. Suggested improvements
@@ -776,6 +785,13 @@ group is no longer the primary definition.
 | `docs/sensitivity.md` | sensitivity |
 | `docs/school-siting.md` | school extension |
 | `docs/decisions.md` | decisions D-001…D-024 |
+| `api/rag/` | backend RAG service: deterministic tools, hybrid retrieval, LLM, SSE |
+| `docs/rag-backend.md` | RAG overview and Phase 2 capabilities |
+| `docs/rag-api.md` | RAG API/SSE reference |
+| `docs/rag-operations.md` | RAG run, model, data refresh and troubleshooting |
+| `docs/rag-evaluation.md` | RAG 32-question evaluation |
+| `docs/rag-development.md` | RAG extension guide and safety invariants |
+| `docs/rag-data-contract.md` | RAG table/column and scope contract |
 | `output/handoff/` | dashboard/API contract |
 
 ## Appendix C — Glossary

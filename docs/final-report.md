@@ -280,7 +280,10 @@ douars. Full detail: `school-siting.md`.
 - a prioritisation aid for planners;
 - reproducible: every table comes from a script in `pipelines/`; the
   CP-SAT portfolios use one worker and seed 42, so the selected sites are
-  repeatable.
+  repeatable;
+- queryable through a read-only RAG assistant that returns sources and exact
+  tool outputs; it is an interface layer, not a new model
+  ([rag-backend.md](rag-backend.md)).
 
 **It is not:**
 
@@ -349,6 +352,7 @@ Key artifacts:
 | `docs/sensitivity.md` | robustness analysis |
 | `docs/school-siting.md` | primary-school extension and trade-offs |
 | `docs/engineering-evidence.md` | model and algorithm selection evidence; executed notebooks |
+| `docs/rag-backend.md` | read-only RAG assistant: tools, retrieval, streaming and limits |
 | `output/handoff/` | stable dashboard/API contract (health + school) |
 | `output/tables/r2_plans.csv` | scenario table |
 | `output/maps/r2_plans.png` | balanced 8M/60 map |
