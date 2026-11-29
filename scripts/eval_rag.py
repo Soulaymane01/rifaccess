@@ -48,7 +48,20 @@ def main() -> int:
                 continue
             data = response.json()
             answer = data.get("answer", "")
-            if re.search(item["check"], answer, re.IGNORECASE):
+            actual_tools = data.get("tool_calls") or []
+            expected_tools = item.get("tools") or []
+            expected_mode = item.get("mode")
+            if expected_tools and not set(expected_tools).issubset(actual_tools):
+                failures.append(
+                    (item["id"], f"tools {actual_tools} != {expected_tools}", answer[:300])
+                )
+                print(f"[FAIL] {item['id']} tools={actual_tools} expected={expected_tools} ({elapsed:.1f}s)")
+            elif expected_mode and data.get("mode") != expected_mode:
+                failures.append(
+                    (item["id"], f"mode {data.get('mode')} != {expected_mode}", answer[:300])
+                )
+                print(f"[FAIL] {item['id']} mode={data.get('mode')} expected={expected_mode} ({elapsed:.1f}s)")
+            elif re.search(item["check"], answer, re.IGNORECASE):
                 passed += 1
                 print(f"[ OK ] {item['id']} {data.get('mode')} ({elapsed:.1f}s) — {item['question']}")
             else:

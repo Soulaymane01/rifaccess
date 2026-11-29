@@ -1,24 +1,25 @@
-# RAG backend — one-night MVP
+# RAG backend — Phase 2
 
-**Status:** implemented 2026-11-29, backend only.
-**Branch:** `feat/rag-backend-mvp`
-**Service:** standalone FastAPI app — **port 8001** by default.
+**Status:** Phase 2 implemented 2026-11-29, backend only.
+**Service:** standalone FastAPI app — **port 8001** by default; tested on **8002**.
 **Model:** `qwen2.5-coder:7b` via Ollama (installed locally).
 **Database:** PostGIS on `localhost:5433`, read-only.
+**API version:** `0.2.0`.
 
-> The UI/chat widget is deliberately **not** part of this branch. This is the
-> backend and its HTTP contract; the dashboard can be wired later.
+> The UI/chat widget is deliberately **not** part of this backend. The HTTP
+> contract now includes SSE streaming, suggestions and session reset so the
+> dashboard can be wired later without changing the service again.
 
 ---
 
-## 1. What it does
+## 1. Architecture
 
 ```
 question
   → entity resolution (3 017 douars, 146 communes, 1 502 facilities)
   → deterministic intent router
   → parameterized PostGIS / manifest tool
-  → exact French answer + sources + facts + map_focus
+  → exact French answer + sources + facts + map_focus + suggestions
 ```
 
 The LLM is the **explanation layer**, not the calculator:
@@ -34,6 +35,21 @@ The LLM is the **explanation layer**, not the calculator:
 This avoids the classic RAG failure on numeric/geospatial data: vector retrieval
 returns partial rows and lets the model guess arithmetic.
 
+### Retrieval
+
+Knowledge retrieval is **hybrid**:
+
+- sparse **TF-IDF vector similarity** over the curated knowledge chunks
+  (word + bigram features, `scikit-learn`);
+- a lexical/title/keyword score so exact domain terms (`EARI`, `ABI`,
+  `service bundle`, `D-027`) outrank paraphrases;
+- entity resolution remains lexical (normalized French/Arabic names,
+  `Beni/Bni` variants, exact douar codes).
+
+There is no dense embedding model installed in this environment, so Chroma is
+not used. TF-IDF gives vector-space retrieval without a new service or model;
+the interface is ready to swap in dense embeddings later.
+
 ---
 
 ## 2. API
@@ -41,7 +57,7 @@ returns partial rows and lets the model guess arithmetic.
 ### `POST /api/v1/chat`
 
 ```bash
-curl -s -X POST http://localhost:8001/api/v1/chat \
+curl -s -X POST http://localhost:8002/api/v1/chat \
   -H 'Content-Type: application/json' \
   -d '{"message":"Combien de personnes sont au-delà de 60 min à Tassift ?"}'
 ```
@@ -58,18 +74,72 @@ Response:
                 "douar_codes": [], "facility_ids": [], "site_ids": [], "bbox": []},
   "session_id": "...",
   "mode": "deterministic",
-  "llm_used": false
+  "llm_used": false,
+  "suggestions": [
+    "Quels sont les 5 douars les plus isolés par EARI ?",
+    "Quel est le plan 8M/60 équilibré ?",
+    "Quelles sont les limites du système ?"
+  ]
 }
+```
+
+`mode` is one of `deterministic`, `context`, `llm`, `fallback`.
+`llm_used` is `true` only when the local model produced the answer.
+
+### `POST /api/v1/chat/stream` — Server-Sent Events
+
+Events:
+
+| Event | Payload | Meaning |
+|---|---|---|
+| `meta` | `session_id`, `mode`, `sources`, `facts`, `map_focus`, `suggestions` | Answer metadata, sent first |
+| `token` | `{"text": "..."}` | One text chunk; concatenate in order |
+| `replace` | `{"text": "..."}` | Optional authoritative replacement (LLM refusal or failure) |
+| `done` | full `ChatResponse` | **Authoritative final answer and metadata** |
+| `error` | `{"detail": "..."}` | Data access failure before any answer |
+
+Example:
+
+```bash
+curl -N -X POST http://localhost:8002/api/v1/chat/stream \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"What is RifAccess?"}'
+```
+
+```
+event: meta
+data: {"session_id":"...","mode":"llm","tool_calls":["knowledge_search"],...}
+
+event: token
+data: {"text":"RifAccess"}
+
+event: token
+data: {"text":" est"}
+
+event: done
+data: {"answer":"RifAccess est ...","mode":"llm","llm_used":true,...}
+```
+
+The client should render `token` events as they arrive and replace the buffer
+with `done.answer` at the end. `done` is always authoritative, including after
+a `replace` event.
+
+### `DELETE /api/v1/rag/sessions/{session_id}`
+
+Clears the short conversation memory for that session.
+
+```json
+{"deleted": true}
 ```
 
 ### `GET /api/v1/health`
 
-Returns PostGIS status, table counts, Ollama/model status, index counts, model
-name and configured port.
+Returns PostGIS status, table counts, Ollama/model status, index counts,
+active session count, model name and configured port.
 
 ### `GET /api/v1/rag/questions`
 
-Returns the 31-question evaluation set.
+Returns the 32-question evaluation set, including expected `tools` and `mode`.
 
 ### `GET /docs`
 
@@ -83,19 +153,38 @@ Swagger UI.
 |---|---|
 | Counts/aggregates | “Combien de douars / communes ?”, “Combien de personnes au-delà de 60 min ?” |
 | Profiles | “Profil de Tassift”, “Profil du douar 1510303202001” |
+| Comparisons | “Compare Tassift et Bni Selmane”, “Compare أدار et آملول” |
 | Rankings | “Top 5 des douars les plus isolés par EARI”, “3 communes les plus prioritaires” |
+| Rankings with drivers | Top 3 include déficit, saisonnalité, capacité and vulnérabilité |
 | Scenarios | “Plan 8M/60 équilibré santé”, “Plan écoles 4M/30 efficace” |
+| Scenario sites | Site IDs, commune, constraint status per plan |
 | Models | “Performance de M1”, “Performance de M2” |
-| Definitions | EARI, service bundle, ABI, R1/R2, confidence, D-017 |
+| Definitions | EARI, RAI vs EARI, service bundle, ABI, R1/R2, confidence, D-017 |
 | Constraints | “Quelles contraintes ont les sites R2 ?” |
+| Validation | “Le plan est-il validé sur le terrain ?” → explicit desk-only answer |
+| Facility counts | “Combien de centres de santé dans la base ?” → TTH/province/pilot split |
 | Data policy | “Peut-on exporter les données brutes HCP ?” → refusal |
+| Out of scope | Weather/news/general-knowledge questions → deterministic refusal |
+| English | Counts, rankings, scenarios, constraints and validation are recognized |
 
-The router handles French synonyms, accents, `Beni/Bni`, Arabic names, and
-follow-up entities in a short session.
+The router handles French synonyms, accents, `Beni/Bni`, Arabic names,
+ambiguous commune names (asks for precision), and follow-up turns in a short
+session (budget, threshold, service and entity are carried over).
 
 ---
 
-## 4. Data and safety
+## 4. Session behaviour
+
+- In-memory, per `session_id`.
+- Last **5 turns** retained.
+- **2-hour TTL** (configurable with `RAG_SESSION_TTL_S`).
+- At most **200 sessions** (configurable with `RAG_MAX_SESSIONS`).
+- `DELETE /api/v1/rag/sessions/{id}` resets a conversation.
+- No long-term/persistent memory across service restarts.
+
+---
+
+## 5. Data and safety
 
 - **Read-only database:** every SQLAlchemy connection uses
   `default_transaction_read_only=on`.
@@ -105,15 +194,36 @@ follow-up entities in a short session.
   Stage 05 times. They are excluded from time aggregates and never treated as
   `0 min`; profiles say so explicitly.
 - **No raw HCP export:** `data_supp` is internal and non-redistributable.
-- **No field-truth claim:** answers repeat “validé sur données (desk), pas sur
-  le terrain” where relevant.
+- **No field-truth claim:** any “validated in the field?” question returns an
+  explicit desk-only refusal; plans remain options, not construction advice.
+- **Facility counts are scoped:** the answer distinguishes the whole TTH base
+  (307 health centres), Chefchaouen province (64) and the 27 pilot communes (47).
+- **Ambiguous names are not guessed:** Bni Ahmed Cherqia/Gharbia trigger a
+  clarification instead of an arbitrary profile.
+- **LLM output guard:** if the model admits the context does not cover the
+  question, its answer is replaced by a standard refusal. During streaming,
+  this is sent as a `replace` event; `done` remains authoritative.
 
 Current scope: **792 douars**, **27 communes**, **349,519 people**; **580**
 located and **212** unlocated.
 
 ---
 
-## 5. Run
+## 6. Model choice
+
+Benchmarked on French explanation prompts with the same context:
+
+| Model | Warm latency | Cold start | Result |
+|---|---:|---:|---|
+| `qwen2.5-coder:7b` | 9.8–21.3 s | ~21 s | Kept: good French, stable first call |
+| `gemma3:4b` | 7.2–7.5 s | ~86 s | Faster warm, too slow on first call |
+| `deepseek-r1:8b` | 38–132 s | — | Rejected: too slow, empty content on this task |
+
+The model is configurable with `RAG_MODEL`; no download is required.
+
+---
+
+## 7. Run
 
 ```bash
 # default: 8001
@@ -122,7 +232,7 @@ make rag-api
 # if 8001 is occupied by another local app (as on this machine), use 8002
 make rag-api RAG_PORT=8002
 
-# evaluation (21 questions)
+# evaluation (32 questions, tool + mode checks)
 make rag-eval RAG_PORT=8002
 ```
 
@@ -135,17 +245,25 @@ Environment variables:
 | `OLLAMA_URL` | `http://localhost:11434` |
 | `RIFACCESS_DB` | `postgresql+psycopg://rifaccess:rifaccess@localhost:5433/rifaccess` |
 | `RAG_LLM_TIMEOUT_S` | `120` |
+| `RAG_SESSION_TTL_S` | `7200` |
+| `RAG_MAX_SESSIONS` | `200` |
 
 > On this machine, port 8001 is currently used by another local PHP app.
 > The service was tested on **8002**. Stop that app or use `RAG_PORT=8002`.
 
 ---
 
-## 6. Evaluation
+## 8. Evaluation
 
-`scripts/eval_rag.py` calls the 31 questions and checks a key fact in each
-answer. Latest run on 8002: **31/31 passed** (mostly 0.2–0.5 s; open-ended LLM
-answers ~7–25 s on the local 7B model).
+`scripts/eval_rag.py` calls the 32 questions and checks:
+
+- a key fact in the answer (regex);
+- the expected `tool_calls` (wrong path fails even if the number is present);
+- the expected `mode` (`context` for definitions, `llm` for the open-ended case,
+  `deterministic` for numeric/mechanical answers).
+
+Latest run on 8002: **32/32 passed**. Numeric answers are typically 0.2–0.7 s;
+the LLM case is ~14 s. SSE streams the same answer token by token.
 
 The evaluation covers:
 
@@ -153,57 +271,59 @@ The evaluation covers:
 - located vs unlocated, including the unlocated-only population (85,688);
 - facility counts and their TTH/province/pilot scope;
 - coverage and thresholds;
-- rankings;
-- profiles;
-- R2 health and school scenarios;
+- rankings and their drivers;
+- profiles and comparisons;
+- R2 health and school scenarios, including site IDs;
 - M1/M2 metrics;
 - EARI/service bundle/ABI definitions;
 - constraint flags;
 - desk-only validation refusal;
 - RAI vs EARI;
-- singular "most isolated douar";
+- singular “most isolated douar”;
 - generic school questions (scenario options, not a random facility);
-- English numeric questions map to the same deterministic tools;
+- English numeric questions mapping to the same deterministic tools;
 - HCP data-policy refusal;
 - help.
 
 ---
 
-## 7. What is intentionally not in this MVP
+## 9. What is intentionally not in Phase 2
 
 - free-form SQL generation by the LLM;
 - a live R2 solver tool (precomputed plans only);
-- ChromaDB/vector embeddings (lexical entity/schema retrieval is enough for the
-  current scope);
-- streaming and long-term memory (5-turn in-memory history);
+- dense embeddings / ChromaDB (no embedding model installed; TF-IDF is used);
+- persistent long-term memory (sessions are in-memory with a TTL);
+- authentication, rate limiting or multi-tenant isolation;
 - the chat widget / avatar UI;
 - capacity, land-tenure and fine flood constraints.
 
-These are the next phases, not regressions.
+These are future phases, not regressions.
 
 ---
 
-## 8. Files
+## 10. Files
 
 ```
 api/
   rag_main.py              standalone FastAPI app (port 8001)
   rag/
-    config.py              model/DB/port/CORS
+    config.py              model/DB/port/CORS/session settings
     db.py                  read-only PostGIS engine
     entities.py            entity resolution (douars/communes/facilities)
-    knowledge.py           curated definitions + model metrics
-    intent.py              deterministic French intent router
+    knowledge.py           curated chunks + hybrid TF-IDF/lexical retrieval
+    intent.py              deterministic French/English intent router
     tools.py               parameterized SQL tools and French templates
-    llm.py                 Ollama client (explanation only)
-    service.py             route → tool → answer
-    router.py              /api/v1/chat, /health, /rag/questions
+    llm.py                 Ollama client (generate + token stream)
+    service.py             route → tool → answer; JSON and SSE
+    suggestions.py         deterministic follow-up suggestions
+    router.py              chat, stream, sessions, health, questions
     schemas.py             Pydantic contracts
-    questions.py           31-question evaluation set
+    questions.py           32-question evaluation set
 scripts/
   eval_rag.py              live evaluation runner
 tests/
   test_rag_unit.py         no-DB unit tests
+  test_rag_api.py          DB-backed API, stream, session and comparison tests
 ```
 
 Run tests:

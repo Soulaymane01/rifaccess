@@ -299,23 +299,58 @@ KNOWLEDGE: list[dict[str, Any]] = [
 ]
 
 
+_TFIDF = None
+_TFIDF_MATRIX = None
+
+
+def _tfidf_model():
+    """Lazy sparse vector index over the curated knowledge chunks.
+
+    TF-IDF is deliberate here: the environment has no embedding model, and a
+    sparse vector index adds paraphrase tolerance without a new service. The
+    lexical/title score remains in the blend so exact domain terms win.
+    """
+    global _TFIDF, _TFIDF_MATRIX
+    if _TFIDF is None:
+        from sklearn.feature_extraction.text import TfidfVectorizer
+
+        documents = [
+            normalize(item["title"] + " " + item["keywords"] + " " + item["text"])
+            for item in KNOWLEDGE
+        ]
+        _TFIDF = TfidfVectorizer(
+            ngram_range=(1, 2),
+            sublinear_tf=True,
+            min_df=1,
+        )
+        _TFIDF_MATRIX = _TFIDF.fit_transform(documents)
+    return _TFIDF, _TFIDF_MATRIX
+
+
 def search(query: str, top_k: int = 3) -> list[dict[str, Any]]:
     q = tokens(query)
     if not q:
         return []
+    try:
+        vectorizer, matrix = _tfidf_model()
+        query_vector = vectorizer.transform([normalize(query)])
+        similarities = (matrix @ query_vector.T).toarray().ravel().tolist()
+    except Exception:  # noqa: BLE001
+        similarities = [0.0] * len(KNOWLEDGE)
+
     scored = []
-    for item in KNOWLEDGE:
+    for index, item in enumerate(KNOWLEDGE):
         title = tokens(item["title"])
         keywords = tokens(item["keywords"])
         body = tokens(item["text"])
         title_hits = len(q & title)
         keyword_hits = len(q & keywords)
         body_hits = len(q & body)
-        if title_hits or keyword_hits or body_hits:
-            # A title hit is a strong signal; body overlap is the weakest.
-            score = 4.0 * title_hits + 2.0 * keyword_hits + 0.5 * body_hits
-            score /= max(1, len(q))
-            scored.append((score, item))
+        lexical = (4.0 * title_hits + 2.0 * keyword_hits + 0.5 * body_hits) / max(1, len(q))
+        similarity = float(similarities[index]) if index < len(similarities) else 0.0
+        if lexical or similarity >= 0.08:
+            # Exact title/keyword hits still dominate; TF-IDF handles paraphrases.
+            scored.append((lexical + 3.0 * similarity, item))
     scored.sort(key=lambda x: -x[0])
     return [item for _, item in scored[:top_k]]
 

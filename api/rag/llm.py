@@ -7,6 +7,8 @@ deterministic tool answer is returned unchanged.
 
 from __future__ import annotations
 
+import json
+
 import httpx
 
 from api.rag.config import LLM_TIMEOUT_S, OLLAMA_URL, RAG_MODEL
@@ -75,11 +77,12 @@ def model_present(model: str = RAG_MODEL) -> bool:
         return False
 
 
-def generate(question: str, context: str, *, max_chars: int = 9000) -> str:
+def _payload(question: str, context: str, *, stream: bool, max_chars: int = 9000) -> dict:
     context = context[:max_chars]
-    payload = {
+    return {
         "model": RAG_MODEL,
-        "stream": False,
+        "stream": stream,
+        "keep_alive": "15m",
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {
@@ -98,6 +101,10 @@ def generate(question: str, context: str, *, max_chars: int = 9000) -> str:
             "num_predict": 320,
         },
     }
+
+
+def generate(question: str, context: str, *, max_chars: int = 9000) -> str:
+    payload = _payload(question, context, stream=False, max_chars=max_chars)
     try:
         with httpx.Client(timeout=LLM_TIMEOUT_S) as client:
             response = client.post(f"{OLLAMA_URL}/api/chat", json=payload)
@@ -107,6 +114,26 @@ def generate(question: str, context: str, *, max_chars: int = 9000) -> str:
         if not answer:
             raise LLMUnavailable("empty response")
         return answer
+    except Exception as exc:  # noqa: BLE001
+        raise LLMUnavailable(str(exc)) from exc
+
+
+def stream(question: str, context: str, *, max_chars: int = 9000):
+    """Yield answer tokens from Ollama as they are generated."""
+    payload = _payload(question, context, stream=True, max_chars=max_chars)
+    try:
+        with httpx.Client(timeout=LLM_TIMEOUT_S) as client:
+            with client.stream("POST", f"{OLLAMA_URL}/api/chat", json=payload) as response:
+                response.raise_for_status()
+                for line in response.iter_lines():
+                    if not line:
+                        continue
+                    data = json.loads(line)
+                    if data.get("done"):
+                        break
+                    chunk = (data.get("message") or {}).get("content", "")
+                    if chunk:
+                        yield chunk
     except Exception as exc:  # noqa: BLE001
         raise LLMUnavailable(str(exc)) from exc
 

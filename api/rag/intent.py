@@ -28,6 +28,8 @@ ACTION_WORDS = {
                   "temps d'acces", "temps d acces", "temps de trajet", "temps de parcours",
                   "how many", "number of", "people", "inhabitants", "beyond", "over",
                   "coverage", "covered", "percentage", "percent"),
+    "compare": ("compare", "comparer", "comparaison", "difference", "différence",
+                "versus", " vs ", "plus isole que", "plus isolé que", "mieux que"),
     "scenario": ("scenario", "scénario", "plan", "budget", "million", "millions", "m mad", "investir",
                  "equite", "équité", "equity", "efficace", "efficient", "equilibre", "équilibré",
                  "balanced", "objectif", "sites proposes", "schools", "investment",
@@ -267,6 +269,14 @@ def route(message: str, entities: list[Entity], history: list[dict[str, Any]] | 
         return Intent("limits", params, entities, original, "high")
     if any(p in text for p in ("comment vas tu", "how are you", "ca va", "good morning", "good evening")):
         return Intent("help", params, entities, original, "high")
+
+    if _has(text, "compare"):
+        communes = [entity for entity in entities if entity.kind == "commune"]
+        douars = [entity for entity in entities if entity.kind == "douar"]
+        if len(communes) >= 2:
+            return Intent("compare", params, communes[:2], original, "high")
+        if len(douars) >= 2:
+            return Intent("compare", params, douars[:2], original, "high")
 
     # Definitions/metrics before profile, otherwise "profil de X" could be
     # swallowed by a generic question.

@@ -83,7 +83,7 @@ make db-check       # verify table row counts
 ```
 
 - **Planner dashboard:** `make dashboard` → `http://localhost:5175/dashboard/` (handoff fallback works without the API)
-- **RAG backend:** `make rag-api` → `http://localhost:8001/docs` (local Ollama + read-only PostGIS; see `docs/rag-backend.md`)
+- **RAG backend:** `make rag-api` → `http://localhost:8001/docs` (JSON + SSE streaming, local Ollama, read-only PostGIS; see `docs/rag-backend.md`)
 - **Interactive API docs (Swagger UI):** `http://localhost:8000/docs`
 - **Health check:** `http://localhost:8000/api/v1/health`
 - **Platform handoff guide:** see [`docs/platform-handoff.md`](docs/platform-handoff.md)

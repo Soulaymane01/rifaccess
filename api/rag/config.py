@@ -16,6 +16,8 @@ READ_ONLY_OPTIONS = {"options": "-c default_transaction_read_only=on"}
 MAX_QUESTION_CHARS = 1000
 MAX_CONTEXT_CHARS = 9000
 LLM_TIMEOUT_S = float(os.getenv("RAG_LLM_TIMEOUT_S", "120"))
+SESSION_TTL_S = int(os.getenv("RAG_SESSION_TTL_S", "7200"))
+MAX_SESSIONS = int(os.getenv("RAG_MAX_SESSIONS", "200"))
 
 DEFAULT_CORS_ORIGINS = (
     "http://localhost:3000,http://127.0.0.1:3000,"
