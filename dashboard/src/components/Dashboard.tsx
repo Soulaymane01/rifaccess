@@ -1,8 +1,10 @@
 "use client";
-// Root of the dashboard: loads the data once, then lays out the panels of the current view over the map.
+// Root shell: loads the shared data once, keeps the map/sidebar mounted, and
+// renders the page that matches the current route. Each sidebar item is a real
+// Next.js page, not an in-page view switch.
 import { useEffect, useLayoutEffect } from "react";
 import { loadAll } from "@/lib/data";
-import { getState, selectDouar, setState, useUI } from "@/lib/store";
+import { getState, selectDouar, setState, useUI, type View } from "@/lib/store";
 import BriefView from "./BriefView";
 import Card from "./Card";
 import DistPanel from "./DistPanel";
@@ -17,17 +19,16 @@ import TopBar from "./TopBar";
 const VIEWS = ["map", "scen", "list", "brief", "method"] as const;
 let loading: Promise<void> | null = null; // one load, even when React runs effects twice in dev
 
-export default function Dashboard() {
+export default function Dashboard({ page }: { page: View }) {
   const data = useUI((s) => s.data);
   const loadError = useUI((s) => s.loadError);
-  const view = useUI((s) => s.view);
 
   useEffect(() => {
     if (getState().data || loading) return;
     loading = loadAll()
       .then((d) => {
         setState({ data: d });
-        // Select the most isolated high-confidence douar (EARI rank, same as the list); its card starts folded (small chip).
+        // Select the most isolated high-confidence douar (EARI rank, same as the list).
         const first = d.villages.filter((v) => v.geolocation_confidence === "high")
           .sort((a, b) => (a.eari_rank ?? a.isolation_rank ?? 1e9) - (b.eari_rank ?? b.isolation_rank ?? 1e9))[0];
         if (first) selectDouar(first.douar_code, { open: false });
@@ -35,10 +36,15 @@ export default function Dashboard() {
       .catch((err: Error) => { console.error(err); setState({ loadError: err.message }); });
   }, []);
 
-  // The CSS shows or hides panels with body.view-* classes (see globals.css),
-  // then floating panels are kept below the top bar, even when it wraps on a narrow screen.
+  // Keep the MapView interaction model in sync with the route, and let the
+  // existing CSS show/hide page-specific layers.
+  useEffect(() => {
+    if (getState().view === page) return;
+    setState({ view: page, pin: null, sites: page === "scen" ? getState().sites : [] });
+  }, [page]);
+
   useLayoutEffect(() => {
-    for (const v of VIEWS) document.body.classList.toggle(`view-${v}`, view === v);
+    for (const v of VIEWS) document.body.classList.toggle(`view-${v}`, page === v);
     const place = () => {
       const bar = Array.from(document.querySelectorAll<HTMLElement>(".top")).find((el) => getComputedStyle(el).display !== "none");
       const b = bar ? bar.getBoundingClientRect().bottom : 6;
@@ -47,29 +53,31 @@ export default function Dashboard() {
     place();
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-  }, [view, data]);
+  }, [page, data]);
 
   if (loadError) {
     return (
       <div className="error glass-strong">
         <b>Impossible de charger les données.</b><br />{loadError}<br /><br />
-        Vérifie que <code>npm run dev</code> a bien copié les données (dossier <code>public/data</code>) :
+        Vérifie que <code>npm run build</code> a bien copié les données (dossier <code>public/data</code>) :
         le dossier <code>output/handoff</code> du dépôt doit exister à côté de <code>dashboard/</code>.
       </div>
     );
   }
   if (!data) return <div className="loading">Chargement des données…</div>;
 
+  const withMap = page === "map" || page === "list" || page === "scen";
+
   return (
-    <div className="app">
-      <MapView />
+    <div className={`app app-${page}`}>
+      {withMap && <MapView />}
       <Sidebar />
-      {view === "map" && <><TopBar /><Legend /><DistPanel /></>}
-      {(view === "map" || view === "list") && <Card />}
-      {view === "list" && <ListView />}
-      {view === "scen" && <ScenariosView />}
-      {view === "brief" && <BriefView />}
-      {view === "method" && <MethodView />}
+      {page === "map" && <><TopBar /><Legend /><DistPanel /></>}
+      {(page === "map" || page === "list") && <Card />}
+      {page === "list" && <ListView />}
+      {page === "scen" && <ScenariosView />}
+      {page === "brief" && <BriefView />}
+      {page === "method" && <MethodView />}
       {data.warning && <div className="error glass-strong" onClick={() => setState({ data: { ...data, warning: undefined } })}>{data.warning}</div>}
     </div>
   );

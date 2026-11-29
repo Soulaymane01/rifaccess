@@ -98,17 +98,6 @@ export function setScope(scope: UIState["scope"]): void {
   } else { setState({ scope }); flyHome(); }
 }
 
-export function setView(view: View): void {
-  setState({ view, pin: null, sites: view === "scen" ? state.sites : [] });
-  if (view !== "scen" && !(view === "list" && state.list.commune)) flyHome();
-}
-
-/** "Voir les douars de la commune" from the commune card. */
-export function openCommuneList(code: string): void {
-  setState((s) => ({ list: { ...s.list, commune: code } }));
-  setView("list");
-}
-
 export function flyToSites(sites: Site[]): void {
   if (!sites.length) return;
   setState({ fly: nextFly({ bounds: bounds(sites, 0.12), padding: { top: 110, bottom: 420, left: 300, right: 80 }, pitch: 45, maxZoom: 11 }) });

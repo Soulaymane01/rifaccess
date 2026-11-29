@@ -1,23 +1,24 @@
 "use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { CONFIG, type Season } from "@/lib/config";
 import { fmt, SEASON_ICON, SEASON_NAME, sum } from "@/lib/format";
-import { setState, setView, useUI, type View } from "@/lib/store";
+import { setState, useUI } from "@/lib/store";
 import { Logo } from "./icons";
 
 const SEASON_LONG: Record<Season, string> = { summer: "en été", winter: "en hiver (modéré)", severe: "par neige forte" };
 
-const NAV: Array<[View, string]> = [
-  ["map", "Carte d'enclavement"],
-  ["list", "Douars prioritaires"],
-  ["scen", "Scénarios d'investissement"],
-  ["brief", "Fiche de synthèse"],
-  ["method", "Méthode & limites"],
+const NAV: Array<[string, string, string]> = [
+  ["/", "Carte d'enclavement", "map"],
+  ["/douars", "Douars prioritaires", "list"],
+  ["/scenarios", "Scénarios d'investissement", "scen"],
+  ["/brief", "Fiche de synthèse", "brief"],
 ];
 
 export default function Sidebar() {
   const data = useUI((s) => s.data)!;
-  const view = useUI((s) => s.view);
   const season = useUI((s) => s.season);
+  const pathname = usePathname();
   const t = CONFIG.thresholdMin;
   const all = data.villages;
   const sev = data.severeSummary;
@@ -41,6 +42,8 @@ export default function Sidebar() {
     + `Sources : HCP RGPH 2024, OpenStreetMap, Copernicus DEM, WorldPop. Contrat de données v${data.manifest.schema_version} (${String(data.manifest.generated_at).slice(0, 10)}). `
     + (data.source === "api" ? `Données servies par l'API RifAccess${data.apiHealth?.version ? ` v${data.apiHealth.version}` : ""} (PostGIS).` : "Données lues dans output/handoff (API non détectée).");
 
+  const active = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
+
   return (
     <aside className="side glass-strong">
       <div className="logo">
@@ -48,8 +51,8 @@ export default function Sidebar() {
         <div><b>RIFACCESS</b><small>Indice d&apos;accès rural</small></div>
       </div>
       <nav className="nav">
-        {NAV.map(([k, label]) => (
-          <a key={k} href="#" className={view === k ? "on" : ""} onClick={(e) => { e.preventDefault(); setView(k); }}>{label}</a>
+        {NAV.map(([href, label]) => (
+          <Link key={href} href={href} className={active(href) ? "on" : ""}>{label}</Link>
         ))}
       </nav>
       <div className="headline">
@@ -66,6 +69,14 @@ export default function Sidebar() {
             </button>
           ))}
         </div>
+      </div>
+      <Link href="/method" className={`side-help${active("/method") ? " on" : ""}`} title="Méthode, sources, limites et hypothèses">
+        <span className="help-dot">?</span> Aide &amp; méthodologie
+      </Link>
+      <div className="foot">
+        <div><b>RifAccess</b> · pilote Chefchaouen</div>
+        <div>Données HCP RGPH 2024, OSM, Copernicus, WorldPop.</div>
+        <div className="caveat">Validé sur données (desk), pas sur le terrain.</div>
       </div>
     </aside>
   );

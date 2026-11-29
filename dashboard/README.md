@@ -30,7 +30,7 @@ npm run dev        # http://localhost:5175
 - An internet connection is needed for the basemap (Esri satellite imagery, AWS terrain tiles).
 - Port 5175 is in the API CORS allow-list (`api/main.py`); the API itself runs on 8000.
 
-The previous version (plain HTML/JS, no build step) is kept in `legacy/` for reference.
+Each sidebar item is now a real route (`/`, `/douars`, `/scenarios`, `/brief`, `/method`). The old single-page static version has been removed.
 
 ---
 
@@ -155,9 +155,8 @@ dashboard/
 ├── package.json, next.config.mjs, tsconfig.json
 ├── scripts/sync-data.mjs     copies output/ and data/ into public/data/
 ├── data/                     derived layers (see above)
-├── legacy/                   previous static version (index.html, app.js, …)
 └── src/
-    ├── app/                  layout.tsx, page.tsx (client-only), globals.css
+    ├── app/                  layout.tsx, page.tsx, douars/, scenarios/, brief/, method/
     ├── lib/
     │   ├── config.ts         product settings (no data)
     │   ├── types.ts          shapes of the handoff contract
@@ -165,7 +164,7 @@ dashboard/
     │   ├── store.ts          UI state (useSyncExternalStore) and actions
     │   ├── csv.ts, format.ts, texts.ts, facilityIcon.ts
     └── components/
-        ├── Dashboard.tsx     loads data, switches views
+        ├── Dashboard.tsx     loads data, renders the current route page
         ├── MapView.tsx       MapLibre map (layers, tooltip, pin, scenario sites, camera)
         ├── Sidebar.tsx, TopBar.tsx, SearchBox.tsx, Legend.tsx, DistPanel.tsx, Card.tsx
         └── ListView.tsx, ScenariosView.tsx, BriefView.tsx, MethodView.tsx

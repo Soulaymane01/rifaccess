@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { CONFIG, type Season } from "@/lib/config";
 import { CONF_COLOR, fmt, reasonCodes, reasons, SEASON_NAME } from "@/lib/format";
-import { closeCard, openCommuneList, selectCommune, setState, useUI } from "@/lib/store";
+import { useRouter } from "next/navigation";
+import { closeCard, selectCommune, setState, useUI } from "@/lib/store";
 import type { Commune, DataBundle, Village } from "@/lib/types";
 import { I } from "./icons";
 
@@ -234,6 +235,7 @@ function communeSeason(vs: Village[], season: Season) {
 }
 
 function CommuneCard({ c, data, season }: { c: Commune; data: DataBundle; season: Season }) {
+  const router = useRouter();
   const vs = data.villages.filter((v) => v.commune_code === c.commune_code);
   const S = communeSeason(vs, season);
   const t = CONFIG.thresholdMin;
@@ -281,7 +283,7 @@ function CommuneCard({ c, data, season }: { c: Commune; data: DataBundle; season
         <span className="sub">{S.missing ? `${fmt(S.missing)} douar${S.missing > 1 ? "s" : ""} non calculé${S.missing > 1 ? "s" : ""} ${when}` : "Moyennes pondérées par la population"}</span>
         <span className="info" tabIndex={0} title={note} aria-label={note}>ⓘ</span>
       </div>
-      <button className="btn" onClick={() => openCommuneList(c.commune_code)}>Voir les {fmt(c.douars)} douars →</button>
+      <button className="btn" onClick={() => { setState((s) => ({ list: { ...s.list, commune: c.commune_code } })); router.push("/douars"); }}>Voir les {fmt(c.douars)} douars →</button>
     </>
   );
 }
