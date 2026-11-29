@@ -21,6 +21,7 @@
 | **[final-report.md](final-report.md)** | Final report draft: findings, trade-off, limits, pitch outline |
 | **[system-report.md](system-report.md)** | End-to-end technical report: data, M1/R1, M2, R2 decision layer, validation and improvement roadmap |
 | **[index-spike.md](index-spike.md)** | Old R1 score vs EARI: method, comparison, equity groups and R2 impact |
+| **[rag-backend.md](rag-backend.md)** | Backend RAG MVP: PostGIS tools, entity retriever, Ollama, API on 8001, evaluation |
 | **[one-page-brief.md](one-page-brief.md)** | One-page brief for the regional directorate |
 | **[../output/handoff/README.md](../output/handoff/README.md)** | Dashboard/API handoff contract (schema v1.6.0) |
 

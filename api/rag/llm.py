@@ -1,0 +1,95 @@
+"""Ollama client for the explanation layer.
+
+The LLM never computes a number. It receives a grounded context produced by
+`tools.py` and writes a short French answer. If Ollama is unavailable, the
+deterministic tool answer is returned unchanged.
+"""
+
+from __future__ import annotations
+
+import httpx
+
+from api.rag.config import LLM_TIMEOUT_S, OLLAMA_URL, RAG_MODEL
+
+SYSTEM_PROMPT = """Tu es l'assistant de RifAccess, un outil d'aide à la décision
+pour l'accès aux services en milieu rural (Chefchaouen, Maroc).
+
+Règles strictes :
+- Réponds en français, de façon concise et professionnelle.
+- Utilise UNIQUEMENT le CONTEXTE fourni. N'invente aucun chiffre, aucune date,
+  aucun nom de douar ou de commune.
+- Reprends les chiffres exactement comme ils sont écrits. Ne fais pas de calculs.
+- Si une donnée est absente, dis-le clairement.
+- Ne présente jamais les sites comme une recommandation de construction.
+- Rappelle, si pertinent, que la validation est faite sur données (desk), pas
+  sur le terrain, et que les douars non localisés sont exclus des temps.
+- Ne produis pas de SQL, de code ou de tableau brut de données personnelles.
+"""
+
+
+class LLMUnavailable(RuntimeError):
+    pass
+
+
+def available() -> bool:
+    try:
+        r = httpx.get(f"{OLLAMA_URL}/api/tags", timeout=3)
+        return r.status_code == 200
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def model_present(model: str = RAG_MODEL) -> bool:
+    try:
+        r = httpx.get(f"{OLLAMA_URL}/api/tags", timeout=3)
+        if r.status_code != 200:
+            return False
+        names = [m.get("name", "") for m in r.json().get("models", [])]
+        return any(name == model or name.split(":")[0] == model.split(":")[0] for name in names)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def generate(question: str, context: str, *, max_chars: int = 9000) -> str:
+    context = context[:max_chars]
+    payload = {
+        "model": RAG_MODEL,
+        "stream": False,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {
+                "role": "user",
+                "content": (
+                    f"Question de l'utilisateur :\n{question}\n\n"
+                    f"CONTEXTE (source de vérité) :\n{context}\n\n"
+                    "Réponse en français, en 2 à 5 phrases maximum. "
+                    "Si le contexte contient une liste, garde les éléments importants."
+                ),
+            },
+        ],
+        "options": {
+            "temperature": 0.1,
+            "num_ctx": 4096,
+            "num_predict": 320,
+        },
+    }
+    try:
+        with httpx.Client(timeout=LLM_TIMEOUT_S) as client:
+            response = client.post(f"{OLLAMA_URL}/api/chat", json=payload)
+            response.raise_for_status()
+            data = response.json()
+        answer = (data.get("message") or {}).get("content", "").strip()
+        if not answer:
+            raise LLMUnavailable("empty response")
+        return answer
+    except Exception as exc:  # noqa: BLE001
+        raise LLMUnavailable(str(exc)) from exc
+
+
+def status() -> dict:
+    return {
+        "ollama_url": OLLAMA_URL,
+        "model": RAG_MODEL,
+        "available": available(),
+        "model_present": model_present(),
+    }
