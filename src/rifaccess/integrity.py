@@ -519,9 +519,10 @@ def validate_site_douar_matrix(
     *,
     expected_site_ids: set[str] | None = None,
     expected_located_douar_codes: set[str] | None = None,
+    dataset_name: str = "site_douar_times",
 ) -> None:
     """Validate Stage 05b site-douar travel-time matrix."""
-    name = "chefchaouen_site_douar_times"
+    name = dataset_name
     required = {"site_id", "douar_code", "time_winter_min", "time_summer_min"}
     missing = required - set(df.columns)
     if missing:
@@ -546,22 +547,25 @@ def validate_site_douar_matrix(
         actual_sites = set(df["site_id"].astype(str))
         if actual_sites != expected_site_ids:
             raise DataIntegrityError(
-                f"{name}: site_id set mismatch vs m2_suitability_sites ({len(actual_sites)} vs {len(expected_site_ids)})."
+                f"{name}: site_id set mismatch vs expected candidate sites ({len(actual_sites)} vs {len(expected_site_ids)})."
             )
 
     if expected_located_douar_codes is not None:
         actual_douars = set(df["douar_code"].astype(str))
         if actual_douars != expected_located_douar_codes:
             raise DataIntegrityError(
-                f"{name}: douar_code set mismatch vs located Chefchaouen douars ({len(actual_douars)} vs {len(expected_located_douar_codes)})."
+                f"{name}: douar_code set mismatch vs located douars ({len(actual_douars)} vs {len(expected_located_douar_codes)})."
             )
 
 
 def validate_site_constraints_table(
-    df: pd.DataFrame, *, expected_site_ids: set[str] | None = None
+    df: pd.DataFrame,
+    *,
+    expected_site_ids: set[str] | None = None,
+    dataset_name: str = "candidate_sites_constraints",
 ) -> None:
     """Validate Stage 05c candidate site physical and JRC flood constraint table."""
-    name = "candidate_sites_constraints_chefchaouen"
+    name = dataset_name
     required = {
         "site_id",
         "commune_code",
@@ -586,9 +590,11 @@ def validate_site_constraints_table(
         )
 
 
-def validate_official_schools_table(df: pd.DataFrame) -> None:
+def validate_official_schools_table(
+    df: pd.DataFrame, *, dataset_name: str = "primary_schools_official"
+) -> None:
     """Validate Stage 05c MENPS primary schools register (strictly non-invented capacity)."""
-    name = "primary_schools_official_chefchaouen"
+    name = dataset_name
     required = {"school_id", "commune_code", "lat", "lon", "classrooms", "teachers", "students", "geocode_method", "confidence"}
     missing = required - set(df.columns)
     if missing:
@@ -610,9 +616,11 @@ def validate_official_schools_table(df: pd.DataFrame) -> None:
             raise DataIntegrityError(f"{name}: negative capacity values in {col!r}.")
 
 
-def validate_health_capacity_table(df: pd.DataFrame) -> None:
-    """Validate Stage 05c Chefchaouen health capacity table."""
-    name = "health_facility_capacity_chefchaouen"
+def validate_health_capacity_table(
+    df: pd.DataFrame, *, dataset_name: str = "health_facility_capacity"
+) -> None:
+    """Validate Stage 05c health capacity table."""
+    name = dataset_name
     required = {"facility_id", "commune_code", "beds", "staff", "source"}
     missing = required - set(df.columns)
     if missing:
@@ -626,31 +634,63 @@ def validate_health_capacity_table(df: pd.DataFrame) -> None:
             raise DataIntegrityError(f"{name}: negative values in {col!r}.")
 
 
+TTH_PROVINCE_SLUGS: tuple[str, ...] = (
+    "al_hoceima",
+    "chefchaouen",
+    "fahs-anjra",
+    "larache",
+    "mdiq-fnideq",
+    "ouezzane",
+    "tanger-assilah",
+    "tétouan",
+)
+
+
+def province_to_slug(province_name: str) -> str:
+    """Convert a province name (or slug) to the canonical Geo file slug."""
+    return province_name.strip().lower().replace(" ", "_").replace("'", "")
+
+
+def _load_expected_site_ids(
+    slug: str, interim_dir: Path, output_dir: Path
+) -> set[str] | None:
+    """Resolve authoritative candidate site_id set for *slug* without hardcoding a single province."""
+    candidates = [
+        output_dir / "tables" / f"m2_suitability_sites_{slug}.csv",
+        interim_dir / f"candidate_sites_{slug}_scored.parquet",
+    ]
+    if slug == "chefchaouen":
+        candidates.append(output_dir / "tables" / "m2_suitability_sites.csv")
+
+    for path in candidates:
+        if not path.exists():
+            continue
+        df = pd.read_parquet(path) if path.suffix.lower() == ".parquet" else pd.read_csv(path)
+        _assert_unique_key(df["site_id"], "site_id", path.stem)
+        return set(df["site_id"].astype(str))
+    return None
+
+
 def validate_geo_interim_outputs(
     interim_dir: Path = INTERIM_DIR,
     output_dir: Path = OUTPUT_DIR,
+    *,
+    slugs: Iterable[str] | None = None,
 ) -> dict[str, int]:
-    """Run read-only schema, coordinate, PK, and zero-fallback audit across all Geo interim outputs."""
+    """Run read-only schema, coordinate, PK, and zero-fallback audit across Geo interim outputs."""
     os.environ.pop("PROJ_LIB", None)
     os.environ.pop("PROJ_DATA", None)
     import geopandas as gpd
 
+    target_slugs = tuple(slugs) if slugs is not None else ("chefchaouen",)
     summary: dict[str, int] = {}
 
     communes_path = interim_dir / "osm" / "tth_communes.gpkg"
     douars_path = interim_dir / "douars_geolocated.parquet"
     fac_path = interim_dir / "facilities_tth.parquet"
-    acc_path = interim_dir / "douars_access_chefchaouen.parquet"
-    sdt_path = interim_dir / "chefchaouen_site_douar_times.parquet"
-    const_path = interim_dir / "candidate_sites_constraints_chefchaouen.csv"
-    sch_path = interim_dir / "primary_schools_official_chefchaouen.csv"
-    sch_acc_path = interim_dir / "douars_access_chefchaouen_official_schools.parquet"
-    hcap_path = interim_dir / "health_facility_capacity_chefchaouen.csv"
-    m2_path = output_dir / "tables" / "m2_suitability_sites.csv"
-
-    for p in (communes_path, douars_path, fac_path, acc_path, sdt_path, const_path, sch_path, sch_acc_path, hcap_path, m2_path):
+    for p in (communes_path, douars_path, fac_path):
         if not p.exists():
-            raise DataIntegrityError(f"Missing required artifact for interim audit: {p}")
+            raise DataIntegrityError(f"Missing required regional artifact for interim audit: {p}")
 
     communes = gpd.read_file(communes_path)
     _assert_unique_key(communes["commune_code"], "commune_code", "tth_communes")
@@ -666,52 +706,81 @@ def validate_geo_interim_outputs(
     validate_facilities_table(facilities)
     summary["facilities_tth"] = len(facilities)
 
-    acc = pd.read_parquet(acc_path)
-    validate_douars_table(acc)
-    validate_access_table(acc, dataset_name="douars_access_chefchaouen")
-    summary["douars_access_chefchaouen"] = len(acc)
+    for slug in target_slugs:
+        acc_path = interim_dir / f"douars_access_{slug}.parquet"
+        sdt_path = interim_dir / f"{slug}_site_douar_times.parquet"
+        const_path = interim_dir / f"candidate_sites_constraints_{slug}.csv"
+        sch_path = interim_dir / f"primary_schools_official_{slug}.csv"
+        sch_acc_path = interim_dir / f"douars_access_{slug}_official_schools.parquet"
+        hcap_path = interim_dir / f"health_facility_capacity_{slug}.csv"
 
-    m2 = pd.read_csv(m2_path)
-    _assert_unique_key(m2["site_id"], "site_id", "m2_suitability_sites")
-    expected_sites = set(m2["site_id"].astype(str))
-    located_chef_douars = set(acc.loc[acc["confidence"] != "unlocated", "douar_code"].astype(str))
+        required_paths = [acc_path, sdt_path, const_path, sch_path, sch_acc_path, hcap_path]
+        for p in required_paths:
+            if not p.exists():
+                raise DataIntegrityError(f"Missing required artifact for interim audit ({slug}): {p}")
 
-    sdt = pd.read_parquet(sdt_path)
-    validate_site_douar_matrix(
-        sdt,
-        expected_site_ids=expected_sites,
-        expected_located_douar_codes=located_chef_douars,
-    )
-    summary["chefchaouen_site_douar_times"] = len(sdt)
+        acc = pd.read_parquet(acc_path)
+        validate_douars_table(acc)
+        validate_access_table(acc, dataset_name=f"douars_access_{slug}")
+        summary[f"douars_access_{slug}"] = len(acc)
 
-    constraints = pd.read_csv(const_path, dtype={"commune_code": str})
-    validate_site_constraints_table(constraints, expected_site_ids=expected_sites)
-    summary["candidate_sites_constraints_chefchaouen"] = len(constraints)
+        expected_sites = _load_expected_site_ids(slug, interim_dir, output_dir)
+        if expected_sites is None:
+            raise DataIntegrityError(f"Missing candidate site reference file for {slug!r}.")
 
-    schools = pd.read_csv(sch_path, dtype={"commune_code": str, "school_id": str})
-    validate_official_schools_table(schools)
-    summary["primary_schools_official_chefchaouen"] = len(schools)
+        located_douars = set(acc.loc[acc["confidence"] != "unlocated", "douar_code"].astype(str))
 
-    sch_acc = pd.read_parquet(sch_acc_path)
-    aligned = acc[["douar_code", "confidence"]].merge(sch_acc, on="douar_code", how="inner", validate="one_to_one")
-    if len(aligned) != len(acc):
-        raise DataIntegrityError("douars_access_chefchaouen_official_schools: douar_code set mismatch vs douars_access_chefchaouen.")
-    validate_access_table(
-        aligned,
-        status_series=aligned["confidence"],
-        time_triplets=[
-            (
-                "time_primary_school_summer_min",
-                "time_primary_school_winter_moderate_min",
-                "time_primary_school_winter_severe_min",
+        sdt = pd.read_parquet(sdt_path)
+        validate_site_douar_matrix(
+            sdt,
+            expected_site_ids=expected_sites,
+            expected_located_douar_codes=located_douars,
+            dataset_name=f"{slug}_site_douar_times",
+        )
+        summary[f"{slug}_site_douar_times"] = len(sdt)
+
+        constraints = pd.read_csv(const_path, dtype={"commune_code": str, "site_id": str})
+        validate_site_constraints_table(
+            constraints,
+            expected_site_ids=expected_sites,
+            dataset_name=f"candidate_sites_constraints_{slug}",
+        )
+        summary[f"candidate_sites_constraints_{slug}"] = len(constraints)
+
+        schools = pd.read_csv(sch_path, dtype={"commune_code": str, "school_id": str})
+        validate_official_schools_table(schools, dataset_name=f"primary_schools_official_{slug}")
+        summary[f"primary_schools_official_{slug}"] = len(schools)
+
+        sch_acc = pd.read_parquet(sch_acc_path)
+        aligned = acc[["douar_code", "confidence"]].merge(sch_acc, on="douar_code", how="inner", validate="one_to_one")
+        if len(aligned) != len(acc):
+            raise DataIntegrityError(
+                f"douars_access_{slug}_official_schools: douar_code set mismatch vs douars_access_{slug}."
             )
-        ],
-        dataset_name="douars_access_chefchaouen_official_schools",
-    )
-    summary["douars_access_chefchaouen_official_schools"] = len(sch_acc)
+        validate_access_table(
+            aligned,
+            status_series=aligned["confidence"],
+            time_triplets=[
+                (
+                    "time_primary_school_summer_min",
+                    "time_primary_school_winter_moderate_min",
+                    "time_primary_school_winter_severe_min",
+                )
+            ],
+            dataset_name=f"douars_access_{slug}_official_schools",
+        )
+        summary[f"douars_access_{slug}_official_schools"] = len(sch_acc)
 
-    hcap = pd.read_csv(hcap_path, dtype={"commune_code": str, "facility_id": str})
-    validate_health_capacity_table(hcap)
-    summary["health_facility_capacity_chefchaouen"] = len(hcap)
+        hcap = pd.read_csv(hcap_path, dtype={"commune_code": str, "facility_id": str})
+        validate_health_capacity_table(hcap, dataset_name=f"health_facility_capacity_{slug}")
+        summary[f"health_facility_capacity_{slug}"] = len(hcap)
 
     return summary
+
+
+def validate_all_tth_interim_outputs(
+    interim_dir: Path = INTERIM_DIR,
+    output_dir: Path = OUTPUT_DIR,
+) -> dict[str, int]:
+    """Run read-only integrity audit across all 8 TTH provinces."""
+    return validate_geo_interim_outputs(interim_dir, output_dir, slugs=TTH_PROVINCE_SLUGS)

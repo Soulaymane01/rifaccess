@@ -14,7 +14,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.integrity import (  # noqa: E402
+    TTH_PROVINCE_SLUGS,
     DataIntegrityError,
+    province_to_slug,
     validate_geo_interim_outputs,
     verify_raw_integrity,
 )
@@ -90,6 +92,16 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Fail if any optional entry in MANIFEST.csv is missing from disk.",
     )
+    parser.add_argument(
+        "--province",
+        default=None,
+        help="Province name or slug for --verify-interim (default: chefchaouen).",
+    )
+    parser.add_argument(
+        "--all-tth",
+        action="store_true",
+        help="Validate all 8 TTH provinces in --verify-interim.",
+    )
     args = parser.parse_args(argv)
 
     if not args.verify_sha256 and not args.verify_interim:
@@ -120,10 +132,15 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.verify_interim:
         try:
-            summary = validate_geo_interim_outputs()
+            slugs = (
+                TTH_PROVINCE_SLUGS
+                if args.all_tth
+                else ((province_to_slug(args.province),) if args.province else None)
+            )
+            summary = validate_geo_interim_outputs(slugs=slugs)
             print("\nGeo interim read-only audit PASSED:")
             for dataset, count in summary.items():
-                print(f"  OK  {dataset:44s} {count:8d} rows")
+                print(f"  OK  {dataset:50s} {count:8d} rows")
         except DataIntegrityError as exc:
             print(f"[ERROR] Geo interim integrity check failed:\n{exc}", file=sys.stderr)
             exit_code = 1
