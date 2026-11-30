@@ -86,7 +86,9 @@ reliable performance estimate. The scored sites remain a desk-screening prior.
   in the M1 and M2 cards.
 - **Al Hoceima:** `vulnerability_pct` is entirely missing in the interim data.
   Desk-validation equity quintiles and `mean_isolation_score` are reported as
-  unavailable; nothing is imputed.
+  unavailable. M1 uses fold-internal median imputation for this feature (the
+  imputer is fitted inside each GroupKFold training fold); no douar coordinate
+  or access-time target is imputed.
 - **Unlocated facilities:** 220 TTH-wide, including 9 / 13 health centres in
   `M'diq-Fnideq` and 32 / 61 in `Al Hoceima`. They are excluded from M2 labels,
   never imputed, and the counts are recorded in each M2 `metrics.json`.
