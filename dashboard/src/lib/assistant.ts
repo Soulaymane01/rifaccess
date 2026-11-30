@@ -1,4 +1,4 @@
-// Frontend client for the standalone RifAccess RAG service on port 8002.
+// Frontend client for the standalone RifAccess RAG service on port 8001.
 // This file only consumes the public HTTP/SSE API; the RAG implementation is untouched.
 import { CONFIG } from "./config";
 

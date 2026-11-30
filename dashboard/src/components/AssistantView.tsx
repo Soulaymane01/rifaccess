@@ -338,7 +338,7 @@ export default function AssistantView() {
                           </div>
                         )}
                         <div className="assistant-msg-meta">
-                          {m.mode && <span className={`assistant-mode ${m.mode}`} title={MODE_META[m.mode].hint}>{MODE_META[m.mode].label}{m.llmUsed ? " · LLM local" : ""}</span>}
+                          {m.mode && <span className={`assistant-mode ${m.mode}`} title={MODE_META[m.mode].hint}>{MODE_META[m.mode].label}{m.llmUsed && m.mode !== "llm" ? " · LLM local" : ""}</span>}
                           {!!m.toolCalls?.length && (
                             <details className="assistant-tech">
                               <summary>Détails</summary>
@@ -409,7 +409,7 @@ export default function AssistantView() {
           <section className="assistant-side-card assistant-status">
             <div className="assistant-side-title">
               <span className={`assistant-status-dot${online ? " on" : ""}`} />
-              <div><b>{healthLoading ? "Connexion à l'assistant" : online ? "Assistant connecté" : "Assistant indisponible"}</b><span>Service RAG local · port 8002</span></div>
+              <div><b>{healthLoading ? "Connexion à l'assistant" : online ? "Assistant connecté" : "Assistant indisponible"}</b><span>Service RAG local · port 8001</span></div>
             </div>
             <div className="assistant-status-grid">
               <span>Modèle</span><b>{health?.model ?? "—"}</b>
