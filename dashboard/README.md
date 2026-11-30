@@ -28,7 +28,7 @@ npm run dev        # http://localhost:5175
 - `npm run build` produces a static site in `out/` (no Node server needed); `npm start` serves it on port 5175.
 - `npm run typecheck` runs the TypeScript compiler.
 - An internet connection is needed for the basemap (Esri satellite imagery, AWS terrain tiles).
-- The **Assistant** page consumes the standalone local RAG API at `http://localhost:8002/api/v1` (override with `NEXT_PUBLIC_ASSISTANT_API_URL`). The RAG backend is not embedded or modified.
+- The **Assistant** page consumes the standalone local RAG API at `http://localhost:8001/api/v1` (override with `NEXT_PUBLIC_ASSISTANT_API_URL`). The RAG backend is not embedded or modified.
 - Port 5175 is in the API CORS allow-list (`api/main.py`); the API itself runs on 8000.
 
 Each sidebar item is a real route: `/` (dashboard), `/assistant` (RAG assistant), `/carte` (map), `/douars`, `/scenarios`, `/brief` and `/method`. The old single-page static version has been removed.
@@ -169,7 +169,7 @@ dashboard/
     └── components/
         ├── Dashboard.tsx     loads data, renders the current route page
         ├── OverviewView.tsx  dashboard landing page
-        ├── AssistantView.tsx RAG chat page (consumes the service on port 8002)
+        ├── AssistantView.tsx RAG chat page (consumes the service on port 8001)
         ├── MapView.tsx       MapLibre map (layers, tooltip, pin, scenario sites, camera)
         ├── Sidebar.tsx, TopBar.tsx, SearchBox.tsx, Legend.tsx, DistPanel.tsx, Card.tsx
         └── ListView.tsx, ScenariosView.tsx, BriefView.tsx, MethodView.tsx, MiniMap.tsx, Services.tsx, Markdown.tsx

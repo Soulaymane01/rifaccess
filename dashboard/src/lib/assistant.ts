@@ -1,4 +1,4 @@
-// Frontend client for the standalone RifAccess RAG service on port 8002.
+// Frontend client for the standalone RifAccess RAG service on port 8001.
 // This file only consumes the public HTTP/SSE API; the RAG implementation is untouched.
 import { CONFIG } from "./config";
 
@@ -122,7 +122,12 @@ export async function streamAssistant(
       else if (line.startsWith("data:")) data += (data ? "\n" : "") + line.slice(5).trimStart();
     }
     if (!data) return;
-    const payload = JSON.parse(data) as Record<string, unknown>;
+    let payload: Record<string, unknown>;
+    try {
+      payload = JSON.parse(data) as Record<string, unknown>;
+    } catch {
+      throw new Error("Réponse SSE invalide reçue de l'assistant local.");
+    }
     if (event === "meta") handlers.onMeta?.(payload as Partial<AssistantAnswer>);
     else if (event === "token") handlers.onToken?.(String(payload.text ?? ""));
     else if (event === "replace") handlers.onReplace?.(String(payload.text ?? ""));
