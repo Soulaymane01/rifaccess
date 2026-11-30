@@ -130,3 +130,35 @@ Thumbs.db
 
 # Next.js dashboard generated data
 dashboard/public/
+
+# TTH scale-up outputs (Stages 06-10)
+!output/tables/m1_cv_metrics_*.csv
+!output/tables/m1_feature_importance_*.csv
+!output/tables/m1_predictions_*.csv
+!output/tables/m1_cv_metrics_by_province_*.csv
+!output/tables/feature_dictionary_*.csv
+!output/tables/features_summary_*.csv
+!output/tables/desk_*_*.csv
+!output/tables/desk_validation_summary_*.json
+!output/tables/m2_suitability_cv_*.csv
+!output/tables/m2_suitability_importance_*.csv
+!output/tables/m2_suitability_sites_*.csv
+!models/m1_village_access_tth/
+models/m1_village_access_tth/*
+!models/m1_village_access_tth/CARD.md
+!models/m1_village_access_tth/features.json
+!models/m1_village_access_tth/metrics.json
+!models/m1_village_access_tth/model.joblib
+!models/m1_village_access_tth/model.txt
+!models/m2_site_suitability_*/
+models/m2_site_suitability_*/*
+!models/m2_site_suitability_*/CARD.md
+!models/m2_site_suitability_*/features.json
+!models/m2_site_suitability_*/metrics.json
+!models/m2_site_suitability_*/model.txt
+!output/maps/m1_validation_tth.png
+!output/maps/desk_validation_*.png
+!output/maps/m2_candidate_sites_*.png
+!output/maps/m2_candidate_sites_*.svg
+!output/maps/m2_suitability_*.png
+!output/maps/m2_suitability_*.svg

@@ -1,0 +1,314 @@
+{
+  "n_total": 509,
+  "n_unlocated": 489,
+  "population_total": 197964,
+  "population_unlocated": 186105,
+  "m1_by_confidence": [
+    {
+      "confidence": "all",
+      "n": 20,
+      "mae": 10.00616598417304,
+      "rmse": 12.738488378493107,
+      "medae": 7.755608574866371,
+      "r2": -0.5560873509428452,
+      "spearman": 0.26302727611474147,
+      "bias": 7.235953124288147,
+      "coverage_80": 0.85,
+      "mean_interval_width": 42.109849590019465,
+      "n_total": NaN,
+      "population_total": NaN
+    },
+    {
+      "confidence": "high",
+      "n": 10,
+      "mae": 6.119489884517826,
+      "rmse": 8.68211808273116,
+      "medae": 3.0881779950443295,
+      "r2": 0.17796308862817056,
+      "spearman": 0.73011631177642,
+      "bias": 4.845397388477304,
+      "coverage_80": 1.0,
+      "mean_interval_width": 42.109849590019465,
+      "n_total": NaN,
+      "population_total": NaN
+    },
+    {
+      "confidence": "medium",
+      "n": 10,
+      "mae": 13.892842083828253,
+      "rmse": 15.78477107643695,
+      "medae": 11.484495258111524,
+      "r2": -1.559583024368667,
+      "spearman": 0.11396057645963792,
+      "bias": 9.62650886009899,
+      "coverage_80": 0.7,
+      "mean_interval_width": 42.109849590019465,
+      "n_total": NaN,
+      "population_total": NaN
+    },
+    {
+      "confidence": "unlocated",
+      "n": 0,
+      "mae": NaN,
+      "rmse": NaN,
+      "medae": NaN,
+      "r2": NaN,
+      "spearman": NaN,
+      "bias": NaN,
+      "coverage_80": NaN,
+      "mean_interval_width": NaN,
+      "n_total": 489.0,
+      "population_total": 186105.0
+    }
+  ],
+  "rai_by_confidence": [
+    {
+      "confidence": "all",
+      "n": 509,
+      "population": 197964,
+      "population_with_access": 11859,
+      "rai_classic_pct": 100.0,
+      "rai_time_summer_pct": 100.0,
+      "rai_time_winter_pct": 98.2544902605616,
+      "gap_summer_pp": 0.0,
+      "gap_winter_pp": 1.745509739438404
+    },
+    {
+      "confidence": "high",
+      "n": 10,
+      "population": 6405,
+      "population_with_access": 6405,
+      "rai_classic_pct": 100.0,
+      "rai_time_summer_pct": 100.0,
+      "rai_time_winter_pct": 96.76814988290398,
+      "gap_summer_pp": 0.0,
+      "gap_winter_pp": 3.231850117096016
+    },
+    {
+      "confidence": "medium",
+      "n": 10,
+      "population": 5454,
+      "population_with_access": 5454,
+      "rai_classic_pct": 100.0,
+      "rai_time_summer_pct": 100.0,
+      "rai_time_winter_pct": 100.0,
+      "gap_summer_pp": 0.0,
+      "gap_winter_pp": 0.0
+    },
+    {
+      "confidence": "unlocated",
+      "n": 489,
+      "population": 186105,
+      "population_with_access": 0,
+      "rai_classic_pct": NaN,
+      "rai_time_summer_pct": NaN,
+      "rai_time_winter_pct": NaN,
+      "gap_summer_pp": NaN,
+      "gap_winter_pp": NaN
+    }
+  ],
+  "rank_stability": {
+    "n_all": 509,
+    "n_unlocated": 489,
+    "n_high": 10,
+    "top20_isolation_all": [
+      "4050903201002",
+      "4050903201006",
+      "4050903202011",
+      "4050903203001",
+      "4050903203002",
+      "4050903203003",
+      "4050903203004",
+      "4050903203005",
+      "4050903203006",
+      "4050905201001",
+      "4050905201002",
+      "4050909201002",
+      "4051311205001",
+      "4051311205002",
+      "4051311205003",
+      "4051311205004",
+      "4051317204001",
+      "4051317204002",
+      "4051317204003",
+      "4051319203009"
+    ],
+    "top20_isolation_high": [
+      "4050903201002",
+      "4050903201006",
+      "4050903202011",
+      "4050903203003",
+      "4050903203005",
+      "4050905201001",
+      "4050905201002",
+      "4050909201002",
+      "4051311205002",
+      "4051319203009"
+    ],
+    "top20_overlap_isolation": 10,
+    "top50_overlap_isolation": 10,
+    "top20_overlap_m1": 10,
+    "top50_overlap_m1": 10
+  },
+  "threshold_sensitivity": [
+    {
+      "health_threshold_min": 45,
+      "pop_over_threshold": 0,
+      "pct_over_threshold": 0.0,
+      "mean_isolation_score": 7.9810618333333325,
+      "flagged_population": 0,
+      "flagged_pct": 0.0
+    },
+    {
+      "health_threshold_min": 60,
+      "pop_over_threshold": 0,
+      "pct_over_threshold": 0.0,
+      "mean_isolation_score": 7.9810618333333325,
+      "flagged_population": 0,
+      "flagged_pct": 0.0
+    },
+    {
+      "health_threshold_min": 75,
+      "pop_over_threshold": 0,
+      "pct_over_threshold": 0.0,
+      "mean_isolation_score": 7.9810618333333325,
+      "flagged_population": 0,
+      "flagged_pct": 0.0
+    },
+    {
+      "health_threshold_min": 90,
+      "pop_over_threshold": 0,
+      "pct_over_threshold": 0.0,
+      "mean_isolation_score": 7.9810618333333325,
+      "flagged_population": 0,
+      "flagged_pct": 0.0
+    },
+    {
+      "health_threshold_min": 120,
+      "pop_over_threshold": 0,
+      "pct_over_threshold": 0.0,
+      "mean_isolation_score": 7.9810618333333325,
+      "flagged_population": 0,
+      "flagged_pct": 0.0
+    }
+  ],
+  "equity": [
+    {
+      "quintile": "Q1 lowest",
+      "n": 4,
+      "population": 1706,
+      "mean_health_winter_min": 4.608429073856975,
+      "p90_health_winter_min": 7.934000000000002,
+      "coverage_60min_pct": 100.0,
+      "coverage_90min_pct": 100.0,
+      "isolated_pct": 0.0
+    },
+    {
+      "quintile": "Q2",
+      "n": 4,
+      "population": 4419,
+      "mean_health_winter_min": 1.2919868748585652,
+      "p90_health_winter_min": 13.282000000000004,
+      "coverage_60min_pct": 100.0,
+      "coverage_90min_pct": 100.0,
+      "isolated_pct": 0.0
+    },
+    {
+      "quintile": "Q3",
+      "n": 4,
+      "population": 1472,
+      "mean_health_winter_min": 11.87139945652174,
+      "p90_health_winter_min": 17.522000000000002,
+      "coverage_60min_pct": 100.0,
+      "coverage_90min_pct": 100.0,
+      "isolated_pct": 0.0
+    },
+    {
+      "quintile": "Q4",
+      "n": 4,
+      "population": 3043,
+      "mean_health_winter_min": 5.35230364771607,
+      "p90_health_winter_min": 27.161,
+      "coverage_60min_pct": 100.0,
+      "coverage_90min_pct": 100.0,
+      "isolated_pct": 0.0
+    },
+    {
+      "quintile": "Q5 highest",
+      "n": 4,
+      "population": 1219,
+      "mean_health_winter_min": 16.558014766201804,
+      "p90_health_winter_min": 21.68,
+      "coverage_60min_pct": 100.0,
+      "coverage_90min_pct": 100.0,
+      "isolated_pct": 0.0
+    }
+  ],
+  "outliers_top": [
+    {
+      "douar_code": "4051317204003",
+      "commune_fr": "Teroual",
+      "confidence": "medium",
+      "population": 2383.0,
+      "y_true_winter_health_min": 0.15,
+      "m1_pred_cv": 28.32227772427095,
+      "m1_residual": 28.172277724270952,
+      "m1_q10_cv": 7.325534364007229,
+      "m1_q90_cv": 49.43538395402669,
+      "dist_health_centre_km": 1.947010869565217,
+      "isolation_score_winter_moderate": 10.95
+    },
+    {
+      "douar_code": "4051317204002",
+      "commune_fr": "Teroual",
+      "confidence": "medium",
+      "population": 148.0,
+      "y_true_winter_health_min": 0.15,
+      "m1_pred_cv": 23.57014407314852,
+      "m1_residual": 23.42014407314852,
+      "m1_q10_cv": 2.5734007128847978,
+      "m1_q90_cv": 44.683250302904256,
+      "dist_health_centre_km": 6.923076923076922,
+      "isolation_score_winter_moderate": 11.44
+    },
+    {
+      "douar_code": "4051317204001",
+      "commune_fr": "Teroual",
+      "confidence": "medium",
+      "population": 285.0,
+      "y_true_winter_health_min": 0.15,
+      "m1_pred_cv": 23.066943424098444,
+      "m1_residual": 22.916943424098445,
+      "m1_q10_cv": 2.070200063834722,
+      "m1_q90_cv": 44.180049653854184,
+      "dist_health_centre_km": 6.0,
+      "isolation_score_winter_moderate": 9.29
+    },
+    {
+      "douar_code": "4051319203009",
+      "commune_fr": "Zghira",
+      "confidence": "high",
+      "population": 142.0,
+      "y_true_winter_health_min": 0.15,
+      "m1_pred_cv": 17.017733251580346,
+      "m1_residual": 16.867733251580347,
+      "m1_q10_cv": -3.979010108683376,
+      "m1_q90_cv": 38.13083948133608,
+      "dist_health_centre_km": 6.052631578947369,
+      "isolation_score_winter_moderate": 19.35
+    },
+    {
+      "douar_code": "4050903201002",
+      "commune_fr": "Asjen",
+      "confidence": "high",
+      "population": 182.0,
+      "y_true_winter_health_min": 0.15,
+      "m1_pred_cv": 15.036732014609392,
+      "m1_residual": 14.886732014609391,
+      "m1_q10_cv": -5.96001134565433,
+      "m1_q90_cv": 36.14983824436513,
+      "dist_health_centre_km": 19.77551020408163,
+      "isolation_score_winter_moderate": 4.8
+    }
+  ]
+}

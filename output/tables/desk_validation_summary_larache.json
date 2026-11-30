@@ -1,0 +1,324 @@
+{
+  "n_total": 439,
+  "n_unlocated": 110,
+  "population_total": 233041,
+  "population_unlocated": 63781,
+  "m1_by_confidence": [
+    {
+      "confidence": "all",
+      "n": 329,
+      "mae": 10.995738132556617,
+      "rmse": 15.756905721052211,
+      "medae": 8.435644922518854,
+      "r2": 0.25119871834268626,
+      "spearman": 0.6221198071530363,
+      "bias": -1.3334159860782082,
+      "coverage_80": 0.8662613981762918,
+      "mean_interval_width": 42.10984959001945,
+      "n_total": NaN,
+      "population_total": NaN
+    },
+    {
+      "confidence": "high",
+      "n": 285,
+      "mae": 11.21802140821555,
+      "rmse": 16.03468161636894,
+      "medae": 8.522254160477335,
+      "r2": 0.24486894080687538,
+      "spearman": 0.6042633729116533,
+      "bias": -1.8243926416547056,
+      "coverage_80": 0.856140350877193,
+      "mean_interval_width": 42.10984959001946,
+      "n_total": NaN,
+      "population_total": NaN
+    },
+    {
+      "confidence": "medium",
+      "n": 44,
+      "mae": 9.555948733402165,
+      "rmse": 13.823157847331661,
+      "medae": 6.761643240588391,
+      "r2": 0.269586512373573,
+      "spearman": 0.7199552789463725,
+      "bias": 1.846773714815015,
+      "coverage_80": 0.9318181818181818,
+      "mean_interval_width": 42.109849590019444,
+      "n_total": NaN,
+      "population_total": NaN
+    },
+    {
+      "confidence": "unlocated",
+      "n": 0,
+      "mae": NaN,
+      "rmse": NaN,
+      "medae": NaN,
+      "r2": NaN,
+      "spearman": NaN,
+      "bias": NaN,
+      "coverage_80": NaN,
+      "mean_interval_width": NaN,
+      "n_total": 110.0,
+      "population_total": 63781.0
+    }
+  ],
+  "rai_by_confidence": [
+    {
+      "confidence": "all",
+      "n": 439,
+      "population": 233041,
+      "population_with_access": 169260,
+      "rai_classic_pct": 95.56481153255346,
+      "rai_time_summer_pct": 92.33959588798298,
+      "rai_time_winter_pct": 85.30012997754933,
+      "gap_summer_pp": 3.2252156445704827,
+      "gap_winter_pp": 10.264681555004131
+    },
+    {
+      "confidence": "high",
+      "n": 285,
+      "population": 149509,
+      "population_with_access": 149509,
+      "rai_classic_pct": 95.20965293059281,
+      "rai_time_summer_pct": 91.55836772368218,
+      "rai_time_winter_pct": 83.64245630697818,
+      "gap_summer_pp": 3.6512852069106287,
+      "gap_winter_pp": 11.567196623614635
+    },
+    {
+      "confidence": "medium",
+      "n": 44,
+      "population": 19751,
+      "population_with_access": 19751,
+      "rai_classic_pct": 98.25325299984812,
+      "rai_time_summer_pct": 98.25325299984812,
+      "rai_time_winter_pct": 97.8482102172042,
+      "gap_summer_pp": 0.0,
+      "gap_winter_pp": 0.4050427826439176
+    },
+    {
+      "confidence": "unlocated",
+      "n": 110,
+      "population": 63781,
+      "population_with_access": 0,
+      "rai_classic_pct": NaN,
+      "rai_time_summer_pct": NaN,
+      "rai_time_winter_pct": NaN,
+      "gap_summer_pp": NaN,
+      "gap_winter_pp": NaN
+    }
+  ],
+  "rank_stability": {
+    "n_all": 439,
+    "n_unlocated": 110,
+    "n_high": 285,
+    "top20_isolation_all": [
+      "3310701201010",
+      "3310701201011",
+      "3310701202012",
+      "3310701202014",
+      "3310701203003",
+      "3310701205002",
+      "3310703202007",
+      "3310705210001",
+      "3310711202009",
+      "3310711202013",
+      "3310711203004",
+      "3310711203006",
+      "3310711204003",
+      "3310711207001",
+      "3310717206002",
+      "3310915207003",
+      "3311107201005",
+      "3311107201007",
+      "3311107201015",
+      "3311107203002"
+    ],
+    "top20_isolation_high": [
+      "3310701201010",
+      "3310701201011",
+      "3310701202012",
+      "3310701202014",
+      "3310701203003",
+      "3310701205002",
+      "3310703202007",
+      "3310705210001",
+      "3310711201013",
+      "3310711202009",
+      "3310711202013",
+      "3310711203004",
+      "3310711203006",
+      "3310711204003",
+      "3310711207001",
+      "3310717206002",
+      "3311107201005",
+      "3311107201007",
+      "3311107201015",
+      "3311107203002"
+    ],
+    "top20_overlap_isolation": 19,
+    "top50_overlap_isolation": 47,
+    "top20_overlap_m1": 17,
+    "top50_overlap_m1": 41
+  },
+  "threshold_sensitivity": [
+    {
+      "health_threshold_min": 45,
+      "pop_over_threshold": 18098,
+      "pct_over_threshold": 10.692425853716177,
+      "mean_isolation_score": 4.519190136778116,
+      "flagged_population": 18098,
+      "flagged_pct": 10.692425853716177
+    },
+    {
+      "health_threshold_min": 60,
+      "pop_over_threshold": 5938,
+      "pct_over_threshold": 3.5082122178896373,
+      "mean_isolation_score": 3.563588988517393,
+      "flagged_population": 5938,
+      "flagged_pct": 3.5082122178896373
+    },
+    {
+      "health_threshold_min": 75,
+      "pop_over_threshold": 1715,
+      "pct_over_threshold": 1.0132340777502067,
+      "mean_isolation_score": 3.2753473998649105,
+      "flagged_population": 1715,
+      "flagged_pct": 1.0132340777502067
+    },
+    {
+      "health_threshold_min": 90,
+      "pop_over_threshold": 827,
+      "pct_over_threshold": 0.48859742408129503,
+      "mean_isolation_score": 3.1583448243836543,
+      "flagged_population": 827,
+      "flagged_pct": 0.48859742408129503
+    },
+    {
+      "health_threshold_min": 120,
+      "pop_over_threshold": 0,
+      "pct_over_threshold": 0.0,
+      "mean_isolation_score": 3.0981823015873013,
+      "flagged_population": 0,
+      "flagged_pct": 0.0
+    }
+  ],
+  "equity": [
+    {
+      "quintile": "Q1 lowest",
+      "n": 52,
+      "population": 20978,
+      "mean_health_winter_min": 27.48304843169034,
+      "p90_health_winter_min": 53.080999999999996,
+      "coverage_60min_pct": 96.30088664314997,
+      "coverage_90min_pct": 100.0,
+      "isolated_pct": 3.699113356850033
+    },
+    {
+      "quintile": "Q2",
+      "n": 51,
+      "population": 35015,
+      "mean_health_winter_min": 25.69674368127945,
+      "p90_health_winter_min": 60.22,
+      "coverage_60min_pct": 92.64886477224047,
+      "coverage_90min_pct": 99.03469941453663,
+      "isolated_pct": 7.351135227759531
+    },
+    {
+      "quintile": "Q3",
+      "n": 51,
+      "population": 39000,
+      "mean_health_winter_min": 23.065323333333332,
+      "p90_health_winter_min": 45.28,
+      "coverage_60min_pct": 99.33589743589744,
+      "coverage_90min_pct": 99.33589743589744,
+      "isolated_pct": 0.6641025641025641
+    },
+    {
+      "quintile": "Q4",
+      "n": 51,
+      "population": 38988,
+      "mean_health_winter_min": 27.698203293321022,
+      "p90_health_winter_min": 49.28,
+      "coverage_60min_pct": 99.11511234225915,
+      "coverage_90min_pct": 100.0,
+      "isolated_pct": 0.8848876577408433
+    },
+    {
+      "quintile": "Q5 highest",
+      "n": 52,
+      "population": 29797,
+      "mean_health_winter_min": 23.207498741484038,
+      "p90_health_winter_min": 46.732,
+      "coverage_60min_pct": 95.88213578548176,
+      "coverage_90min_pct": 100.0,
+      "isolated_pct": 4.1178642145182405
+    }
+  ],
+  "outliers_top": [
+    {
+      "douar_code": "3310717206002",
+      "commune_fr": "Zouada",
+      "confidence": "high",
+      "population": 522.0,
+      "y_true_winter_health_min": 63.84,
+      "m1_pred_cv": 159.84455249857726,
+      "m1_residual": 96.00455249857725,
+      "m1_q10_cv": 138.84780913831355,
+      "m1_q90_cv": 180.957658728333,
+      "dist_health_centre_km": 8.010309278350508,
+      "isolation_score_winter_moderate": 28.2
+    },
+    {
+      "douar_code": "3310705210001",
+      "commune_fr": "Laouamra",
+      "confidence": "high",
+      "population": 773.0,
+      "y_true_winter_health_min": 46.75,
+      "m1_pred_cv": 124.4064212571583,
+      "m1_residual": 77.6564212571583,
+      "m1_q10_cv": 103.40967789689458,
+      "m1_q90_cv": 145.51952748691403,
+      "dist_health_centre_km": 19.00793650793651,
+      "isolation_score_winter_moderate": 15.61
+    },
+    {
+      "douar_code": "3310703203001",
+      "commune_fr": "Ksar Bjir",
+      "confidence": "high",
+      "population": 1552.0,
+      "y_true_winter_health_min": 42.45,
+      "m1_pred_cv": 104.27565497249029,
+      "m1_residual": 61.825654972490284,
+      "m1_q10_cv": 83.27891161222657,
+      "m1_q90_cv": 125.38876120224603,
+      "dist_health_centre_km": 14.688473520249223,
+      "isolation_score_winter_moderate": 1.31
+    },
+    {
+      "douar_code": "3310915207003",
+      "commune_fr": "Zaaroura",
+      "confidence": "medium",
+      "population": 345.0,
+      "y_true_winter_health_min": 85.55,
+      "m1_pred_cv": 141.37451715985205,
+      "m1_residual": 55.82451715985205,
+      "m1_q10_cv": 120.37777379958833,
+      "m1_q90_cv": 162.4876233896078,
+      "dist_health_centre_km": 6.023255813953488,
+      "isolation_score_winter_moderate": 50.77
+    },
+    {
+      "douar_code": "3310905211002",
+      "commune_fr": "Bni Garfett",
+      "confidence": "high",
+      "population": 250.0,
+      "y_true_winter_health_min": 37.87,
+      "m1_pred_cv": 87.75918005465968,
+      "m1_residual": 49.88918005465968,
+      "m1_q10_cv": 66.76243669439596,
+      "m1_q90_cv": 108.87228628441542,
+      "dist_health_centre_km": 2.4807692307692304,
+      "isolation_score_winter_moderate": 7.9
+    }
+  ]
+}

@@ -1,0 +1,270 @@
+{
+  "n_total": 149,
+  "n_unlocated": 0,
+  "population_total": 89346,
+  "population_unlocated": 0,
+  "m1_by_confidence": [
+    {
+      "confidence": "all",
+      "n": 149,
+      "mae": 8.993067596635386,
+      "rmse": 13.082782534969613,
+      "medae": 6.573904039678961,
+      "r2": -0.6962488682898353,
+      "spearman": 0.45826980895541464,
+      "bias": 1.0803462310509069,
+      "coverage_80": 0.9395973154362416,
+      "mean_interval_width": 42.109849590019465
+    },
+    {
+      "confidence": "high",
+      "n": 149,
+      "mae": 8.993067596635386,
+      "rmse": 13.082782534969613,
+      "medae": 6.573904039678961,
+      "r2": -0.6962488682898353,
+      "spearman": 0.45826980895541464,
+      "bias": 1.0803462310509069,
+      "coverage_80": 0.9395973154362416,
+      "mean_interval_width": 42.109849590019465
+    }
+  ],
+  "rai_by_confidence": [
+    {
+      "confidence": "all",
+      "n": 149,
+      "population": 89346,
+      "population_with_access": 89346,
+      "rai_classic_pct": 99.68549235556152,
+      "rai_time_summer_pct": 99.56461397264567,
+      "rai_time_winter_pct": 98.00662592617465,
+      "gap_summer_pp": 0.12087838291584774,
+      "gap_winter_pp": 1.678866429386872
+    },
+    {
+      "confidence": "high",
+      "n": 149,
+      "population": 89346,
+      "population_with_access": 89346,
+      "rai_classic_pct": 99.68549235556152,
+      "rai_time_summer_pct": 99.56461397264567,
+      "rai_time_winter_pct": 98.00662592617465,
+      "gap_summer_pp": 0.12087838291584774,
+      "gap_winter_pp": 1.678866429386872
+    }
+  ],
+  "rank_stability": {
+    "n_all": 149,
+    "n_unlocated": 0,
+    "n_high": 149,
+    "top20_isolation_all": [
+      "5110303201001",
+      "5110303201002",
+      "5110303201003",
+      "5110303201004",
+      "5110303201005",
+      "5110303201006",
+      "5110303201007",
+      "5110303201008",
+      "5110303202001",
+      "5110303202002",
+      "5110311202004",
+      "5110313201002",
+      "5110313202007",
+      "5110315203002",
+      "5110315204019",
+      "5110501202002",
+      "5110501202003",
+      "5110501202006",
+      "5110505202016",
+      "5110505202017"
+    ],
+    "top20_isolation_high": [
+      "5110303201001",
+      "5110303201002",
+      "5110303201003",
+      "5110303201004",
+      "5110303201005",
+      "5110303201006",
+      "5110303201007",
+      "5110303201008",
+      "5110303202001",
+      "5110303202002",
+      "5110311202004",
+      "5110313201002",
+      "5110313202007",
+      "5110315203002",
+      "5110315204019",
+      "5110501202002",
+      "5110501202003",
+      "5110501202006",
+      "5110505202016",
+      "5110505202017"
+    ],
+    "top20_overlap_isolation": 20,
+    "top50_overlap_isolation": 50,
+    "top20_overlap_m1": 20,
+    "top50_overlap_m1": 50
+  },
+  "threshold_sensitivity": [
+    {
+      "health_threshold_min": 45,
+      "pop_over_threshold": 91,
+      "pct_over_threshold": 0.1018512300494706,
+      "mean_isolation_score": 0.7011245563012677,
+      "flagged_population": 91,
+      "flagged_pct": 0.1018512300494706
+    },
+    {
+      "health_threshold_min": 60,
+      "pop_over_threshold": 0,
+      "pct_over_threshold": 0.0,
+      "mean_isolation_score": 0.6794269574944071,
+      "flagged_population": 0,
+      "flagged_pct": 0.0
+    },
+    {
+      "health_threshold_min": 75,
+      "pop_over_threshold": 0,
+      "pct_over_threshold": 0.0,
+      "mean_isolation_score": 0.6794269574944071,
+      "flagged_population": 0,
+      "flagged_pct": 0.0
+    },
+    {
+      "health_threshold_min": 90,
+      "pop_over_threshold": 0,
+      "pct_over_threshold": 0.0,
+      "mean_isolation_score": 0.6794269574944071,
+      "flagged_population": 0,
+      "flagged_pct": 0.0
+    },
+    {
+      "health_threshold_min": 120,
+      "pop_over_threshold": 0,
+      "pct_over_threshold": 0.0,
+      "mean_isolation_score": 0.6794269574944071,
+      "flagged_population": 0,
+      "flagged_pct": 0.0
+    }
+  ],
+  "equity": [
+    {
+      "quintile": "Q1 lowest",
+      "n": 25,
+      "population": 9776,
+      "mean_health_winter_min": 15.192622749590836,
+      "p90_health_winter_min": 29.884000000000007,
+      "coverage_60min_pct": 100.0,
+      "coverage_90min_pct": 100.0,
+      "isolated_pct": 0.0
+    },
+    {
+      "quintile": "Q2",
+      "n": 24,
+      "population": 26820,
+      "mean_health_winter_min": 13.543848247576436,
+      "p90_health_winter_min": 24.705,
+      "coverage_60min_pct": 100.0,
+      "coverage_90min_pct": 100.0,
+      "isolated_pct": 0.0
+    },
+    {
+      "quintile": "Q3",
+      "n": 24,
+      "population": 28850,
+      "mean_health_winter_min": 18.679166377816294,
+      "p90_health_winter_min": 25.811999999999998,
+      "coverage_60min_pct": 100.0,
+      "coverage_90min_pct": 100.0,
+      "isolated_pct": 0.0
+    },
+    {
+      "quintile": "Q4",
+      "n": 24,
+      "population": 12529,
+      "mean_health_winter_min": 16.28088993534999,
+      "p90_health_winter_min": 36.189,
+      "coverage_60min_pct": 100.0,
+      "coverage_90min_pct": 100.0,
+      "isolated_pct": 0.0
+    },
+    {
+      "quintile": "Q5 highest",
+      "n": 24,
+      "population": 9501,
+      "mean_health_winter_min": 20.448068624355336,
+      "p90_health_winter_min": 30.477,
+      "coverage_60min_pct": 100.0,
+      "coverage_90min_pct": 100.0,
+      "isolated_pct": 0.0
+    }
+  ],
+  "outliers_top": [
+    {
+      "douar_code": "5110313201002",
+      "commune_fr": "Sidi Lyamani",
+      "confidence": "high",
+      "population": 194.0,
+      "y_true_winter_health_min": 39.19,
+      "m1_pred_cv": 125.75674461690194,
+      "m1_residual": 86.56674461690194,
+      "m1_q10_cv": 104.76000125663822,
+      "m1_q90_cv": 146.86985084665767,
+      "dist_health_centre_km": 2.8936170212765964,
+      "isolation_score_winter_moderate": 6.38
+    },
+    {
+      "douar_code": "5110315202010",
+      "commune_fr": "Had Al Gharbia",
+      "confidence": "high",
+      "population": 593.0,
+      "y_true_winter_health_min": 24.64,
+      "m1_pred_cv": 65.78320930693192,
+      "m1_residual": 41.14320930693192,
+      "m1_q10_cv": 44.7864659466682,
+      "m1_q90_cv": 86.89631553668767,
+      "dist_health_centre_km": 5.7481481481481485,
+      "isolation_score_winter_moderate": 0.0
+    },
+    {
+      "douar_code": "5110315204020",
+      "commune_fr": "Had Al Gharbia",
+      "confidence": "high",
+      "population": 13.0,
+      "y_true_winter_health_min": 33.55,
+      "m1_pred_cv": 72.60269140301222,
+      "m1_residual": 39.05269140301222,
+      "m1_q10_cv": 51.605948042748494,
+      "m1_q90_cv": 93.71579763276796,
+      "dist_health_centre_km": NaN,
+      "isolation_score_winter_moderate": NaN
+    },
+    {
+      "douar_code": "5110315204001",
+      "commune_fr": "Had Al Gharbia",
+      "confidence": "high",
+      "population": 439.0,
+      "y_true_winter_health_min": 0.7,
+      "m1_pred_cv": 23.67687765379282,
+      "m1_residual": 22.97687765379282,
+      "m1_q10_cv": 2.680134293529097,
+      "m1_q90_cv": 44.78998388354856,
+      "dist_health_centre_km": 0.7927927927927928,
+      "isolation_score_winter_moderate": 0.0
+    },
+    {
+      "douar_code": "5110315204003",
+      "commune_fr": "Had Al Gharbia",
+      "confidence": "high",
+      "population": 649.0,
+      "y_true_winter_health_min": 4.04,
+      "m1_pred_cv": 25.24348343043259,
+      "m1_residual": 21.20348343043259,
+      "m1_q10_cv": 4.246740070168869,
+      "m1_q90_cv": 46.35658966018833,
+      "dist_health_centre_km": 0.5256410256410259,
+      "isolation_score_winter_moderate": 0.0
+    }
+  ]
+}
