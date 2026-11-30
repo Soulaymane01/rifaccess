@@ -1415,3 +1415,28 @@ body.view-method { background: #eef3f9; }
   .method-card .gal, .method-card .gal-item, .method-card .bt tr { break-inside: avoid; }
   .method-footer { break-inside: avoid; }
 }
+
+/* Scenario sites: clickable stars and site sheet */
+.site-mk { cursor: pointer; }
+.site-mk:hover span, .site-mk.on span { background: rgba(180, 83, 9, .96); }
+.site-mk.on svg path { fill: #f59e0b; }
+.site-mk:focus-visible { outline: 2px solid #f59e0b; outline-offset: 3px; border-radius: 8px; }
+.sd-site.on { border-color: #059669; background: #f0fdf7; box-shadow: 0 0 0 1px #a7f3d0; }
+.sd-site-detail { margin-top: 10px; padding: 10px 11px; border: 1px solid #bfdbfe; border-radius: 11px; background: #f8fbff; }
+.sd-site-detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.sd-site-detail-head b { display: block; color: #1e3a8a; font-size: 11.5px; line-height: 1.25; }
+.sd-site-detail-head small { display: block; margin-top: 2px; color: #64748b; font-size: 8.5px; }
+.sd-site-detail-close { flex: none; width: 24px; height: 24px; border: none; border-radius: 6px; background: #eef2f7; color: #64748b; font-size: 11px; cursor: pointer; }
+.sd-site-detail-sub { margin-top: 5px; color: #64748b; font-size: 9px; line-height: 1.35; }
+.sd-site-detail-kv { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-size: 9px; }
+.sd-site-detail-kv b { color: #0f172a; font-size: 9px; text-align: right; }
+.sd-site-detail-kv b small { color: #94a3b8; font-size: 8px; font-weight: 500; }
+.sd-site-detail-flags { margin-top: 7px; color: #64748b; font-size: 9px; }
+.sd-site-detail-flags > span:first-child { display: block; margin-bottom: 2px; font-weight: 700; }
+.sd-site-detail-flags .sflags { margin-top: 2px; }
+.sd-site-detail-raw { margin-top: 6px; padding-top: 5px; border-top: 1px solid #e2e8f0; }
+.sd-site-detail-raw > div { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; color: #64748b; font-size: 8.5px; }
+.sd-site-detail-raw b { color: #334155; font-size: 8.5px; text-align: right; }
+.sd-site-detail-raw b.ok { color: #15803d; }
+.sd-site-detail-raw b.ko { color: #b91c1c; }
+.sd-site-detail .sd-linkbtn { margin-top: 7px; padding: 6px 8px; font-size: 9px; }

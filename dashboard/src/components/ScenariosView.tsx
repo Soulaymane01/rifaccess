@@ -111,7 +111,23 @@ export default function ScenariosView() {
   const sel = plans.find((p) => p.objective === scen.objective) || plans[1] || plans[0];
   const siteList = live ? live.sites : scen.data[scen.type]?.sites ?? [];
   const sites = sel ? siteList.filter((s) => s.plan_id === sel.plan_id) : [];
+  const selectedSite = sites.find((s) => s.site_id === scen.selectedSite);
+  const selectedConstraint = selectedSite ? data.siteConstraints.get(String(selectedSite.site_id)) : undefined;
+  const selectedIndex = selectedSite ? sites.findIndex((s) => s.site_id === selectedSite.site_id) : -1;
   const siteKey = sites.map((s) => s.site_id).join("|") + (sel?.plan_id ?? "");
+
+  // Selecting a star on the map opens the Sites tab and jumps to its card.
+  useEffect(() => {
+    if (!scen.selectedSite) return;
+    setDockOpen(true);
+    setDockTab("sites");
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(".scen-dock .dock-body")?.scrollTo({ top: 0, behavior: "smooth" }));
+  }, [scen.selectedSite]);
+
+  // A site that is no longer part of the selected plan cannot stay selected.
+  useEffect(() => {
+    if (scen.selectedSite && !sites.some((s) => s.site_id === scen.selectedSite)) setScen({ selectedSite: null });
+  }, [sites, scen.selectedSite]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Draw the selected plan's sites on the map and frame them. Keep the sites
   // left of the scenario dock when it is open on a wide screen.
@@ -126,7 +142,7 @@ export default function ScenariosView() {
 
   const setType = (type: ScenType) => {
     if (type === scen.type) return;
-    setScen({ type, ...CONFIG.scenarios[type].defaults, mode: "pre" });
+    setScen({ type, ...CONFIG.scenarios[type].defaults, mode: "pre", selectedSite: null });
   };
 
   const chooseTab = (tab: ScenarioTab) => {
@@ -209,13 +225,13 @@ export default function ScenariosView() {
                 <div className={`sd-field${live ? " dim" : ""}`}>
                   <span className="sd-lbl">Budget</span>
                   <div className="sd-chips" role="group" aria-label="Budget">
-                    {cfg.budgets.map((b) => <button type="button" key={b} className={b === scen.budget ? "on" : ""} onClick={() => setScen({ budget: b, mode: "pre" })}>{fmtMAD(b)}</button>)}
+                    {cfg.budgets.map((b) => <button type="button" key={b} className={b === scen.budget ? "on" : ""} onClick={() => setScen({ budget: b, mode: "pre", selectedSite: null })}>{fmtMAD(b)}</button>)}
                   </div>
                 </div>
                 <div className={`sd-field${live ? " dim" : ""}`}>
                   <span className="sd-lbl">Seuil</span>
                   <div className="sd-chips" role="group" aria-label="Seuil">
-                    {cfg.thresholds.map((t) => <button type="button" key={t} className={t === scen.threshold ? "on" : ""} onClick={() => setScen({ threshold: t, mode: "pre" })}>{t} min</button>)}
+                    {cfg.thresholds.map((t) => <button type="button" key={t} className={t === scen.threshold ? "on" : ""} onClick={() => setScen({ threshold: t, mode: "pre", selectedSite: null })}>{t} min</button>)}
                   </div>
                 </div>
                 <p className="sd-hyp">⚠ Hypothèse : {cfg.costPerSite}</p>
@@ -278,6 +294,37 @@ export default function ScenariosView() {
 
             {dockTab === "sites" && (
               <div className="sd-sites">
+                {selectedSite && (
+                  <section className="sd-site-detail" aria-label={`Détail du site ${selectedSite.site_id}`}>
+                    <div className="sd-site-detail-head">
+                      <div>
+                        <b><span className="sd-star">★</span> {selectedSite.commune_name_fr}</b>
+                        <small>Site {selectedSite.site_id} · {selectedIndex + 1}/{sites.length} du plan</small>
+                      </div>
+                      <button type="button" className="sd-site-detail-close" aria-label="Fermer la fiche du site" onClick={() => setScen({ selectedSite: null })}>✕</button>
+                    </div>
+                    <p className="sd-site-detail-sub">{cfg.one} · {sel ? `${CONFIG.objectives[sel.objective].label} · ${fmtMAD(sel.budget_mad)} · ${sel.threshold_min} min` : "plan sélectionné"}</p>
+                    <div className="sd-site-detail-kv"><span>Commune</span><b>{selectedSite.commune_name_fr} <small>({selectedSite.commune_code})</small></b></div>
+                    <div className="sd-site-detail-kv"><span>Coût du site</span><b>{fmtMAD(selectedSite.cost_mad)}</b></div>
+                    <div className="sd-site-detail-kv"><span>Coordonnées</span><b>{fmt(selectedSite.lat, 5)} · {fmt(selectedSite.lon, 5)}</b></div>
+                    {sel && <div className="sd-site-detail-kv"><span>Bénéfice du plan</span><b>+{fmt(sel[cfg.reached])} {ppl} · +{fmt(sel[cfg.vulnerable])} ◆</b></div>}
+                    <div className="sd-site-detail-flags">
+                      <span>Contraintes</span>
+                      {selectedConstraint ? <SiteFlags k={selectedConstraint} /> : <span className="sd-note">Fiche de contrainte indisponible.</span>}
+                    </div>
+                    {selectedConstraint ? (
+                      <div className="sd-site-detail-raw">
+                        <div><span>Aire protégée</span><b>{Number(selectedConstraint.in_protected_area_osm) === 1 ? String(selectedConstraint.protected_area_name_osm || "oui — exclu") : selectedConstraint.dist_protected_area_m != null ? `${fmt(selectedConstraint.dist_protected_area_m)} m` : "–"}</b></div>
+                        <div><span>Forêt</span><b>{Number(selectedConstraint.in_forest_osm) === 1 ? String(selectedConstraint.forest_type_osm || "oui") : selectedConstraint.dist_forest_m != null ? `${fmt(selectedConstraint.dist_forest_m)} m` : "–"}</b></div>
+                        <div><span>Rivière</span><b>{Number(selectedConstraint.near_river_100m) === 1 ? `à ${fmt(selectedConstraint.dist_river_m)} m — à vérifier` : selectedConstraint.dist_river_m != null ? `${fmt(selectedConstraint.dist_river_m)} m` : "–"}</b></div>
+                        <div><span>Crue 100 ans</span><b className={Number(selectedConstraint.flood_zone_100yr_jrc) === 1 ? "ko" : "ok"}>{Number(selectedConstraint.flood_zone_100yr_jrc) === 1 ? "oui — exclu" : "non"}</b></div>
+                        <div><span>Crue 500 ans</span><b>{Number(selectedConstraint.flood_zone_500yr_jrc) === 1 ? "signal à vérifier" : "non"}</b></div>
+                      </div>
+                    ) : <p className="sd-note">Aucune donnée de contrainte pour ce site.</p>}
+                    <p className="sd-note">Sélection sur données (pente, route, population, OSM/JRC) : à confirmer sur le terrain.</p>
+                    <button type="button" className="sd-linkbtn" onClick={() => flyTo([selectedSite.lon, selectedSite.lat])}>Centrer sur la carte →</button>
+                  </section>
+                )}
                 {data.siteConstraints.size > 0 && (
                   <>
                     <div className="sd-cand-head">
@@ -299,8 +346,10 @@ export default function ScenariosView() {
                   </>
                 )}
                 <h3 className="sd-sec-title">Sites du plan {sel ? CONFIG.objectives[sel.objective].label.toLowerCase() : "sélectionné"}</h3>
+                <p className="sd-note">Cliquez sur une étoile sur la carte ou sur un site ci-dessous pour afficher sa fiche.</p>
                 {sel && sites.length ? sites.map((st) => (
-                  <button type="button" key={st.site_id} className="sd-site" onClick={() => flyTo([st.lon, st.lat])}>
+                  <button type="button" key={st.site_id} className={`sd-site${scen.selectedSite === st.site_id ? " on" : ""}`}
+                    onClick={() => { setScen({ selectedSite: st.site_id }); setDockTab("sites"); setDockOpen(true); flyTo([st.lon, st.lat]); }}>
                     <span className="sd-star">★</span>
                     <span className="sd-site-main">
                       {st.commune_name_fr}

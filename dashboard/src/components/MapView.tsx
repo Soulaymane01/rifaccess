@@ -126,6 +126,7 @@ export default function MapView() {
   const listCommune = useUI((s) => s.list.commune);
   const scenType = useUI((s) => s.scen.type);
   const showCandidates = useUI((s) => s.scen.showCandidates);
+  const selectedSite = useUI((s) => s.scen.selectedSite);
   const pin = useUI((s) => s.pin);
   const sites = useUI((s) => s.sites);
   const fly = useUI((s) => s.fly);
@@ -497,14 +498,26 @@ export default function MapView() {
     for (const s of sites) {
       const el = document.createElement("div");
       const wrap = document.createElement("div");
-      wrap.className = "site-mk";
+      wrap.className = `site-mk${s.site_id === selectedSite ? " on" : ""}`;
+      wrap.tabIndex = 0;
+      wrap.setAttribute("role", "button");
+      wrap.setAttribute("aria-label", `Site ${s.site_id} à ${s.commune_name_fr} — afficher sa fiche`);
+      wrap.title = "Cliquez pour afficher la fiche du site";
       wrap.innerHTML = `<svg width="34" height="34" viewBox="-28 -28 56 56"><path d="M0,-26 L7,-8 L26,-8 L11,4 L17,23 L0,12 L-17,23 L-11,4 L-26,-8 L-7,-8Z" fill="#059669" stroke="#fff" stroke-width="4"/></svg>`;
       const label = document.createElement("span");
       label.textContent = s.commune_name_fr;
       wrap.appendChild(label); el.appendChild(wrap);
+      const select = (event: Event) => {
+        event.stopPropagation();
+        setState({ scen: { ...getState().scen, selectedSite: s.site_id } });
+      };
+      wrap.addEventListener("click", select);
+      wrap.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(event); }
+      });
       siteRefs.current.push(new ml.Marker({ element: el, anchor: "top", offset: [0, -17], opacityWhenCovered: "1" }).setLngLat([s.lon, s.lat]).addTo(m));
     }
-  }, [ready, view, sites]);
+  }, [ready, view, sites, selectedSite]);
 
   // Camera moves requested by the store.
   useEffect(() => {

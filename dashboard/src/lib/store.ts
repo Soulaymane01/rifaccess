@@ -34,6 +34,7 @@ export interface UIState {
     liveOpen: boolean; liveMsg: string; loading: boolean;
     planOpen: boolean;              // the selected plan's tile is unfolded
     showCandidates: boolean;        // show the 511 candidate sites (screening colours, never the suitability score)
+    selectedSite: string | null;    // selected plan site, shown in the Sites tab
   };
   sites: Site[];                  // sites currently drawn on the map (scenarios view)
   brief: { commune: string };
@@ -45,7 +46,7 @@ let state: UIState = {
   data: null, loadError: null, view: "dash", season: "winter", indicator: "eari", conf: ALL_CONF, scope: "pilot",
   layers: { ...CONFIG.layers }, basemap: "satellite", cursor: null, measure: { active: false, points: [] }, dock: { open: false, tab: "place" }, cardOpen: false, selected: null, commune: null, pin: null, fly: null,
   list: { commune: "", level: "", conf: ALL_CONF, q: "", sort: "eari_rank", dir: 1, equity: false },
-  scen: { type: "health", ...CONFIG.scenarios.health.defaults, objective: "balanced", data: {}, mode: "pre", live: null, liveOpen: false, liveMsg: "", loading: false, planOpen: true, showCandidates: false },
+  scen: { type: "health", ...CONFIG.scenarios.health.defaults, objective: "balanced", data: {}, mode: "pre", live: null, liveOpen: false, liveMsg: "", loading: false, planOpen: true, showCandidates: false, selectedSite: null },
   sites: [], brief: { commune: "" },
 };
 
