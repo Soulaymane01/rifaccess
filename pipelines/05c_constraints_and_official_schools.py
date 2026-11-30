@@ -85,7 +85,7 @@ def latin_only(text: str) -> str:
     return " ".join(s.split()).strip()
 
 
-def norm_fr(text: str) -> str:
+def norm_fr(text: str, province_name: str = "") -> str:
     if not text or pd.isna(text):
         return ""
     s = str(text).lower()
@@ -96,7 +96,8 @@ def norm_fr(text: str) -> str:
     s = re.sub(r"[ôö]", "o", s)
     s = re.sub(r"[ùûü]", "u", s)
     s = re.sub(r"[ç]", "c", s)
-    s = re.sub(r"\b(ecole|ss|sm|gs|douar|commune|c|de|du|d|la|le|el|al|chefchaouen)\b", " ", s)
+    extra = f"|{re.escape(latin_only(province_name))}" if province_name else ""
+    s = re.sub(rf"\b(ecole|ss|sm|gs|douar|commune|c|de|du|d|la|le|el|al{extra})\b", " ", s)
     s = re.sub(r"[^a-z0-9]+", " ", s)
     return " ".join(s.split()).strip()
 
@@ -430,6 +431,12 @@ def geocode_official_primary_schools(
 
     def match_commune(ll_com: str) -> str:
         n = access05.norm_name(ll_com)
+        if "(arrond" in ll_com.lower():
+            city_tok = access05.norm_name(province_name.split("-")[0])
+            parent_rows = prov_comm.loc[prov_comm["norm_fr"] == city_tok, "commune_code"]
+            if parent_rows.empty:
+                raise ValueError(f"Parent urban commune for arrondissement '{ll_com}' not found in {province_name!r}")
+            return str(parent_rows.iloc[0])
         scored = sorted(((fuzz.ratio(n, r["norm_fr"]), str(r["commune_code"])) for _, r in prov_comm.iterrows()), reverse=True)
         if scored[0][0] < 75 or (len(scored) > 1 and scored[0][0] == scored[1][0]):
             raise ValueError(f"Could not match commune '{ll_com}' unambiguously: {scored[:2]}")
@@ -445,7 +452,7 @@ def geocode_official_primary_schools(
         nm_fr = " ".join(str(r.get(c) or "") for c in ["name", "name_fr"])
         nm_ar = " ".join(str(r.get(c) or "") for c in ["name", "name_ar"])
         pt = r.geometry.centroid if r.geometry.geom_type != "Point" else r.geometry
-        hot_rows.append({"commune_code": str(r["commune_code"]), "norm_fr": norm_fr(nm_fr),
+        hot_rows.append({"commune_code": str(r["commune_code"]), "norm_fr": norm_fr(nm_fr, province_name),
                          "norm_ar": norm_ar(nm_ar), "label": str(r.get("name") or ""), "geometry": pt})
     hot_df = pd.DataFrame(hot_rows) if hot_rows else pd.DataFrame(columns=["commune_code", "norm_fr", "norm_ar", "label", "geometry"])
 
@@ -481,7 +488,7 @@ def geocode_official_primary_schools(
         name_ar = str(r.get("NOM_ETABA") or "").strip()
         addr_fr = str(r.get("AdresseL") or "").strip()
         addr_ar = str(r.get("AdresseA") or "").strip()
-        n_fr, n_ar = norm_fr(name_fr), norm_ar(name_ar)
+        n_fr, n_ar = norm_fr(name_fr, province_name), norm_ar(name_ar)
 
         pt, method, conf = None, "", ""
 
@@ -525,8 +532,9 @@ def geocode_official_primary_schools(
                     pt, method, conf = hit[0], f"osm_settlement_match ({hit[1]})", "medium"
                     break
             if pt is None:
+                prov_tok = re.escape(latin_only(province_name))
                 m_fr = re.search(
-                    r"\bdouar\s+([a-z0-9\s']+?)(?:\s+commune|\s+cr\b|\s+c\b|\s+chefchaouen|$)",
+                    rf"\bdouar\s+([a-z0-9\s']+?)(?:\s+commune|\s+cr\b|\s+c\b|\s+{prov_tok}|$)",
                     addr_fr.lower(),
                 )
                 if m_fr:
