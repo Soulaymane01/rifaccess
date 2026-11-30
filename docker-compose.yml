@@ -21,6 +21,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: backend
     container_name: rifaccess_api
     restart: unless-stopped
     depends_on:
@@ -45,6 +46,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: backend
     container_name: rifaccess_rag
     restart: unless-stopped
     depends_on:
@@ -74,6 +76,23 @@ services:
       timeout: 5s
       start_period: 10s
       retries: 3
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: frontend
+      args:
+        NEXT_PUBLIC_ASSISTANT_API_URL: ${NEXT_PUBLIC_ASSISTANT_API_URL:-http://localhost:8001/api/v1}
+    container_name: rifaccess_frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+      rag:
+        condition: service_started
+    ports:
+      - "${DASHBOARD_PORT:-5175}:80"
 
 volumes:
   pgdata:

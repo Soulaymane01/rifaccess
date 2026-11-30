@@ -77,8 +77,8 @@ api-dev:
 DASHBOARD_PORT ?= 5175
 
 dashboard:
-	@echo "RifAccess dashboard: http://localhost:$(DASHBOARD_PORT)/dashboard/"
-	python3 -m http.server $(DASHBOARD_PORT)
+	@echo "RifAccess dashboard: http://localhost:$(DASHBOARD_PORT)"
+	cd dashboard && npm run dev
 
 
 RAG_PORT ?= 8001
