@@ -283,3 +283,49 @@ def test_chefchaouen_pilot_queries_not_filtered_to_urban_commune():
     cov = _chat("Combien de personnes sont au-delà de 60 min à Chefchaouen ?")
     assert cov["tool_calls"] == ["aggregate_coverage"]
     assert "38 534" in cov["answer"]
+
+
+def test_clarify_douar_prefers_pilot_over_non_pilot_ties():
+    dup = _chat("Profil du douar أزغار")
+    assert dup["tool_calls"] == ["clarify_douar"]
+    assert "(hors pilote)" not in dup["answer"]
+    assert any(code.startswith("151") for code in dup["facts"]["ambiguous_douars"])
+
+
+def test_tth_regional_counts_and_non_pilot_m1_profile():
+    douars = _chat("Combien de douars compte toute la région TTH ?")
+    assert douars["tool_calls"] == ["count_douars"]
+    assert douars["facts"].get("scope") == "tth"
+    assert "3 017" in douars["answer"]
+
+    communes = _chat("Combien de communes compte toute la région TTH ?")
+    assert communes["tool_calls"] == ["count_communes"]
+    assert communes["facts"].get("scope") == "tth"
+    assert "146" in communes["answer"]
+
+    row = db.fetch_one(
+        """
+        select d.douar_code
+        from douars_geolocated d
+        join r1_m1_tth t on d.douar_code = t.douar_code
+        where d.province_fr != 'Chefchaouen'
+          and d.confidence != 'unlocated'
+          and t.m1_pred_cv is not null
+        limit 1
+        """
+    )
+    if row:
+        prof = _chat(f"Donne-moi le profil du douar {row['douar_code']}")
+        assert prof["tool_calls"] == ["village_profile"]
+        assert prof["facts"].get("outside_pilot") is True
+        assert prof["facts"].get("m1_pred_cv") is not None
+        assert "M1 régional" in prof["answer"]
+
+
+def test_metrics_includes_m1_regional_and_m2_school():
+    m = _chat("Quelle est la performance de M1 et M2 ?")
+    assert m["tool_calls"] == ["model_metrics"]
+    assert "21,1" in m["answer"]
+    assert "0,035" in m["answer"]
+    assert "0,945" in m["answer"]
+    assert "0,929" in m["answer"]
