@@ -254,7 +254,7 @@ def run_validation_gate(
 def main() -> None:
     t_start = time.time()
     parser = argparse.ArgumentParser(description="Stage 05b — Site x Douar Travel-Time Matrix & Edges Export.")
-    parser.add_argument("--province", default="Chefchaouen", help="Target province (default: Chefchaouen)")
+    parser.add_argument("--province", required=True, help="Target province (e.g. Chefchaouen, Al Hoceima)")
     parser.add_argument("--sites", default=None, help="Path to candidate sites parquet/csv")
     parser.add_argument(
         "--skip-graph-rebuild",
@@ -304,7 +304,7 @@ def main() -> None:
         gateway_check = {"mode": "skip_graph_rebuild", "gateways": int(len(gw_df)), "edges": int(len(edges_df))}
     else:
         prev_gw = pd.read_parquet(gw_path) if gw_path.exists() else None
-        gw_df, graphs = access05.build_road_graph_and_gateways(road_bbox, dem_arr, dem_transform)
+        gw_df, graphs = access05.build_road_graph_and_gateways(road_bbox, dem_arr, dem_transform, slug=slug)
         if prev_gw is not None:
             if len(gw_df) != len(prev_gw):
                 raise AssertionError(f"Rebuilt gateway count {len(gw_df)} != existing {len(prev_gw)}")

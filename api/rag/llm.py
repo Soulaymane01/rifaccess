@@ -103,10 +103,14 @@ def _payload(question: str, context: str, *, stream: bool, max_chars: int = 9000
     }
 
 
+def _llm_timeout() -> httpx.Timeout:
+    return httpx.Timeout(LLM_TIMEOUT_S, connect=5.0)
+
+
 def generate(question: str, context: str, *, max_chars: int = 9000) -> str:
     payload = _payload(question, context, stream=False, max_chars=max_chars)
     try:
-        with httpx.Client(timeout=LLM_TIMEOUT_S) as client:
+        with httpx.Client(timeout=_llm_timeout()) as client:
             response = client.post(f"{OLLAMA_URL}/api/chat", json=payload)
             response.raise_for_status()
             data = response.json()
@@ -122,7 +126,7 @@ def stream(question: str, context: str, *, max_chars: int = 9000):
     """Yield answer tokens from Ollama as they are generated."""
     payload = _payload(question, context, stream=True, max_chars=max_chars)
     try:
-        with httpx.Client(timeout=LLM_TIMEOUT_S) as client:
+        with httpx.Client(timeout=_llm_timeout()) as client:
             with client.stream("POST", f"{OLLAMA_URL}/api/chat", json=payload) as response:
                 response.raise_for_status()
                 for line in response.iter_lines():
@@ -139,9 +143,22 @@ def stream(question: str, context: str, *, max_chars: int = 9000):
 
 
 def status() -> dict:
+    is_available = False
+    has_model = False
+    try:
+        r = httpx.get(f"{OLLAMA_URL}/api/tags", timeout=3)
+        if r.status_code == 200:
+            is_available = True
+            names = [m.get("name", "") for m in r.json().get("models", [])]
+            has_model = any(
+                name == RAG_MODEL or name.split(":")[0] == RAG_MODEL.split(":")[0]
+                for name in names
+            )
+    except Exception:  # noqa: BLE001
+        pass
     return {
         "ollama_url": OLLAMA_URL,
         "model": RAG_MODEL,
-        "available": available(),
-        "model_present": model_present(),
+        "available": is_available,
+        "model_present": has_model,
     }

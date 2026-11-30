@@ -207,3 +207,79 @@ def test_stream_llm_protocol():
     assert done["mode"] == "llm"
     assert "RifAccess" in done["answer"]
     assert done["suggestions"]
+
+
+def test_rag_reload_endpoint():
+    health = _health()
+    if health["database"].get("status") != "ok":
+        pytest.skip("PostGIS not available")
+    response = client.post("/api/v1/rag/reload")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["reloaded"] is True
+    assert data["entities"]["douar"] == 3017
+    assert data["scope"]["douars"] == 792
+
+
+def test_rag_health_alias_and_session_id_validation():
+    alias = client.get("/api/v1/rag/health")
+    assert alias.status_code == 200
+    assert alias.json()["port"]
+
+    bad = client.post(
+        "/api/v1/chat",
+        json={"message": "Combien de douars ?", "session_id": "../etc/passwd"},
+    )
+    assert bad.status_code == 422
+
+
+def test_commune_ranking_by_eari_orders_descending_most_isolated_first():
+    data = _chat("Quelles sont les 5 communes les plus isolées par EARI ?")
+    assert data["tool_calls"] == ["ranking_communes"]
+    rows = data["facts"]["rows"]
+    earis = [float(r["mean_eari"]) for r in rows]
+    assert earis == sorted(earis, reverse=True)
+    assert rows[0]["commune_name_fr"] == "Tassift"
+
+
+def test_commune_scoped_douar_and_facility_counts():
+    tassift = _chat("Combien de douars compte la commune de Tassift ?")
+    assert tassift["tool_calls"] == ["count_douars"]
+    assert tassift["facts"]["douars"] == 20
+    assert tassift["facts"]["unlocated"] == 5
+
+    amtar_unloc = _chat("Combien de douars sont non localisés à Amtar ?")
+    assert amtar_unloc["tool_calls"] == ["count_douars"]
+    assert amtar_unloc["facts"]["unlocated"] == 10
+
+    bab_berred_fac = _chat("Combien de centres de santé à Bab Berred ?")
+    assert bab_berred_fac["tool_calls"] == ["count_facilities"]
+    assert "Bab Berred" in bab_berred_fac["answer"]
+    assert bab_berred_fac["facts"]["commune_count"] >= 1
+
+
+def test_population_time_threshold_with_punctuation_uses_coverage():
+    data = _chat("Combien de personnes à moins de 60 min?")
+    assert data["tool_calls"] == ["aggregate_coverage"]
+    assert "225 297" in data["answer"]
+
+
+def test_scenario_discloses_budget_adjustment_and_clarifies_duplicate_douar():
+    adj = _chat("Quel est le plan 20M/60 équilibré ?")
+    assert adj["tool_calls"] == ["scenario_lookup"]
+    assert adj["facts"].get("adjusted_from", {}).get("budget") == 20_000_000
+    assert "ajusté" in adj["answer"].lower()
+
+    dup = _chat("Profil du douar أزغار")
+    assert dup["tool_calls"] == ["clarify_douar"]
+    assert len(dup["facts"]["ambiguous_douars"]) > 1
+
+
+def test_chefchaouen_pilot_queries_not_filtered_to_urban_commune():
+    ranked = _chat("Quels sont les 5 douars les plus isolés de Chefchaouen ?")
+    assert ranked["tool_calls"] == ["ranking_douars"]
+    assert len(ranked["facts"]["rows"]) == 5
+
+    cov = _chat("Combien de personnes sont au-delà de 60 min à Chefchaouen ?")
+    assert cov["tool_calls"] == ["aggregate_coverage"]
+    assert "38 534" in cov["answer"]
