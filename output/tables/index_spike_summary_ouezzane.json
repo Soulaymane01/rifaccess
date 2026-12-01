@@ -1,0 +1,342 @@
+{
+  "pilot": "Ouezzane",
+  "n_douars_total": 509,
+  "n_douars_located": 20,
+  "douars_unlocated": 489,
+  "population_total": 197964,
+  "population_located": 11859,
+  "population_unlocated": 186105,
+  "n_douars": 20,
+  "population": 11859,
+  "weights": {
+    "access_deficit": 1.0,
+    "seasonal_penalty": 0.2,
+    "capacity_gap": 0.1
+  },
+  "trip_frequency": {
+    "primary_school": 180,
+    "college": 180,
+    "health_centre": 2,
+    "hospital": 1
+  },
+  "old_recomputed_max_abs_diff": 14.8132,
+  "old_score_available_n": 20,
+  "old_score_reconstructed_n": 0,
+  "old": {
+    "mean": 7.98,
+    "median": 3.69,
+    "p90": 22.62,
+    "flag_60_n": 0,
+    "flag_60_population": 0
+  },
+  "eari": {
+    "mean": 9.53,
+    "median": 5.35,
+    "p90": 17.91,
+    "top20_threshold": 17.36,
+    "flag_60_n": 0,
+    "flag_60_population": 0
+  },
+  "comparison": {
+    "spearman": 0.865,
+    "pearson": 0.902,
+    "top20_overlap": 20,
+    "top20_k": 20,
+    "top50_overlap": 20,
+    "top50_k": 20,
+    "top20pct_overlap": 3
+  },
+  "service_bundle": {
+    "3": {
+      "douars": 5,
+      "population": 3165
+    },
+    "4": {
+      "douars": 4,
+      "population": 1382
+    },
+    "5": {
+      "douars": 11,
+      "population": 7312
+    }
+  },
+  "seasonal": {
+    "median_gap_min": 1.1,
+    "p90_gap_min": 3.7,
+    "max_gap_min": 7.0,
+    "share_gt_30min_pct": 0.0
+  },
+  "capacity": {
+    "e2sfca_median": 10.2,
+    "e2sfca_p90": 61.26
+  },
+  "abi": {
+    "total_person_hours_per_year": 112939,
+    "per_capita_person_hours": 9.5,
+    "school_share_pct": 100.0
+  },
+  "equity_groups": [
+    {
+      "group": "Vulnerability Q5 (current)",
+      "n": 4,
+      "population": 1219,
+      "baseline_60min_pct": 100.0,
+      "mean_old": 19.5,
+      "mean_eari": 20.1,
+      "mean_vulnerability": 0.93,
+      "population_beyond_60min": 0
+    },
+    {
+      "group": "EARI top 20%",
+      "n": 4,
+      "population": 1314,
+      "baseline_60min_pct": 100.0,
+      "mean_old": 22.2,
+      "mean_eari": 20.1,
+      "mean_vulnerability": 0.9,
+      "population_beyond_60min": 0
+    },
+    {
+      "group": "Vulnerability ∩ EARI",
+      "n": 3,
+      "population": 1071,
+      "baseline_60min_pct": 100.0,
+      "mean_old": 22.1,
+      "mean_eari": 21.0,
+      "mean_vulnerability": 0.93,
+      "population_beyond_60min": 0
+    }
+  ],
+  "r2_equity_comparison": [
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "efficient",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 1219,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "balanced",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 1219,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "equity_first",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 1219,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "efficient",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 1314,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "balanced",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 1314,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "equity_first",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 1314,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "efficient",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 1071,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "balanced",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 1071,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "equity_first",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 1071,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    }
+  ],
+  "confidence": {
+    "high": {
+      "n": 10,
+      "population": 6405,
+      "mean_old": 6.1,
+      "mean_eari": 7.8,
+      "mean_access_deficit": 0.033,
+      "mean_seasonal_penalty": 0.042,
+      "mean_capacity_gap": 0.447
+    },
+    "medium": {
+      "n": 10,
+      "population": 5454,
+      "mean_old": 9.9,
+      "mean_eari": 11.3,
+      "mean_access_deficit": 0.073,
+      "mean_seasonal_penalty": 0.019,
+      "mean_capacity_gap": 0.502
+    },
+    "unlocated": {
+      "n": 489,
+      "population": 186105,
+      "mean_old": null,
+      "mean_eari": null,
+      "mean_access_deficit": null,
+      "mean_seasonal_penalty": null,
+      "mean_capacity_gap": null
+    }
+  },
+  "top_movers": [
+    {
+      "douar_code": "4051319203009",
+      "commune_fr": "Zghira",
+      "direction": "New index ranks more isolated",
+      "old_score": 19.35,
+      "eari": 26.78,
+      "rank_change": 4
+    },
+    {
+      "douar_code": "4051311205001",
+      "commune_fr": "Sidi Ahmed Cherif",
+      "direction": "New index ranks more isolated",
+      "old_score": 22.56,
+      "eari": 17.4,
+      "rank_change": -1
+    },
+    {
+      "douar_code": "4051311205002",
+      "commune_fr": "Sidi Ahmed Cherif",
+      "direction": "New index ranks more isolated",
+      "old_score": 23.88,
+      "eari": 18.42,
+      "rank_change": -1
+    },
+    {
+      "douar_code": "4051311205004",
+      "commune_fr": "Sidi Ahmed Cherif",
+      "direction": "New index ranks more isolated",
+      "old_score": 23.15,
+      "eari": 17.86,
+      "rank_change": -1
+    },
+    {
+      "douar_code": "4051311205003",
+      "commune_fr": "Sidi Ahmed Cherif",
+      "direction": "New index ranks more isolated",
+      "old_score": 21.62,
+      "eari": 16.68,
+      "rank_change": -2
+    },
+    {
+      "douar_code": "4051311205003",
+      "commune_fr": "Sidi Ahmed Cherif",
+      "direction": "New index ranks less isolated",
+      "old_score": 21.62,
+      "eari": 16.68,
+      "rank_change": -2
+    },
+    {
+      "douar_code": "4051311205001",
+      "commune_fr": "Sidi Ahmed Cherif",
+      "direction": "New index ranks less isolated",
+      "old_score": 22.56,
+      "eari": 17.4,
+      "rank_change": -1
+    },
+    {
+      "douar_code": "4051311205002",
+      "commune_fr": "Sidi Ahmed Cherif",
+      "direction": "New index ranks less isolated",
+      "old_score": 23.88,
+      "eari": 18.42,
+      "rank_change": -1
+    },
+    {
+      "douar_code": "4051311205004",
+      "commune_fr": "Sidi Ahmed Cherif",
+      "direction": "New index ranks less isolated",
+      "old_score": 23.15,
+      "eari": 17.86,
+      "rank_change": -1
+    },
+    {
+      "douar_code": "4051319203009",
+      "commune_fr": "Zghira",
+      "direction": "New index ranks less isolated",
+      "old_score": 19.35,
+      "eari": 26.78,
+      "rank_change": 4
+    }
+  ],
+  "top20_changes": [
+    {
+      "douar_code": "4051319203009",
+      "commune_fr": "Zghira",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 19.35,
+      "eari": 26.78,
+      "seasonal_gap_min": 0.05,
+      "service_bundle": 3
+    },
+    {
+      "douar_code": "4051311205003",
+      "commune_fr": "Sidi Ahmed Cherif",
+      "direction": "Left the EARI top 20%",
+      "old_score": 21.62,
+      "eari": 16.68,
+      "seasonal_gap_min": 3.67,
+      "service_bundle": 4
+    }
+  ]
+}

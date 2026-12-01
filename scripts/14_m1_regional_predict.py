@@ -12,12 +12,13 @@ Strictly enforces the M1 leakage guard (docs/m1-baseline.md §2):
 
 Outputs
 -------
-output/tables/m1_predictions_tth.csv
-models/m1_village_access/regional_metrics.json
+output/tables/m1_predictions_regional_tth.csv
+models/m1_village_access_tth_regional/regional_metrics.json
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
@@ -43,6 +44,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.config import INTERIM_DIR, MODELS_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
+from rifaccess.scaling import province_slug, scoped_name  # noqa: E402
 
 RANDOM_STATE = 42
 
@@ -187,38 +189,79 @@ def compute_metrics(y: np.ndarray, pred: np.ndarray) -> dict:
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--province", default="TTH", help="TTH (default) or a province name.")
+    ap.add_argument("--labels", default=None)
+    ap.add_argument("--output", default=None)
+    ap.add_argument("--model-dir", default=None)
+    args = ap.parse_args()
+    province = args.province
+    slug = "tth" if province.upper() == "TTH" else province_slug(province)
+    train_labels_path = (
+        Path(args.labels)
+        if args.labels
+        else (
+            INTERIM_DIR / "r1_m1_tth.parquet"
+            if slug == "tth"
+            else INTERIM_DIR / f"r1_m1_{slug}.parquet"
+        )
+    )
+    out_csv = (
+        Path(args.output)
+        if args.output
+        else (
+            OUTPUT_DIR / "tables" / "m1_predictions_regional_tth.csv"
+            if slug == "tth"
+            else OUTPUT_DIR / "tables" / f"{scoped_name('m1_predictions', slug)}_regional.csv"
+        )
+    )
+    model_dir = (
+        Path(args.model_dir)
+        if args.model_dir
+        else MODELS_DIR / (
+            scoped_name("m1_village_access", slug) + "_regional"
+            if slug != "tth"
+            else "m1_village_access_tth_regional"
+        )
+    )
+    metrics_path = model_dir / "regional_metrics.json"
+
     params = load_parameters()
     metric_crs = params.get("project", {}).get("crs_metric", "EPSG:32630")
 
     douars_path = INTERIM_DIR / "douars_geolocated.parquet"
     communes_path = INTERIM_DIR / "osm" / "tth_communes.gpkg"
-    train_labels_path = OUTPUT_DIR / "handoff" / "r1_villages.csv"
 
     for p in (douars_path, communes_path, train_labels_path):
         if not p.exists():
             print(f"[ERROR] Required input missing: {p}")
             return 1
 
-    print("Loading TTH douars, communes, and Chefchaouen Stage 05 labels...")
+    print(f"Loading TTH douars, communes, and Stage 05 labels from {train_labels_path}...")
     douars = gpd.read_parquet(douars_path)
     communes = gpd.read_file(communes_path)
-    labels = pd.read_csv(train_labels_path, dtype={"douar_code": str})
+    if train_labels_path.suffix == ".parquet":
+        labels = pd.read_parquet(train_labels_path)
+        if "y_true_winter_health_min" not in labels.columns:
+            labels = labels.rename(columns={"time_health_winter_min": "y_true_winter_health_min"})
+    else:
+        labels = pd.read_csv(train_labels_path, dtype={"douar_code": str})
+        labels["douar_code"] = labels["douar_code"].astype(str).str.zfill(13)
+        labels = labels.rename(columns={"time_health_winter_min": "y_true_winter_health_min"})
     labels["douar_code"] = labels["douar_code"].astype(str).str.zfill(13)
 
     df_feat, feature_cols = build_regional_features(douars, communes, metric_crs=metric_crs)
 
-    # Merge training labels (Chefchaouen only)
+    # Merge Stage 05 GIS labels (all located TTH douars when --labels is the pooled table).
     df_feat = df_feat.merge(
-        labels[["douar_code", "time_health_winter_min"]].rename(
-            columns={"time_health_winter_min": "y_true_winter_health_min"}
-        ),
+        labels[["douar_code", "y_true_winter_health_min"]],
         on="douar_code",
         how="left",
     )
 
     train_mask = df_feat["y_true_winter_health_min"].notna()
     train_df = df_feat[train_mask].reset_index(drop=True)
-    print(f"Training set: {len(train_df)} Chefchaouen douars; Inference universe: {len(df_feat)} TTH douars.")
+    print(f"Training set: {len(train_df)} located douars; Inference universe: {len(df_feat)} TTH douars.")
 
     X_train = train_df[feature_cols]
     y_train = train_df["y_true_winter_health_min"].to_numpy(dtype=float)
@@ -289,11 +332,9 @@ def main() -> int:
         "is_gis_observed": train_mask.astype(int),
     })
 
-    out_csv = OUTPUT_DIR / "tables" / "m1_predictions_tth.csv"
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     out_df.to_csv(out_csv, index=False, encoding="utf-8-sig")
 
-    metrics_path = MODELS_DIR / "m1_village_access" / "regional_metrics.json"
     metrics_path.parent.mkdir(parents=True, exist_ok=True)
     metrics_path.write_text(
         json.dumps(
@@ -313,6 +354,7 @@ def main() -> int:
     )
 
     print(f"Wrote {len(out_df)} regional M1 predictions across {out_df['province_fr'].nunique()} provinces to {out_csv}")
+    print(f"Wrote metrics to {metrics_path}")
     return 0
 
 

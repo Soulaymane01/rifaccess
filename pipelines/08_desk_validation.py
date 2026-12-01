@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage 08 — desk validation of R1 and M1 (Chefchaouen pilot).
+"""Stage 08 — desk validation of R1 and M1 for a province (TTH scale-up).
 
 No field data. The checks are:
 1. M1 error by confidence tier.
@@ -25,6 +25,7 @@ output/maps/desk_validation.png
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -40,6 +41,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
+from rifaccess.scaling import province_slug, scoped_name  # noqa: E402
 
 TARGET = "time_health_centre_winter_moderate_min"
 CONFIDENCE = ["all", "high", "medium", "unlocated"]
@@ -88,13 +90,19 @@ def weighted_pct(df: pd.DataFrame, flag_col: str) -> float:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--province", default="Chefchaouen")
+    args = ap.parse_args()
+    province = args.province
+    slug = province_slug(province)
+
     TABLES = OUTPUT_DIR / "tables"
     MAPS = OUTPUT_DIR / "maps"
     TABLES.mkdir(parents=True, exist_ok=True)
     MAPS.mkdir(parents=True, exist_ok=True)
 
-    feat = pd.read_parquet(INTERIM_DIR / "features_chefchaouen.parquet")
-    r1 = pd.read_parquet(INTERIM_DIR / "r1_m1_chefchaouen.parquet")
+    feat = pd.read_parquet(INTERIM_DIR / f"features_{slug}.parquet")
+    r1 = pd.read_parquet(INTERIM_DIR / f"r1_m1_{slug}.parquet")
     for df in (feat, r1):
         df["douar_code"] = normalize_douar_code(df["douar_code"])
     df = feat.merge(
@@ -119,7 +127,7 @@ def main() -> None:
             continue
         m1_rows.append({"confidence": conf, **metrics_row})
     m1_df = pd.DataFrame(m1_rows)
-    m1_df.to_csv(TABLES / "desk_m1_by_confidence.csv", index=False, encoding="utf-8-sig")
+    m1_df.to_csv(TABLES / f"{scoped_name('desk_m1_by_confidence', slug)}.csv", index=False, encoding="utf-8-sig")
 
     # 2. RAI by confidence
     rai_rows = []
@@ -139,7 +147,7 @@ def main() -> None:
     rai_df = pd.DataFrame(rai_rows)
     rai_df["gap_summer_pp"] = rai_df["rai_classic_pct"] - rai_df["rai_time_summer_pct"]
     rai_df["gap_winter_pp"] = rai_df["rai_classic_pct"] - rai_df["rai_time_winter_pct"]
-    rai_df.to_csv(TABLES / "desk_rai_by_confidence.csv", index=False, encoding="utf-8-sig")
+    rai_df.to_csv(TABLES / f"{scoped_name('desk_rai_by_confidence', slug)}.csv", index=False, encoding="utf-8-sig")
 
     # 3. HCP distance correlation
     corr_rows = []
@@ -162,7 +170,7 @@ def main() -> None:
                 "pearson": float(pearsonr(sub[tcol], sub[hcol]).statistic),
             })
     corr_df = pd.DataFrame(corr_rows)
-    corr_df.to_csv(TABLES / "desk_hcp_correlation.csv", index=False, encoding="utf-8-sig")
+    corr_df.to_csv(TABLES / f"{scoped_name('desk_hcp_correlation', slug)}.csv", index=False, encoding="utf-8-sig")
 
     # 4. Rank stability
     def top_set(df_in, col, k):
@@ -190,7 +198,7 @@ def main() -> None:
             top_set(df, "m1_pred_cv", 50) & top_set(high, "m1_pred_cv", 50)
         ),
     }
-    pd.DataFrame([stability]).to_csv(TABLES / "desk_rank_stability.csv", index=False, encoding="utf-8-sig")
+    pd.DataFrame([stability]).to_csv(TABLES / f"{scoped_name('desk_rank_stability', slug)}.csv", index=False, encoding="utf-8-sig")
 
     # 5. Threshold sensitivity (health centre threshold only; located demand only)
     params = load_parameters()
@@ -226,35 +234,47 @@ def main() -> None:
             "flagged_pct": float(100.0 * valid.loc[flag, "population"].sum() / valid["population"].sum()),
         })
     threshold_df = pd.DataFrame(threshold_rows)
-    threshold_df.to_csv(TABLES / "desk_threshold_sensitivity.csv", index=False, encoding="utf-8-sig")
+    threshold_df.to_csv(TABLES / f"{scoped_name('desk_threshold_sensitivity', slug)}.csv", index=False, encoding="utf-8-sig")
 
-    # 6. Equity by vulnerability quintile (located demand only)
+    # 6. Equity by vulnerability quintile (located demand only).
+    # Al Hoceima has no vulnerability_pct at all in the interim data. Do not
+    # impute it: report the equity diagnostic as unavailable instead.
     eq = valid[valid["vulnerability_pct"].notna()].copy()
-    eq["vuln_quintile"] = pd.qcut(
-        eq["vulnerability_pct"].rank(method="first"), 5,
-        labels=["Q1 lowest", "Q2", "Q3", "Q4", "Q5 highest"],
-    )
-    equity_rows = []
-    for q, sub in eq.groupby("vuln_quintile", observed=True):
-        pop = sub["population"].sum()
-        equity_rows.append({
-            "quintile": str(q),
-            "n": len(sub),
-            "population": int(pop),
-            "mean_health_winter_min": float(
-                np.average(sub["time_health_centre_winter_moderate_min"], weights=sub["population"])
-            ),
-            "p90_health_winter_min": float(sub["time_health_centre_winter_moderate_min"].quantile(0.9)),
-            "coverage_60min_pct": float(100.0 * sub.loc[
-                sub["time_health_centre_winter_moderate_min"] <= 60, "population"
-            ].sum() / pop),
-            "coverage_90min_pct": float(100.0 * sub.loc[
-                sub["time_health_centre_winter_moderate_min"] <= 90, "population"
-            ].sum() / pop),
-            "isolated_pct": float(100.0 * sub.loc[sub["isolated_flag_winter_moderate"] == 1, "population"].sum() / pop),
-        })
-    equity_df = pd.DataFrame(equity_rows)
-    equity_df.to_csv(TABLES / "desk_equity.csv", index=False, encoding="utf-8-sig")
+    equity_available = len(eq) >= 5 and eq["vulnerability_pct"].nunique() >= 5
+    equity_columns = [
+        "quintile", "n", "population", "mean_health_winter_min",
+        "p90_health_winter_min", "coverage_60min_pct", "coverage_90min_pct",
+        "isolated_pct",
+    ]
+    if equity_available:
+        eq["vuln_quintile"] = pd.qcut(
+            eq["vulnerability_pct"].rank(method="first"), 5,
+            labels=["Q1 lowest", "Q2", "Q3", "Q4", "Q5 highest"],
+        )
+        equity_rows = []
+        for q, sub in eq.groupby("vuln_quintile", observed=True):
+            pop = sub["population"].sum()
+            equity_rows.append({
+                "quintile": str(q),
+                "n": len(sub),
+                "population": int(pop),
+                "mean_health_winter_min": float(
+                    np.average(sub["time_health_centre_winter_moderate_min"], weights=sub["population"])
+                ),
+                "p90_health_winter_min": float(sub["time_health_centre_winter_moderate_min"].quantile(0.9)),
+                "coverage_60min_pct": float(100.0 * sub.loc[
+                    sub["time_health_centre_winter_moderate_min"] <= 60, "population"
+                ].sum() / pop),
+                "coverage_90min_pct": float(100.0 * sub.loc[
+                    sub["time_health_centre_winter_moderate_min"] <= 90, "population"
+                ].sum() / pop),
+                "isolated_pct": float(100.0 * sub.loc[sub["isolated_flag_winter_moderate"] == 1, "population"].sum() / pop),
+            })
+        equity_df = pd.DataFrame(equity_rows)
+    else:
+        print("WARNING: vulnerability_pct is unavailable for equity quintiles; writing an empty table")
+        equity_df = pd.DataFrame(columns=equity_columns)
+    equity_df.to_csv(TABLES / f"{scoped_name('desk_equity', slug)}.csv", index=False, encoding="utf-8-sig")
 
     # 7. Outliers for desktop review
     out_cols = [
@@ -266,7 +286,7 @@ def main() -> None:
     pos = out.nlargest(20, "m1_residual").assign(direction="underestimated_by_m1")
     neg = out.nsmallest(20, "m1_residual").assign(direction="overestimated_by_m1")
     outliers = pd.concat([pos, neg], ignore_index=True)
-    outliers.to_csv(TABLES / "desk_outliers.csv", index=False, encoding="utf-8-sig")
+    outliers.to_csv(TABLES / f"{scoped_name('desk_outliers', slug)}.csv", index=False, encoding="utf-8-sig")
 
     # Plot
     fig, axes = plt.subplots(2, 2, figsize=(14, 9))
@@ -297,14 +317,24 @@ def main() -> None:
     ax.grid(alpha=0.2)
 
     ax = axes[1, 1]
-    ax.bar(equity_df["quintile"], equity_df["coverage_60min_pct"], color="#059669")
-    ax.set_ylabel("% covered within 60 min")
-    ax.set_title("Coverage by vulnerability quintile")
-    ax.tick_params(axis="x", labelrotation=20)
-    ax.grid(axis="y", alpha=0.2)
+    if equity_available:
+        ax.bar(equity_df["quintile"], equity_df["coverage_60min_pct"], color="#059669")
+        ax.set_ylabel("% covered within 60 min")
+        ax.set_title("Coverage by vulnerability quintile")
+        ax.tick_params(axis="x", labelrotation=20)
+        ax.grid(axis="y", alpha=0.2)
+    else:
+        ax.text(
+            0.5, 0.5, "Vulnérabilité indisponible\n(pas d'imputation)",
+            ha="center", va="center", transform=ax.transAxes, fontsize=11,
+        )
+        ax.set_xticks([]); ax.set_yticks([])
+        ax.set_title("Coverage by vulnerability quintile")
 
+    fig.suptitle(f"{province} — desk validation", fontsize=14, weight="bold")
     plt.tight_layout()
-    fig.savefig(MAPS / "desk_validation.png", dpi=180, bbox_inches="tight")
+    map_name = scoped_name("desk_validation", slug)
+    fig.savefig(MAPS / f"{map_name}.png", dpi=180, bbox_inches="tight")
     plt.close(fig)
 
     summary = {
@@ -319,7 +349,8 @@ def main() -> None:
         "equity": equity_df.to_dict(orient="records"),
         "outliers_top": outliers.head(5)[out_cols].to_dict(orient="records"),
     }
-    (TABLES / "desk_validation_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    summary_name = scoped_name("desk_validation_summary", slug)
+    (TABLES / f"{summary_name}.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     print("=== M1 by confidence ===")
     print(m1_df.round(3).to_string(index=False))
@@ -333,8 +364,8 @@ def main() -> None:
     print(threshold_df.round(1).to_string(index=False))
     print("\n=== Equity ===")
     print(equity_df.round(1).to_string(index=False))
-    print(f"\nwrote {TABLES / 'desk_validation_summary.json'}")
-    print(f"wrote {MAPS / 'desk_validation.png'}")
+    print(f"\nwrote {TABLES / f'{summary_name}.json'}")
+    print(f"wrote {MAPS / f'{map_name}.png'}")
 
 
 if __name__ == "__main__":

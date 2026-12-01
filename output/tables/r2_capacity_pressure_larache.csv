@@ -1,0 +1,37 @@
+﻿plan_id,site_id,commune_name_fr,constraint_status,newly_assigned_population,douars,threshold_min,objective,supply_weight_assumption,demand_per_supply,pressure_vs_existing_median,overload_flag
+balanced_12M_60min,M2-0397,Souk L'qolla,eligible,1646.0,8,60,balanced,0.5,3292.0,0.21655045388764635,0
+balanced_12M_60min,M2-1140,Rissana Chamalia,eligible,1619.0,4,60,balanced,0.5,3238.0,0.21299828969872386,0
+balanced_12M_60min,M2-0441,Tatoft,eligible,934.0,4,60,balanced,0.5,1868.0,0.1228785686093935,0
+balanced_12M_90min,M2-0101,Boujedyane,eligible,723.0,4,90,balanced,0.5,1446.0,0.09511906328114722,0
+balanced_12M_90min,M2-0413,Souk L'qolla,eligible,104.0,1,90,balanced,0.5,208.0,0.013682410209183002,0
+balanced_12M_90min,M2-0950,Zaaroura,eligible,0.0,0,90,balanced,0.5,0.0,0.0,0
+balanced_4M_60min,M2-0076,Boujedyane,flagged_near_river_100m,1503.0,6,60,balanced,0.5,3006.0,0.19773713985001973,0
+balanced_4M_90min,M2-0101,Boujedyane,eligible,723.0,4,90,balanced,0.5,1446.0,0.09511906328114722,0
+balanced_8M_60min,M2-1140,Rissana Chamalia,eligible,1619.0,4,60,balanced,0.5,3238.0,0.21299828969872386,0
+balanced_8M_60min,M2-0076,Boujedyane,flagged_near_river_100m,1503.0,6,60,balanced,0.5,3006.0,0.19773713985001973,0
+balanced_8M_90min,M2-0101,Boujedyane,eligible,723.0,4,90,balanced,0.5,1446.0,0.09511906328114722,0
+balanced_8M_90min,M2-0413,Souk L'qolla,eligible,104.0,1,90,balanced,0.5,208.0,0.013682410209183002,0
+efficient_12M_60min,M2-0397,Souk L'qolla,eligible,1646.0,8,60,efficient,0.5,3292.0,0.21655045388764635,0
+efficient_12M_60min,M2-1140,Rissana Chamalia,eligible,1619.0,4,60,efficient,0.5,3238.0,0.21299828969872386,0
+efficient_12M_60min,M2-0080,Boujedyane,eligible,934.0,4,60,efficient,0.5,1868.0,0.1228785686093935,0
+efficient_12M_90min,M2-0101,Boujedyane,eligible,723.0,4,90,efficient,0.5,1446.0,0.09511906328114722,0
+efficient_12M_90min,M2-0413,Souk L'qolla,eligible,104.0,1,90,efficient,0.5,208.0,0.013682410209183002,0
+efficient_12M_90min,M2-0950,Zaaroura,eligible,0.0,0,90,efficient,0.5,0.0,0.0,0
+efficient_4M_60min,M2-1140,Rissana Chamalia,eligible,1619.0,4,60,efficient,0.5,3238.0,0.21299828969872386,0
+efficient_4M_90min,M2-0101,Boujedyane,eligible,723.0,4,90,efficient,0.5,1446.0,0.09511906328114722,0
+efficient_8M_60min,M2-0397,Souk L'qolla,eligible,1646.0,8,60,efficient,0.5,3292.0,0.21655045388764635,0
+efficient_8M_60min,M2-1140,Rissana Chamalia,eligible,1619.0,4,60,efficient,0.5,3238.0,0.21299828969872386,0
+efficient_8M_90min,M2-0101,Boujedyane,eligible,723.0,4,90,efficient,0.5,1446.0,0.09511906328114722,0
+efficient_8M_90min,M2-0413,Souk L'qolla,eligible,104.0,1,90,efficient,0.5,208.0,0.013682410209183002,0
+equity_first_12M_60min,M2-0076,Boujedyane,flagged_near_river_100m,1503.0,6,60,equity_first,0.5,3006.0,0.19773713985001973,0
+equity_first_12M_60min,M2-0584,Zouada,eligible,522.0,1,60,equity_first,0.5,1044.0,0.06867517431916853,0
+equity_first_12M_60min,M2-1000,Zaaroura,eligible,345.0,1,60,equity_first,0.5,690.0,0.04538876463623207,0
+equity_first_12M_90min,M2-0101,Boujedyane,eligible,723.0,4,90,equity_first,0.5,1446.0,0.09511906328114722,0
+equity_first_12M_90min,M2-0413,Souk L'qolla,eligible,104.0,1,90,equity_first,0.5,208.0,0.013682410209183002,0
+equity_first_12M_90min,M2-0950,Zaaroura,eligible,0.0,0,90,equity_first,0.5,0.0,0.0,0
+equity_first_4M_60min,M2-0584,Zouada,eligible,522.0,1,60,equity_first,0.5,1044.0,0.06867517431916853,0
+equity_first_4M_90min,M2-0101,Boujedyane,eligible,723.0,4,90,equity_first,0.5,1446.0,0.09511906328114722,0
+equity_first_8M_60min,M2-0076,Boujedyane,flagged_near_river_100m,1503.0,6,60,equity_first,0.5,3006.0,0.19773713985001973,0
+equity_first_8M_60min,M2-0584,Zouada,eligible,522.0,1,60,equity_first,0.5,1044.0,0.06867517431916853,0
+equity_first_8M_90min,M2-0101,Boujedyane,eligible,723.0,4,90,equity_first,0.5,1446.0,0.09511906328114722,0
+equity_first_8M_90min,M2-0413,Souk L'qolla,eligible,104.0,1,90,equity_first,0.5,208.0,0.013682410209183002,0

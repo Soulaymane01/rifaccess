@@ -1,0 +1,1 @@
+plan_id,site_id,commune_code,commune_name_fr,lon,lat,suitability,cost_mad,constraint_status,in_protected_area_osm,in_forest_osm,flood_zone_100yr_jrc,flood_zone_500yr_jrc,dist_river_m,province

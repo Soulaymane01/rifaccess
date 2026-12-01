@@ -117,6 +117,7 @@ make db-check       # verify table row counts
 | Platform API | PostGIS + FastAPI, 15 endpoints, 27 health + 27 school plans, regional M1; Docker stack documented in `docs/platform-handoff.md` |
 | Final report draft | `docs/final-report.md`: findings, trade-off, limits and 10-minute pitch outline |
 | System report | `docs/system-report.md`: data flow, both ML models, decision layer, validation and improvement roadmap |
+| TTH ML Phase B + C | 7 new provinces, **3,395 candidate sites**, pooled TTH M1, per-province R1/M2/R2/schools/EARI/capacity and **7 handoff packages** in `output/handoff/<slug>/`. Al Hoceima school siting is explicitly unavailable (missing `share_under_15`). See [`docs/tth-ml-scaleup.md`](docs/tth-ml-scaleup.md) |
 
 The two data facts that matter most:
 

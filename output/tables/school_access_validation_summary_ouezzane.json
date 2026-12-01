@@ -1,0 +1,44 @@
+{
+  "n": 20,
+  "spearman_all": 0.5258,
+  "pearson_all": 0.3832,
+  "groups": [
+    {
+      "group": "all",
+      "n": 20,
+      "spearman": 0.5258,
+      "pearson": 0.3832,
+      "hcp_distance_median_km": 1.308,
+      "official_time_median_min": 20.71,
+      "official_time_p90_min": 50.73
+    },
+    {
+      "group": "high",
+      "n": 10,
+      "spearman": 0.5654,
+      "pearson": 0.259,
+      "hcp_distance_median_km": 0.801,
+      "official_time_median_min": 17.9,
+      "official_time_p90_min": 33.49
+    },
+    {
+      "group": "medium",
+      "n": 10,
+      "spearman": 0.5394,
+      "pearson": 0.3304,
+      "hcp_distance_median_km": 1.746,
+      "official_time_median_min": 29.93,
+      "official_time_p90_min": 50.73
+    },
+    {
+      "group": "nearest_official",
+      "n": 19,
+      "spearman": 0.572,
+      "pearson": 0.3873,
+      "hcp_distance_median_km": 1.452,
+      "official_time_median_min": 18.17,
+      "official_time_p90_min": 50.73
+    }
+  ],
+  "note": "HCP distance is self-reported average distance in km; the official time is a routed winter time in minutes. They are different quantities, so a moderate correlation is expected. This validates direction, not absolute accuracy."
+}

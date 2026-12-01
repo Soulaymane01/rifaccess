@@ -1,0 +1,9 @@
+﻿algorithm,sites,selected_site_ids,selected_communes,coverage_before_pct,coverage_after_pct,coverage_gain_pp,people_reached,equity_before_pct,equity_after_pct,equity_newly_covered,mean_time_before_min,mean_time_after_min,cost_mad
+MCLP efficient,0,,,100.0,100.0,0.0,0.0,100.0,100.0,0.0,16.665979928704274,16.665979928704274,0
+MCLP balanced,0,,,100.0,100.0,0.0,0.0,100.0,100.0,0.0,16.665979928704274,16.665979928704274,0
+MCLP equity-first,0,,,100.0,100.0,0.0,0.0,100.0,100.0,0.0,16.665979928704274,16.665979928704274,0
+MCLP efficient — no commune cap,0,,,100.0,100.0,0.0,0.0,100.0,100.0,0.0,16.665979928704274,16.665979928704274,0
+Exact p-median,2,M2-0146;M2-0171,Ksar Sghir;Malloussa,100.0,100.0,0.0,0.0,100.0,100.0,0.0,16.665979928704274,14.330019115519734,8000000
+Greedy max coverage,2,M2-0001;M2-0032,Anjra;Jouamaa,100.0,100.0,0.0,0.0,100.0,100.0,0.0,16.665979928704274,15.891610353378795,8000000
+Greedy p-median,2,M2-0185;M2-0013,Malloussa;Anjra,100.0,100.0,0.0,0.0,100.0,100.0,0.0,16.665979928704274,15.827618180409173,8000000
+M2 suitability top-k,2,M2-0133;M2-0058,Al Bahraoyine;Jouamaa,100.0,100.0,0.0,0.0,100.0,100.0,0.0,16.665979928704274,16.34406411448646,8000000

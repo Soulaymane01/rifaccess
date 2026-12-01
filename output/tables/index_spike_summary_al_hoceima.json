@@ -1,0 +1,252 @@
+{
+  "pilot": "Al Hoceima",
+  "n_douars_total": 559,
+  "n_douars_located": 429,
+  "douars_unlocated": 130,
+  "population_total": 232362,
+  "population_located": 175107,
+  "population_unlocated": 57255,
+  "n_douars": 429,
+  "population": 175107,
+  "weights": {
+    "access_deficit": 1.0,
+    "seasonal_penalty": 0.2,
+    "capacity_gap": 0.1
+  },
+  "trip_frequency": {
+    "primary_school": 180,
+    "college": 180,
+    "health_centre": 2,
+    "hospital": 1
+  },
+  "old_recomputed_max_abs_diff": null,
+  "old_score_available_n": 0,
+  "old_score_reconstructed_n": 429,
+  "old": {
+    "mean": null,
+    "median": null,
+    "p90": null,
+    "flag_60_n": 0,
+    "flag_60_population": 0
+  },
+  "eari": {
+    "mean": null,
+    "median": null,
+    "p90": null,
+    "top20_threshold": null,
+    "flag_60_n": 0,
+    "flag_60_population": 0
+  },
+  "comparison": {
+    "spearman": null,
+    "pearson": null,
+    "top20_overlap": null,
+    "top50_overlap": null,
+    "top20pct_overlap": null
+  },
+  "service_bundle": {
+    "0": {
+      "douars": 56,
+      "population": 20110
+    },
+    "1": {
+      "douars": 28,
+      "population": 9063
+    },
+    "2": {
+      "douars": 26,
+      "population": 11196
+    },
+    "3": {
+      "douars": 52,
+      "population": 17625
+    },
+    "4": {
+      "douars": 51,
+      "population": 26156
+    },
+    "5": {
+      "douars": 216,
+      "population": 90957
+    }
+  },
+  "seasonal": {
+    "median_gap_min": 9.4,
+    "p90_gap_min": 38.2,
+    "max_gap_min": 136.1,
+    "share_gt_30min_pct": 15.6
+  },
+  "capacity": {
+    "e2sfca_median": 0.7,
+    "e2sfca_p90": 1.88
+  },
+  "abi": {
+    "total_person_hours_per_year": 72925,
+    "per_capita_person_hours": 0.4,
+    "school_share_pct": 0.0
+  },
+  "equity_groups": [
+    {
+      "group": "Vulnerability Q5 (current)",
+      "n": 0,
+      "population": 0,
+      "baseline_60min_pct": null,
+      "mean_old": null,
+      "mean_eari": null,
+      "mean_vulnerability": null,
+      "population_beyond_60min": 0
+    },
+    {
+      "group": "EARI top 20%",
+      "n": 0,
+      "population": 0,
+      "baseline_60min_pct": null,
+      "mean_old": null,
+      "mean_eari": null,
+      "mean_vulnerability": null,
+      "population_beyond_60min": 0
+    },
+    {
+      "group": "Vulnerability ∩ EARI",
+      "n": 0,
+      "population": 0,
+      "baseline_60min_pct": null,
+      "mean_old": null,
+      "mean_eari": null,
+      "mean_vulnerability": null,
+      "population_beyond_60min": 0
+    }
+  ],
+  "r2_equity_comparison": [
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "efficient",
+      "coverage_gain_pp": 8.01,
+      "people_reached": 14018,
+      "group_population": 0,
+      "group_baseline_60min_pct": null,
+      "group_newly_covered": 0,
+      "sites_selected": 2,
+      "selected_communes": "Abdelghaya Souahel;Bni Bchir"
+    },
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "balanced",
+      "coverage_gain_pp": 8.01,
+      "people_reached": 14018,
+      "group_population": 0,
+      "group_baseline_60min_pct": null,
+      "group_newly_covered": 0,
+      "sites_selected": 2,
+      "selected_communes": "Abdelghaya Souahel;Bni Bchir"
+    },
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "equity_first",
+      "coverage_gain_pp": 8.01,
+      "people_reached": 14018,
+      "group_population": 0,
+      "group_baseline_60min_pct": null,
+      "group_newly_covered": 0,
+      "sites_selected": 2,
+      "selected_communes": "Abdelghaya Souahel;Bni Bchir"
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "efficient",
+      "coverage_gain_pp": 8.01,
+      "people_reached": 14018,
+      "group_population": 0,
+      "group_baseline_60min_pct": null,
+      "group_newly_covered": 0,
+      "sites_selected": 2,
+      "selected_communes": "Abdelghaya Souahel;Bni Bchir"
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "balanced",
+      "coverage_gain_pp": 8.01,
+      "people_reached": 14018,
+      "group_population": 0,
+      "group_baseline_60min_pct": null,
+      "group_newly_covered": 0,
+      "sites_selected": 2,
+      "selected_communes": "Abdelghaya Souahel;Bni Bchir"
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "equity_first",
+      "coverage_gain_pp": 8.01,
+      "people_reached": 14018,
+      "group_population": 0,
+      "group_baseline_60min_pct": null,
+      "group_newly_covered": 0,
+      "sites_selected": 2,
+      "selected_communes": "Abdelghaya Souahel;Bni Bchir"
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "efficient",
+      "coverage_gain_pp": 8.01,
+      "people_reached": 14018,
+      "group_population": 0,
+      "group_baseline_60min_pct": null,
+      "group_newly_covered": 0,
+      "sites_selected": 2,
+      "selected_communes": "Abdelghaya Souahel;Bni Bchir"
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "balanced",
+      "coverage_gain_pp": 8.01,
+      "people_reached": 14018,
+      "group_population": 0,
+      "group_baseline_60min_pct": null,
+      "group_newly_covered": 0,
+      "sites_selected": 2,
+      "selected_communes": "Abdelghaya Souahel;Bni Bchir"
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "equity_first",
+      "coverage_gain_pp": 8.01,
+      "people_reached": 14018,
+      "group_population": 0,
+      "group_baseline_60min_pct": null,
+      "group_newly_covered": 0,
+      "sites_selected": 2,
+      "selected_communes": "Abdelghaya Souahel;Bni Bchir"
+    }
+  ],
+  "confidence": {
+    "high": {
+      "n": 336,
+      "population": 143954,
+      "mean_old": null,
+      "mean_eari": null,
+      "mean_access_deficit": 0.136,
+      "mean_seasonal_penalty": 0.238,
+      "mean_capacity_gap": 0.487
+    },
+    "medium": {
+      "n": 93,
+      "population": 31153,
+      "mean_old": null,
+      "mean_eari": null,
+      "mean_access_deficit": 0.199,
+      "mean_seasonal_penalty": 0.283,
+      "mean_capacity_gap": 0.542
+    },
+    "unlocated": {
+      "n": 130,
+      "population": 57255,
+      "mean_old": null,
+      "mean_eari": null,
+      "mean_access_deficit": null,
+      "mean_seasonal_penalty": null,
+      "mean_capacity_gap": null
+    }
+  },
+  "top_movers": [],
+  "top20_changes": []
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage 12 — sensitivity analysis for R2 (Chefchaouen).
+"""Stage 12 — sensitivity analysis for R2 in a province.
 
 Re-runs the R2 optimizer one factor at a time around the base case
 (8 M MAD, 60 min, 4 M MAD per site, vulnerability weight 0.5):
@@ -38,8 +38,7 @@ from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
 from rifaccess.index import add_eari, attach_official_school_access  # noqa: E402
 from rifaccess.optimize import solve_mclp  # noqa: E402
-
-DEFAULT_MATRIX = INTERIM_DIR / "chefchaouen_site_douar_times.parquet"
+from rifaccess.scaling import province_slug, scoped_name  # noqa: E402
 
 
 def weighted_pct(mask: np.ndarray, pop: np.ndarray) -> float:
@@ -121,7 +120,10 @@ def run_scenario(
     else:
         equity_mask = demand["equity_intersection"].to_numpy(dtype=bool)
     pop = demand["population"].fillna(0).to_numpy(dtype=float)
-    vuln = demand["vulnerability_pct"].fillna(demand["vulnerability_pct"].median()).to_numpy(dtype=float)
+    if demand["vulnerability_pct"].notna().any():
+        vuln = demand["vulnerability_pct"].fillna(demand["vulnerability_pct"].median()).to_numpy(dtype=float)
+    else:
+        vuln = np.zeros(len(demand), dtype=float)
     base = pop if demand_mode == "population" else np.ones_like(pop)
     weights = base * (1.0 + vuln_weight * vuln)
     existing = demand[f"time_health_centre_{'winter_moderate' if time_col == 'time_winter_min' else 'summer'}_min"].to_numpy(dtype=float)
@@ -169,28 +171,30 @@ def run_scenario(
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--matrix", default=str(DEFAULT_MATRIX))
+    ap.add_argument("--province", default="Chefchaouen")
+    ap.add_argument("--matrix", default=None)
     ap.add_argument("--time-limit", type=float, default=10.0)
     args = ap.parse_args()
-
-    matrix_path = Path(args.matrix)
+    province = args.province
+    slug = province_slug(province)
+    matrix_path = Path(args.matrix) if args.matrix else INTERIM_DIR / f"{slug}_site_douar_times.parquet"
     if not matrix_path.exists():
         sys.exit(f"Missing matrix: {matrix_path}")
 
     params = load_parameters()
     cost = float(params.get("costs_mad", {}).get("health_centre", 4_000_000))
 
-    sites = pd.read_parquet(INTERIM_DIR / "candidate_sites_chefchaouen_scored.parquet")
+    sites = pd.read_parquet(INTERIM_DIR / f"candidate_sites_{slug}_scored.parquet")
     sites = sites[sites["near_existing_health"] == 0].copy().reset_index(drop=True)
     if "eligible_for_r2" in sites.columns:
         before_sites = len(sites)
         sites = sites[sites["eligible_for_r2"] == 1].reset_index(drop=True)
         print(f"constraint filter: {len(sites)} of {before_sites} new sites eligible for R2")
 
-    demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
+    demand = pd.read_parquet(INTERIM_DIR / f"douars_access_{slug}.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     demand["commune_code"] = demand["commune_code"].astype(str)
-    official_access = INTERIM_DIR / "douars_access_chefchaouen_official_schools.parquet"
+    official_access = INTERIM_DIR / f"douars_access_{slug}_official_schools.parquet"
     if official_access.exists():
         access = pd.read_parquet(official_access)
         access["douar_code"] = normalize_douar_code(access["douar_code"])
@@ -261,14 +265,16 @@ def main() -> None:
         base_sites[obj].issubset(sel) for sel, obj in zip(out["_selected"], out["objective"])
     ]
     out = out.drop(columns=["_selected"])
-    out.to_csv(OUTPUT_DIR / "tables" / "r2_sensitivity.csv", index=False, encoding="utf-8-sig")
+    sensitivity_name = scoped_name("r2_sensitivity", slug)
+    summary_name = scoped_name("r2_sensitivity_summary", slug)
+    out.to_csv(OUTPUT_DIR / "tables" / f"{sensitivity_name}.csv", index=False, encoding="utf-8-sig")
 
     summary = (
         out.pivot_table(index=["scenario", "factor", "value"], columns="objective",
                         values=["coverage_gain_pp", "most_vulnerable_newly_covered", "people_reached"])
         .round(2)
     )
-    summary.to_csv(OUTPUT_DIR / "tables" / "r2_sensitivity_summary.csv", encoding="utf-8-sig")
+    summary.to_csv(OUTPUT_DIR / "tables" / f"{summary_name}.csv", encoding="utf-8-sig")
 
     show = out[out.scenario.isin(["base", "threshold_45", "threshold_75", "budget_6.4M",
                                   "budget_9.6M", "vuln_weight_0.25", "vuln_weight_0.75",
@@ -277,7 +283,7 @@ def main() -> None:
     print(show[["scenario", "objective", "sites_selected", "coverage_gain_pp",
                 "people_reached", "most_vulnerable_newly_covered",
                 "overlap_with_base"]].round(2).to_string(index=False))
-    print(f"\nwrote {OUTPUT_DIR / 'tables' / 'r2_sensitivity.csv'}")
+    print(f"\nwrote {OUTPUT_DIR / 'tables' / f'{sensitivity_name}.csv'}")
 
 
 if __name__ == "__main__":

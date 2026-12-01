@@ -1,0 +1,10 @@
+﻿equity_group,plan,coverage_gain_pp,people_reached,group_population,group_baseline_60min_pct,group_newly_covered,sites_selected,selected_communes
+vulnerability Q5 (current),efficient,1.28,1606,19379,91.3,0,2,Zaitoune;Zaouiat Sidi Kacem
+vulnerability Q5 (current),balanced,1.12,1405,19379,91.3,476,2,Saddina;Zaouiat Sidi Kacem
+vulnerability Q5 (current),equity_first,0.68,858,19379,91.3,858,2,Bni Harchen;Saddina
+EARI top 20%,efficient,1.28,1606,20824,22.9,1606,2,Zaitoune;Zaouiat Sidi Kacem
+EARI top 20%,balanced,1.28,1606,20824,22.9,1606,2,Zaitoune;Zaouiat Sidi Kacem
+EARI top 20%,equity_first,1.28,1606,20824,22.9,1606,2,Zaitoune;Zaouiat Sidi Kacem
+vulnerability ∩ EARI,efficient,1.28,1606,4281,60.8,0,2,Zaitoune;Zaouiat Sidi Kacem
+vulnerability ∩ EARI,balanced,1.12,1405,4281,60.8,476,2,Saddina;Zaouiat Sidi Kacem
+vulnerability ∩ EARI,equity_first,0.68,858,4281,60.8,858,2,Bni Harchen;Saddina

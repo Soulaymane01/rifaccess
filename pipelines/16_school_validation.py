@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage 16 — desk validation of official-school travel times.
+"""Stage 16 — desk validation of official-school travel times for a province.
 
 Compares the official 151-school access times with HCP's self-reported average
 distance to the nearest primary school. This is a **desk validation**, not
@@ -14,6 +14,7 @@ output/tables/school_access_validation_summary.json
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -27,14 +28,25 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR  # noqa: E402
+from rifaccess.scaling import province_slug, scoped_name  # noqa: E402
 
 
 def main() -> None:
-    demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--province", default="Chefchaouen")
+    args = ap.parse_args()
+    province = args.province
+    slug = province_slug(province)
+
+    demand = pd.read_parquet(INTERIM_DIR / f"douars_access_{slug}.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     official = pd.read_parquet(
-        INTERIM_DIR / "douars_access_chefchaouen_official_schools.parquet"
+        INTERIM_DIR / f"douars_access_{slug}_official_schools.parquet"
     )
+    schools = pd.read_csv(
+        INTERIM_DIR / f"primary_schools_official_{slug}.csv", dtype={"school_id": str}
+    )
+    in_province_schools = set(schools["school_id"].astype(str))
     official["douar_code"] = normalize_douar_code(official["douar_code"])
 
     df = demand[["douar_code", "confidence", "dist_primary_school_km"]].merge(
@@ -53,7 +65,7 @@ def main() -> None:
         "dist_primary_school_km": "hcp_distance_km",
         "time_primary_school_winter_moderate_min": "official_time_min",
     })
-    df["outside_province_school"] = ~df["nearest_primary_school_id"].astype(str).str.startswith("MENPS-CH-")
+    df["outside_province_school"] = ~df["nearest_primary_school_id"].astype(str).isin(in_province_schools)
     df = df.dropna(subset=["hcp_distance_km", "official_time_min"])
 
     rows = []
@@ -78,9 +90,34 @@ def main() -> None:
             "official_time_p90_min": round(float(g["official_time_min"].quantile(0.9)), 2),
         })
 
-    out = pd.DataFrame(rows)
-    table_path = OUTPUT_DIR / "tables" / "school_access_validation.csv"
+    columns = [
+        "group", "n", "spearman", "pearson", "hcp_distance_median_km",
+        "official_time_median_min", "official_time_p90_min",
+    ]
+    out = pd.DataFrame(rows, columns=columns)
+    table_name = scoped_name("school_access_validation", slug)
+    table_path = OUTPUT_DIR / "tables" / f"{table_name}.csv"
     out.to_csv(table_path, index=False, encoding="utf-8-sig")
+
+    summary_name = scoped_name("school_access_validation_summary", slug)
+    if out.empty or not (out["group"] == "all").any():
+        summary = {
+            "n": 0,
+            "skipped": True,
+            "reason": (
+                f"{province}: HCP self-reported primary-school distance is missing "
+                "for all located douars; school access validation is unavailable. "
+                "No distance or time was imputed."
+            ),
+            "groups": [],
+        }
+        (OUTPUT_DIR / "tables" / f"{summary_name}.json").write_text(
+            json.dumps(summary, indent=2), encoding="utf-8"
+        )
+        print(f"WARNING: {summary['reason']}")
+        print(f"\nwrote {table_path}")
+        print(f"wrote {OUTPUT_DIR / 'tables' / f'{summary_name}.json'}")
+        return
 
     all_row = out[out["group"] == "all"].iloc[0].to_dict()
     summary = {
@@ -95,13 +132,13 @@ def main() -> None:
             "direction, not absolute accuracy."
         ),
     }
-    (OUTPUT_DIR / "tables" / "school_access_validation_summary.json").write_text(
+    (OUTPUT_DIR / "tables" / f"{summary_name}.json").write_text(
         json.dumps(summary, indent=2), encoding="utf-8"
     )
 
     print(out.to_string(index=False))
     print(f"\nwrote {table_path}")
-    print(f"wrote {OUTPUT_DIR / 'tables' / 'school_access_validation_summary.json'}")
+    print(f"wrote {OUTPUT_DIR / 'tables' / f'{summary_name}.json'}")
 
 
 if __name__ == "__main__":

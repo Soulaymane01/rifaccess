@@ -1,0 +1,7 @@
+﻿douar_code,commune_fr,direction,population,confidence,old_score,eari,rank_old,rank_eari,rank_change,service_bundle,seasonal_gap_min,need,abi_total
+5730107202007,Allyene,Entered the EARI top 20%,608.0,high,0.0,11.196666666666667,6,2,4,5,7.340000000000003,1.0,0.0
+5730107202002,Allyene,Entered the EARI top 20%,411.0,high,0.0,9.649512777777781,6,3,3,5,6.280000000000001,0.833,0.0
+5730107201004,Allyene,Entered the EARI top 20%,701.0,high,0.0,8.231025555555558,6,4,2,5,6.590000000000003,0.722,0.0
+5730109202003,Belyounech,Left the EARI top 20%,626.0,medium,0.69,6.694523333333335,4,8,-4,4,6.1800000000000015,0.444,0.0
+5730109202010,Belyounech,Left the EARI top 20%,518.0,medium,0.7,6.847916666666669,3,7,-4,4,6.1800000000000015,0.5,0.0
+5730109202011,Belyounech,Left the EARI top 20%,678.0,medium,0.74,7.1519641666666685,2,6,-4,4,6.1800000000000015,0.611,0.0

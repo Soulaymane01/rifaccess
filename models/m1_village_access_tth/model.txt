@@ -1,0 +1,35 @@
+# M1 production model — Ridge(alpha=1.0) after median imputation and scaling
+# Coefficients are on standardized features; positive = longer estimated time.
+dist_osm_carrossable_km	+7.488467
+walk_speed_summer_kmh	+8.903251
+dist_osm_paved_km	+8.832802
+slope_rise_run	-4.051498
+slope_pct	+2.710521
+elevation_m	-2.411314
+cost_summer_spm	+11.727265
+population_10km	+0.155097
+cost_winter_mod_spm	-0.464792
+dist_paved_road_km	+0.770715
+cost_winter_sev_spm	+0.555630
+population_15km	+0.565883
+population_5km	-0.607703
+commune_population	-0.491072
+commune_douar_count	+2.485894
+dist_commune_centroid_km	+0.569923
+geo_osm_fuzzy_ar	+10.946043
+geo_hcp_official_xy	+19.503143
+commune_area_km2	-1.944787
+geo_osm_exact_ar	-3.122536
+geo_osm_substring_ar	+2.144356
+share_under_15	+1.223095
+vulnerability_pct	+1.723626
+dist_carrossable_road_km	-1.078544
+pop_15_plus	+1.280900
+share_60_plus	+0.254590
+hcp_missing	-0.155821
+households	+0.155821
+confidence_score	-0.826158
+conf_medium	-0.105374
+conf_high	-1.221238
+population	+0.817231
+geo_osm_fraction_ar	+1.096171

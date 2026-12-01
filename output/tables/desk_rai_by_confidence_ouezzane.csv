@@ -1,0 +1,5 @@
+﻿confidence,n,population,population_with_access,rai_classic_pct,rai_time_summer_pct,rai_time_winter_pct,gap_summer_pp,gap_winter_pp
+all,509,197964,11859,100.0,100.0,98.2544902605616,0.0,1.745509739438404
+high,10,6405,6405,100.0,100.0,96.76814988290398,0.0,3.231850117096016
+medium,10,5454,5454,100.0,100.0,100.0,0.0,0.0
+unlocated,489,186105,0,,,,,

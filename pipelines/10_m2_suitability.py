@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage 10 — M2 site suitability model (Chefchaouen pilot).
+"""Stage 10 — M2 site suitability model for a province (TTH scale-up).
 
 Trains a presence model on existing health centres versus pseudo-absences
 sampled from the feasible candidate sites. The output is a **feasibility
@@ -10,15 +10,21 @@ script does not need it.
 
 Outputs
 -------
-data/interim/candidate_sites_chefchaouen_scored.parquet
-output/tables/m2_suitability_cv.csv
-output/tables/m2_suitability_sites.csv
-output/maps/m2_suitability.png + .svg
-models/m2_site_suitability/{model.txt,features.json,metrics.json,CARD.md}
+data/interim/candidate_sites_<slug>_scored.parquet
+output/tables/m2_suitability_cv[_<slug>].csv
+output/tables/m2_suitability_sites[_<slug>].csv
+output/maps/m2_suitability[_<slug>].png + .svg
+models/m2_site_suitability[_<slug>]/{model.txt,features.json,metrics.json,CARD.md}
+
+Usage
+-----
+python pipelines/10_m2_suitability.py --province Chefchaouen
+python pipelines/10_m2_suitability.py --province "Al Hoceima"
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import sys
@@ -46,6 +52,7 @@ from rifaccess.cartography import (
     render_project_map,
 )  # noqa: E402
 from rifaccess.config import INTERIM_DIR, MODELS_DIR, OUTPUT_DIR, RAW_DIR  # noqa: E402
+from rifaccess.scaling import province_slug, scoped_name  # noqa: E402
 
 METRIC = "EPSG:32630"
 DRIVABLE = {
@@ -90,33 +97,48 @@ def make_model() -> lgb.LGBMClassifier:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--province", default="Chefchaouen")
+    args = ap.parse_args()
+    province = args.province
+    slug = province_slug(province)
+
     TABLES = OUTPUT_DIR / "tables"
     MAPS = OUTPUT_DIR / "maps"
-    MODEL_DIR = MODELS_DIR / "m2_site_suitability"
+    MODEL_DIR = MODELS_DIR / scoped_name("m2_site_suitability", slug)
     for p in (TABLES, MAPS, MODEL_DIR):
         p.mkdir(parents=True, exist_ok=True)
 
-    cand = pd.read_parquet(INTERIM_DIR / "candidate_sites_chefchaouen.parquet")
+    cand = pd.read_parquet(INTERIM_DIR / f"candidate_sites_{slug}.parquet")
     communes = gpd.read_file(INTERIM_DIR / "osm" / "tth_communes.gpkg")
     communes["commune_code"] = communes["commune_code"].astype(str)
-    prov = communes[communes["province"].astype(str) == "Chefchaouen"].copy()
+    prov = communes[communes["province"].astype(str) == province].copy()
+    if prov.empty:
+        raise ValueError(f"Province {province!r} not found")
     prov_m = prov.to_crs(METRIC)
 
-    # Existing health centres in Chefchaouen (bundle handoff)
-    fac = gpd.read_parquet(INTERIM_DIR / "facilities_tth.parquet")
-    fac = fac[fac.geometry.notna()].copy()
-    hc = fac[
-        (fac["type"] == "health_centre")
-        & fac["province"].astype(str).str.contains("Chefchaouen", case=False, na=False)
-    ].to_crs(METRIC).copy()
+    # Existing health centres in the province (bundle handoff). Unlocated
+    # facilities are never imputed; they are counted and reported separately.
+    fac_all = gpd.read_parquet(INTERIM_DIR / "facilities_tth.parquet")
+    fac_all = fac_all[
+        (fac_all["type"] == "health_centre")
+        & (fac_all["province"].astype(str) == province)
+    ].copy()
+    n_hc_total = len(fac_all)
+    fac = fac_all[fac_all.geometry.notna()].copy()
+    hc = fac.to_crs(METRIC).copy()
+    if hc.empty:
+        raise ValueError(f"No located health centres for {province!r}")
+    n_hc_located = len(hc)
+    n_hc_unlocated = n_hc_total - n_hc_located
     hx = hc.geometry.x.to_numpy(); hy = hc.geometry.y.to_numpy()
-    print(f"existing health centres: {len(hc)}")
+    print(f"existing health centres: {n_hc_located} located / {n_hc_total} total ({n_hc_unlocated} unlocated)")
 
     # Terrain and road features at positive sites
-    with rasterio.open(INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif") as src:
+    with rasterio.open(INTERIM_DIR / "rasters" / f"{slug}_dem_30m.tif") as src:
         dem = src.read(1).astype(float); dem[dem == src.nodata] = np.nan
         transform, shape = src.transform, dem.shape
-    with rasterio.open(INTERIM_DIR / "rasters" / "chefchaouen_slope.tif") as src:
+    with rasterio.open(INTERIM_DIR / "rasters" / f"{slug}_slope.tif") as src:
         slope = src.read(1).astype(float); slope[slope == src.nodata] = np.nan
 
     bbox = tuple(prov.to_crs("EPSG:4326").total_bounds)
@@ -142,7 +164,7 @@ def main() -> None:
     # Population and settlement context
     douars = gpd.read_parquet(INTERIM_DIR / "douars_geolocated.parquet")
     douars = douars[
-        (douars["province_fr"] == "Chefchaouen") & douars.geometry.notna()
+        (douars["province_fr"] == province) & douars.geometry.notna()
     ].to_crs(METRIC)
     dcoords = np.column_stack([douars.geometry.x, douars.geometry.y])
     dtree = cKDTree(dcoords)
@@ -181,6 +203,8 @@ def main() -> None:
 
     # Pseudo-absences: feasible sites at least 2 km from any existing health centre
     neg_pool = cand[cand["dist_nearest_health_km"] > 2.0].copy()
+    if neg_pool.empty:
+        raise ValueError(f"{province}: no candidate site is more than 2 km from an existing health centre; M2 cannot form pseudo-absences")
     n_neg = min(320, len(neg_pool))
     neg = neg_pool.sample(n=n_neg, random_state=42).copy()
     neg["label"] = 0
@@ -189,11 +213,17 @@ def main() -> None:
                        neg[FEATURES + ["label", "commune_code"]]], ignore_index=True)
     train[FEATURES] = train[FEATURES].apply(pd.to_numeric, errors="coerce")
     train = train.dropna(subset=["commune_code"]).reset_index(drop=True)
+    if train["label"].nunique() < 2:
+        raise ValueError(f"{province}: training data contains only one class after commune assignment")
     print(f"training rows: {len(train)} ({train.label.sum()} positives, {(train.label==0).sum()} pseudo-absences)")
-    train.to_parquet(INTERIM_DIR / "m2_health_training.parquet", index=False)
+    train.to_parquet(INTERIM_DIR / f"{scoped_name('m2_health_training', slug)}.parquet", index=False)
 
     X = train[FEATURES]; y = train["label"].to_numpy(); groups = train["commune_code"].to_numpy()
-    sgkf = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
+    n_groups = int(train["commune_code"].nunique())
+    n_splits = min(5, n_groups, int(train.label.sum()), int((train.label == 0).sum()))
+    if n_splits < 2:
+        raise ValueError(f"{province}: cannot form spatial CV folds (groups={n_groups}, positives={int(train.label.sum())})")
+    sgkf = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=42)
     oof = np.full(len(train), np.nan)
     for tr, te in sgkf.split(X, y, groups):
         model = make_model(); model.fit(X.iloc[tr], y[tr])
@@ -204,7 +234,7 @@ def main() -> None:
     ap = float(average_precision_score(y[mask], oof[mask]))
 
     # Random CV contrast
-    skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=42)
     oof_r = np.full(len(train), np.nan)
     for tr, te in skf.split(X, y):
         model = make_model(); model.fit(X.iloc[tr], y[tr])
@@ -239,7 +269,11 @@ def main() -> None:
     metrics = {
         "label": "health_centre_presence",
         "n_positives": int(train.label.sum()),
+        "n_health_centres_total": int(n_hc_total),
+        "n_health_centres_located": int(n_hc_located),
+        "n_health_centres_unlocated": int(n_hc_unlocated),
         "n_pseudo_absences": int((train.label == 0).sum()),
+        "n_splits": int(n_splits),
         "spatial_cv": {"auc": auc, "average_precision": ap},
         "random_cv": {"auc": auc_r, "average_precision": ap_r},
         "features": FEATURES,
@@ -254,12 +288,12 @@ def main() -> None:
     }, {
         "model": "random_cv", "auc": auc_r, "average_precision": ap_r,
         "n_pos": int(train.label.sum()), "n_neg": int((train.label == 0).sum()),
-    }]).to_csv(TABLES / "m2_suitability_cv.csv", index=False, encoding="utf-8-sig")
-    imp.to_csv(TABLES / "m2_suitability_importance.csv", index=False, encoding="utf-8-sig")
+    }]).to_csv(TABLES / f"{scoped_name('m2_suitability_cv', slug)}.csv", index=False, encoding="utf-8-sig")
+    imp.to_csv(TABLES / f"{scoped_name('m2_suitability_importance', slug)}.csv", index=False, encoding="utf-8-sig")
     cand[["site_id", "commune_code", "commune_name_fr", "lon", "lat", "suitability"] + FEATURES].to_csv(
-        TABLES / "m2_suitability_sites.csv", index=False, encoding="utf-8-sig"
+        TABLES / f"{scoped_name('m2_suitability_sites', slug)}.csv", index=False, encoding="utf-8-sig"
     )
-    cand.to_parquet(INTERIM_DIR / "candidate_sites_chefchaouen_scored.parquet", index=False)
+    cand.to_parquet(INTERIM_DIR / f"candidate_sites_{slug}_scored.parquet", index=False)
 
     # Map — standardized 300 dpi PNG + SVG
     cg = ensure_crs(
@@ -288,36 +322,54 @@ def main() -> None:
                 linewidth=1.1, zorder=8, label="Centre de santé existant",
             )
 
-    prov_only = prov[prov["province"].astype(str) == "Chefchaouen"]
+    prov_only = prov[prov["province"].astype(str) == province]
     render_project_map(
         communes_gdf=prov_only,
-        title="Chefchaouen — prior de faisabilité des sites M2",
+        title=f"{province} — prior de faisabilité des sites M2",
         subtitle=(
             f"Modèle de présence sur {int(train.label.sum())} centres existants vs "
             f"{int((train.label==0).sum())} pseudo-absences ; n = {len(cand):,} sites candidats"
         ),
         sources_text="HCP RGPH 2024, OpenStreetMap, Copernicus DEM GLO-30 ; RifAccess Stage 10",
-        out_stem=MAPS / "m2_suitability",
+        out_stem=MAPS / scoped_name("m2_suitability", slug),
         panel_draw_fns=[draw],
-        dem_metric_path=INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif",
+        dem_metric_path=INTERIM_DIR / "rasters" / f"{slug}_dem_30m.tif",
         figsize=(12, 10),
     )
 
-    card = f"""# M2 — Site suitability model (Chefchaouen)
+    n_hc_caveat = ""
+    if n_hc_located < 8:
+        n_hc_caveat = (
+            f"**Small-sample caveat.** Only {n_hc_located} located health centres are "
+            f"available for {province}; the spatial CV is unstable and should not be "
+            "read as a reliable performance estimate. The scored sites remain a "
+            "desk-screening prior only.\n\n"
+        )
+    ouezzane_caveat = ""
+    if slug == "ouezzane":
+        ouezzane_caveat = (
+            "**Coverage caveat.** Only 20 / 509 douars in Ouezzane have coordinates "
+            "(3.9%); the candidate grid and pseudo-absences are not representative "
+            "of the whole province.\n\n"
+        )
+
+    card = f"""# M2 — Site suitability model ({province})
 
 **Purpose.** Score candidate sites for a health centre. This is a **feasibility
 prior**, not the final siting decision. The constrained optimizer selects.
 
-**Labels.** {int(train.label.sum())} existing health centres (positive) vs
-{int((train.label==0).sum())} feasible candidate sites more than 2 km from any
-existing health centre (pseudo-absence).
+**Labels.** {n_hc_located} located health centres (positive) out of
+{n_hc_total} in the province; {n_hc_unlocated} unlocated health centres are
+excluded and never imputed. {int((train.label==0).sum())} feasible candidate
+sites more than 2 km from any located health centre form the pseudo-absences.
 
 **Features.** Terrain, road distance, population context, distance to the
 nearest douar and commune centroid. Distance to the nearest existing health
 centre is excluded (leakage).
 
-**Validation.** StratifiedGroupKFold by commune (5 folds). Random CV is shown
-only as a contrast.
+**Validation.** StratifiedGroupKFold by commune ({n_splits} folds, capped by
+the available commune groups and class counts). Random CV is shown only as a
+contrast.
 
 | CV | AUC | Average precision |
 |---|---:|---:|
@@ -329,6 +381,7 @@ learns historical feasibility, not optimality. R2 excludes protected areas and
 the JRC 100-year flood; forest, river proximity and the 500-year flood are
 flags. Legal land/forest tenure is not modelled. The pseudo-absences are a
 sample of feasible sites, not confirmed non-sites.
+{n_hc_caveat}{ouezzane_caveat}
 
 **Use.** Filter implausible sites and explain feasibility. The optimizer makes
 the normative choice under budget and equity constraints.
@@ -341,7 +394,7 @@ the normative choice under budget and equity constraints.
     print("\nTop features:")
     print(imp.head(8).to_string(index=False))
     print(f"\nwrote {MODEL_DIR / 'CARD.md'}")
-    print(f"wrote {MAPS / 'm2_suitability.png'}")
+    print(f"wrote {MAPS / (scoped_name('m2_suitability', slug) + '.png')}")
 
 
 if __name__ == "__main__":

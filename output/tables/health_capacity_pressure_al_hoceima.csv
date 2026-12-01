@@ -1,0 +1,31 @@
+﻿facility_id,assigned_population,population_within_60,douars,name,category,stage05_supply_weight,demand_per_supply,within60_per_supply,pressure_rank,source
+TTH-HEA-0029,30136.0,16241.0,39,Tamsaout (CSR-1),CSR-1,0.5,60272.0,32482.0,1,capacity_table
+TTH-HEA-0025,15328.0,13659.0,29,Issaguen (CSR-2),CSR-2,0.5,30656.0,27318.0,2,capacity_table
+TTH-HEA-0021,11849.0,5334.0,40,Bni Ammart (CSR-2),CSR-2,0.5,23698.0,10668.0,3,capacity_table
+TTH-HEA-0024,10801.0,7684.0,35,Bni Bounsar (CSR-2),CSR-2,0.5,21602.0,15368.0,4,capacity_table
+TTH-HEA-0030,9531.0,3961.0,21,Taghzout (CSR-2),CSR-2,0.5,19062.0,7922.0,5,capacity_table
+TTH-HEA-0011,9088.0,9088.0,8,Bni Bouayach (CSU-2),CSU-2,0.5,18176.0,18176.0,6,capacity_table
+TTH-HEA-0015,3530.0,3530.0,11,Agni (DR),DR,0.2,17650.0,17650.0,7,capacity_table
+TTH-HEA-0012,8425.0,8425.0,20,Targuist     (CSU-2),CSU-2,0.5,16850.0,16850.0,8,capacity_table
+TTH-HEA-0014,7072.0,5956.0,31,Bni Boufrah (CSR-2),CSR-2,0.5,14144.0,11912.0,9,capacity_table
+TTH-HEA-0020,6532.0,6532.0,20,Tamassint (CSR-2),CSR-2,0.5,13064.0,13064.0,10,capacity_table
+TTH-HEA-0035,6345.0,3884.0,19,Rouadi   (CSR-2),CSR-2,0.5,12690.0,7768.0,11,capacity_table
+TTH-HEA-0045,6007.0,4703.0,3,,,0.5,12014.0,9406.0,12,nearest_facility_not_in_capacity_table
+TTH-HEA-0016,5362.0,5362.0,18,Senada   (CSR-1),CSR-1,0.5,10724.0,10724.0,13,capacity_table
+TTH-HEA-0013,4763.0,3944.0,19,Bni Gmil Maksouline (CSR-2),CSR-2,0.5,9526.0,7888.0,14,capacity_table
+TTH-HEA-0027,4057.0,3590.0,7,My Ahmed cherif (CSR-1),CSR-1,0.5,8114.0,7180.0,15,capacity_table
+TTH-HEA-0017,3962.0,3962.0,10,Louta (CSR-1),CSR-1,0.5,7924.0,7924.0,16,capacity_table
+TTH-HEA-0031,3655.0,3655.0,9,Bni Abdellah (CSR-2),CSR-2,0.5,7310.0,7310.0,17,capacity_table
+TTH-HEA-0019,3194.0,1307.0,13,Chakrane (CSR-2),CSR-2,0.5,6388.0,2614.0,18,capacity_table
+TTH-HEA-0036,2877.0,2877.0,4,Ait Kamra (CSR-2),CSR-2,0.5,5754.0,5754.0,19,capacity_table
+TTH-HEA-0018,2857.0,2651.0,9,Arbaa Taourirt (CSR-2),CSR-2,0.5,5714.0,5302.0,20,capacity_table
+TTH-HEA-0026,1136.0,0.0,2,Azila (DR),DR,0.2,5680.0,0.0,21,capacity_table
+TTH-HEA-0022,2799.0,2693.0,15,Sidi Bouzineb (CSR-1),CSR-1,0.5,5598.0,5386.0,22,capacity_table
+TTH-HEA-0032,2725.0,2725.0,11,Bni Hadifa (CSR-2),CSR-2,0.5,5450.0,5450.0,23,capacity_table
+TTH-HEA-0037,2526.0,2526.0,8,Tazaghine (CSR-2),CSR-2,0.5,5052.0,5052.0,24,capacity_table
+TTH-HEA-0033,2329.0,2329.0,10,S.Abdelkader (CSR-2),CSR-2,0.5,4658.0,4658.0,25,capacity_table
+TTH-HEA-0028,2206.0,2206.0,3,Tlet Ketama (CSR-2),CSR-2,0.5,4412.0,4412.0,26,capacity_table
+TTH-HEA-0038,2154.0,2154.0,3,Izemmouren (CSR-1),CSR-1,0.5,4308.0,4308.0,27,capacity_table
+TTH-HEA-0023,2121.0,1369.0,9,Zarkat (CSR-1),CSR-1,0.5,4242.0,2738.0,28,capacity_table
+TTH-HEA-0039,1216.0,1216.0,1,Tala Youssef (CSR-1),CSR-1,0.5,2432.0,2432.0,29,capacity_table
+TTH-HEA-0060,524.0,266.0,2,,,0.5,1048.0,532.0,30,nearest_facility_not_in_capacity_table
