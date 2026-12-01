@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage 15 — isolation index spike (Chefchaouen pilot).
+"""Stage 15 — isolation index spike for a province.
 
 Builds and compares:
 
@@ -25,6 +25,7 @@ output/maps/index_equity_groups.png
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -61,6 +62,7 @@ from rifaccess.index import (  # noqa: E402
     attach_official_school_access,
 )
 from rifaccess.optimize import solve_mclp  # noqa: E402
+from rifaccess.scaling import province_slug, scoped_name  # noqa: E402
 
 NAVY = "#0B1F33"
 TEAL = "#0F766E"
@@ -69,6 +71,21 @@ AMBER = "#F59E0B"
 SLATE = "#64748B"
 GREEN = "#059669"
 RED = "#DC2626"
+
+
+def json_safe(value):
+    """Make numpy/pandas scalars JSON-compatible and turn NaN into null."""
+    if isinstance(value, dict):
+        return {str(k): json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_safe(v) for v in value]
+    if isinstance(value, (np.integer,)):
+        return int(value)
+    if isinstance(value, (np.floating,)):
+        value = float(value)
+    if isinstance(value, float) and not np.isfinite(value):
+        return None
+    return value
 
 
 def build_metrics(df: pd.DataFrame, params: dict) -> pd.DataFrame:
@@ -91,8 +108,8 @@ def build_metrics(df: pd.DataFrame, params: dict) -> pd.DataFrame:
     out["old_flag"] = (out["old_score"] >= 60.0).astype(int)
 
     # Ranks: 1 = most isolated; percentile 0–100, higher = more isolated.
-    out["rank_old"] = out["old_score"].rank(ascending=False, method="min").astype(int)
-    out["rank_eari"] = out["eari"].rank(ascending=False, method="min").astype(int)
+    out["rank_old"] = out["old_score"].rank(ascending=False, method="min").astype("Int64")
+    out["rank_eari"] = out["eari"].rank(ascending=False, method="min").astype("Int64")
     out["rank_change"] = out["rank_old"] - out["rank_eari"]
     out["pct_old"] = out["old_score"].rank(pct=True) * 100.0
     out["pct_eari"] = out["eari"].rank(pct=True) * 100.0
@@ -117,11 +134,13 @@ def group_row(df: pd.DataFrame, mask: pd.Series, name: str) -> dict:
     }
 
 
-def r2_equity_comparison(df: pd.DataFrame, params: dict) -> pd.DataFrame:
+def r2_equity_comparison(df: pd.DataFrame, params: dict, province: str, slug: str) -> pd.DataFrame:
     """Run the 8M/60min portfolio under three equity-group definitions."""
-    sites = pd.read_parquet(INTERIM_DIR / "candidate_sites_chefchaouen_scored.parquet")
+    sites = pd.read_parquet(INTERIM_DIR / f"candidate_sites_{slug}_scored.parquet")
     sites = sites[sites["near_existing_health"] == 0].reset_index(drop=True)
-    matrix = pd.read_parquet(INTERIM_DIR / "chefchaouen_site_douar_times.parquet")
+    if "eligible_for_r2" in sites.columns:
+        sites = sites[sites["eligible_for_r2"] == 1].reset_index(drop=True)
+    matrix = pd.read_parquet(INTERIM_DIR / f"{slug}_site_douar_times.parquet")
     matrix["douar_code"] = normalize_douar_code(matrix["douar_code"])
     matrix["site_id"] = matrix["site_id"].astype(str)
     matrix = matrix[
@@ -133,7 +152,11 @@ def r2_equity_comparison(df: pd.DataFrame, params: dict) -> pd.DataFrame:
     matrix["j"] = matrix["j"].astype(int)
 
     pop = df["population"].fillna(0.0).to_numpy(dtype=float)
-    vuln = df["need"].to_numpy(dtype=float)
+    if df["need"].notna().any():
+        vuln = df["need"].to_numpy(dtype=float)
+    else:
+        print(f"WARNING: need unavailable for {province}; vulnerability weighting disabled")
+        vuln = np.zeros(len(df), dtype=float)
     weights = pop * (1.0 + float(params["isolation"]["beta_vulnerability"]) * vuln)
     existing = df["time_health_centre_winter_moderate_min"].to_numpy(dtype=float)
     threshold = 60.0
@@ -205,6 +228,8 @@ def _point_map(
     subtitle: str,
     out_path: Path,
     *,
+    province: str,
+    slug: str,
     boundaries: list[float],
     cmap_name: str,
     legend_title: str,
@@ -212,7 +237,7 @@ def _point_map(
     markersize: float = 14,
 ) -> None:
     communes = gpd.read_file(INTERIM_DIR / "osm" / "tth_communes.gpkg")
-    prov = communes[communes["province"].astype(str) == "Chefchaouen"]
+    prov = communes[communes["province"].astype(str) == province]
     points = ensure_crs(
         gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(df["lon"], df["lat"]), crs="EPSG:4326")
     )
@@ -234,12 +259,12 @@ def _point_map(
         sources_text="HCP RGPH 2024, OpenStreetMap, Copernicus DEM GLO-30 ; RifAccess Stage 15",
         out_stem=out_path.with_suffix(""),
         panel_draw_fns=[draw],
-        dem_metric_path=INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif",
+        dem_metric_path=INTERIM_DIR / "rasters" / f"{slug}_dem_30m.tif",
         figsize=(11, 9),
     )
 
 
-def plot_points(df: pd.DataFrame, column: str, title: str, out_path: Path, *, cmap: str = "YlOrBr", vmin=None, vmax=None, label=None):
+def plot_points(df: pd.DataFrame, column: str, title: str, out_path: Path, *, province: str, slug: str, cmap: str = "YlOrBr", vmin=None, vmax=None, label=None):
     if column == "pct_change":
         boundaries = [-50, -30, -15, 0, 15, 30, 50]
         cmap_name = "RdBu"
@@ -249,17 +274,18 @@ def plot_points(df: pd.DataFrame, column: str, title: str, out_path: Path, *, cm
         boundaries = [0, 20, 40, 60, 80, 100]
         cmap_name = "YlOrBr"
         legend_title = label or column
-        subtitle = "Douars localisés uniquement ; 212 douars sans coordonnées exclus"
+        subtitle = f"Douars localisés uniquement ; {len(df)} douars dans {province}"
     _point_map(
         df, column, title, subtitle, out_path,
+        province=province, slug=slug,
         boundaries=boundaries, cmap_name=cmap_name,
         legend_title=legend_title, unit="/100" if column != "pct_change" else "pts",
     )
 
 
-def plot_service_bundle(df: pd.DataFrame, out_path: Path):
+def plot_service_bundle(df: pd.DataFrame, out_path: Path, province: str, slug: str):
     communes = gpd.read_file(INTERIM_DIR / "osm" / "tth_communes.gpkg")
-    prov = communes[communes["province"].astype(str) == "Chefchaouen"]
+    prov = communes[communes["province"].astype(str) == province]
     points = ensure_crs(
         gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(df["lon"], df["lat"]), crs="EPSG:4326")
     )
@@ -280,19 +306,19 @@ def plot_service_bundle(df: pd.DataFrame, out_path: Path):
 
     render_project_map(
         communes_gdf=prov,
-        title="Panier de services essentiels — Chefchaouen",
-        subtitle="Route 30 · école 30 · collège 60 · santé 60 · hôpital 120 min (hiver) ; 580 douars localisés",
+        title=f"Panier de services essentiels — {province}",
+        subtitle=f"Route 30 · école 30 · collège 60 · santé 60 · hôpital 120 min (hiver) ; {len(df)} douars localisés",
         sources_text="HCP RGPH 2024, OpenStreetMap, Copernicus DEM GLO-30 ; RifAccess Stage 15",
         out_stem=out_path.with_suffix(""),
         panel_draw_fns=[draw],
-        dem_metric_path=INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif",
+        dem_metric_path=INTERIM_DIR / "rasters" / f"{slug}_dem_30m.tif",
         figsize=(11, 9),
     )
 
 
-def plot_equity_groups(df: pd.DataFrame, out_path: Path):
+def plot_equity_groups(df: pd.DataFrame, out_path: Path, province: str, slug: str):
     communes = gpd.read_file(INTERIM_DIR / "osm" / "tth_communes.gpkg")
-    prov = communes[communes["province"].astype(str) == "Chefchaouen"]
+    prov = communes[communes["province"].astype(str) == province]
     points = ensure_crs(
         gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(df["lon"], df["lat"]), crs="EPSG:4326")
     )
@@ -325,22 +351,28 @@ def plot_equity_groups(df: pd.DataFrame, out_path: Path):
         sources_text="HCP RGPH 2024, OpenStreetMap, Copernicus DEM GLO-30 ; RifAccess Stage 15",
         out_stem=out_path.with_suffix(""),
         panel_draw_fns=[draw],
-        dem_metric_path=INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif",
+        dem_metric_path=INTERIM_DIR / "rasters" / f"{slug}_dem_30m.tif",
         figsize=(11, 9),
     )
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--province", default="Chefchaouen")
+    args = ap.parse_args()
+    province = args.province
+    slug = province_slug(province)
+
     params = load_parameters()
     tables = OUTPUT_DIR / "tables"
     maps = OUTPUT_DIR / "maps"
     tables.mkdir(parents=True, exist_ok=True)
     maps.mkdir(parents=True, exist_ok=True)
 
-    demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
+    demand = pd.read_parquet(INTERIM_DIR / f"douars_access_{slug}.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     demand["commune_code"] = demand["commune_code"].astype(str)
-    official_access = INTERIM_DIR / "douars_access_chefchaouen_official_schools.parquet"
+    official_access = INTERIM_DIR / f"douars_access_{slug}_official_schools.parquet"
     if official_access.exists():
         access = pd.read_parquet(official_access)
         access["douar_code"] = normalize_douar_code(access["douar_code"])
@@ -358,22 +390,26 @@ def main() -> None:
     )
 
     df = build_metrics(demand, params)
+    has_index = bool(df["old_score"].notna().any() and df["eari"].notna().any())
 
-    # Core comparison
-    old_max_diff = float((df["old_score"] - df["old_recomputed"]).abs().max())
-    spearman = float(df["old_score"].corr(df["eari"], method="spearman"))
-    pearson = float(df["old_score"].corr(df["eari"]))
-    top20_overlap = len(
-        set(df.nlargest(20, "old_score")["douar_code"])
-        & set(df.nlargest(20, "eari")["douar_code"])
+    # Core comparison. Al Hoceima has no vulnerability, so both indices stay
+    # NaN; do not manufacture top-20 overlap from NaN ranks.
+    old_max_diff = float((df["old_score"] - df["old_recomputed"]).abs().max()) if has_index else None
+    spearman = float(df["old_score"].corr(df["eari"], method="spearman")) if has_index else None
+    pearson = float(df["old_score"].corr(df["eari"])) if has_index else None
+    k20 = min(20, len(df))
+    k50 = min(50, len(df))
+    top20_overlap = (
+        len(set(df.nlargest(k20, "old_score")["douar_code"]) & set(df.nlargest(k20, "eari")["douar_code"]))
+        if has_index and k20 > 0 else None
     )
-    top50_overlap = len(
-        set(df.nlargest(50, "old_score")["douar_code"])
-        & set(df.nlargest(50, "eari")["douar_code"])
+    top50_overlap = (
+        len(set(df.nlargest(k50, "old_score")["douar_code"]) & set(df.nlargest(k50, "eari")["douar_code"]))
+        if has_index and k50 > 0 else None
     )
-    top20pct_overlap = len(
-        set(df[df["old_top20"]]["douar_code"])
-        & set(df[df["eari_top20"]]["douar_code"])
+    top20pct_overlap = (
+        len(set(df[df["old_top20"]]["douar_code"]) & set(df[df["eari_top20"]]["douar_code"]))
+        if has_index else None
     )
 
     equity_rows = [
@@ -382,10 +418,10 @@ def main() -> None:
         group_row(df, df["equity_intersection"], "Vulnerability ∩ EARI"),
     ]
     equity_df = pd.DataFrame(equity_rows)
-    equity_df.to_csv(tables / "index_equity_groups.csv", index=False, encoding="utf-8-sig")
+    equity_df.to_csv(tables / f"{scoped_name('index_equity_groups', slug)}.csv", index=False, encoding="utf-8-sig")
 
-    rpm = r2_equity_comparison(df, params)
-    rpm.to_csv(tables / "index_r2_equity_comparison.csv", index=False, encoding="utf-8-sig")
+    rpm = r2_equity_comparison(df, params, province, slug)
+    rpm.to_csv(tables / f"{scoped_name('index_r2_equity_comparison', slug)}.csv", index=False, encoding="utf-8-sig")
 
     df["top20_status"] = np.select(
         [
@@ -396,38 +432,44 @@ def main() -> None:
         ["Stayed", "Entered", "Left"],
         default="Outside",
     )
-    top20_changes = df[df["top20_status"].isin(["Entered", "Left"])].copy()
-    top20_changes["direction"] = np.where(
-        top20_changes["top20_status"] == "Entered",
-        "Entered the EARI top 20%",
-        "Left the EARI top 20%",
-    )
-    top20_changes = top20_changes.sort_values("rank_change", ascending=False)
-    top20_changes[
-        ["douar_code", "commune_fr", "direction", "population", "confidence",
-         "old_score", "eari", "rank_old", "rank_eari", "rank_change",
-         "service_bundle", "seasonal_gap_min", "need", "abi_total"]
-    ].to_csv(tables / "index_top20_changes.csv", index=False, encoding="utf-8-sig")
-
-    movers = pd.concat([
-        df[(df["old_score"] >= 20) | (df["eari"] >= 20)]
-        .nlargest(8, "rank_change")
-        .assign(direction="New index ranks more isolated"),
-        df[(df["old_score"] >= 20) | (df["eari"] >= 20)]
-        .nsmallest(8, "rank_change")
-        .assign(direction="New index ranks less isolated"),
-    ], ignore_index=True)
-    movers_cols = [
+    change_cols = [
         "douar_code", "commune_fr", "direction", "population", "confidence",
         "old_score", "eari", "rank_old", "rank_eari", "rank_change",
         "service_bundle", "seasonal_gap_min", "need", "abi_total",
     ]
-    movers[movers_cols].to_csv(tables / "index_spike_top_movers.csv", index=False, encoding="utf-8-sig")
+    if has_index:
+        top20_changes = df[df["top20_status"].isin(["Entered", "Left"])].copy()
+        top20_changes["direction"] = np.where(
+            top20_changes["top20_status"] == "Entered",
+            "Entered the EARI top 20%",
+            "Left the EARI top 20%",
+        )
+        top20_changes = top20_changes.sort_values("rank_change", ascending=False)
+        top20_changes[change_cols].to_csv(
+            tables / f"{scoped_name('index_top20_changes', slug)}.csv",
+            index=False, encoding="utf-8-sig",
+        )
+        movers = pd.concat([
+            df[(df["old_score"] >= 20) | (df["eari"] >= 20)]
+            .nlargest(8, "rank_change")
+            .assign(direction="New index ranks more isolated"),
+            df[(df["old_score"] >= 20) | (df["eari"] >= 20)]
+            .nsmallest(8, "rank_change")
+            .assign(direction="New index ranks less isolated"),
+        ], ignore_index=True)
+    else:
+        top20_changes = pd.DataFrame(columns=change_cols)
+        movers = pd.DataFrame(columns=change_cols)
+        top20_changes.to_csv(
+            tables / f"{scoped_name('index_top20_changes', slug)}.csv",
+            index=False, encoding="utf-8-sig",
+        )
+    movers[change_cols].to_csv(tables / f"{scoped_name('index_spike_top_movers', slug)}.csv", index=False, encoding="utf-8-sig")
 
-    df.to_csv(tables / "index_spike_douars.csv", index=False, encoding="utf-8-sig")
+    df.to_csv(tables / f"{scoped_name('index_spike_douars', slug)}.csv", index=False, encoding="utf-8-sig")
 
     summary = {
-        "pilot": "Chefchaouen",
+        "pilot": province,
         "n_douars_total": int(len(demand_all)),
         "n_douars_located": int(len(df)),
         "douars_unlocated": int(len(demand_all) - len(df)),
@@ -438,7 +480,7 @@ def main() -> None:
         "population": int(df["population"].sum()),
         "weights": EARI_WEIGHTS,
         "trip_frequency": TRIP_FREQUENCY,
-        "old_recomputed_max_abs_diff": round(old_max_diff, 4),
+        "old_recomputed_max_abs_diff": round(old_max_diff, 4) if old_max_diff is not None else None,
         "old_score_available_n": int(df["old_score_raw"].notna().sum()),
         "old_score_reconstructed_n": int(df["old_score_reconstructed"].sum()),
         "old": {
@@ -457,11 +499,13 @@ def main() -> None:
             "flag_60_population": int(df.loc[df["eari"] >= 60, "population"].sum()),
         },
         "comparison": {
-            "spearman": round(spearman, 3),
-            "pearson": round(pearson, 3),
-            "top20_overlap": int(top20_overlap),
-            "top50_overlap": int(top50_overlap),
-            "top20pct_overlap": int(top20pct_overlap),
+            "spearman": round(spearman, 3) if spearman is not None else None,
+            "pearson": round(pearson, 3) if pearson is not None else None,
+            "top20_overlap": int(top20_overlap) if top20_overlap is not None else None,
+            "top20_k": int(k20),
+            "top50_overlap": int(top50_overlap) if top50_overlap is not None else None,
+            "top50_k": int(k50),
+            "top20pct_overlap": int(top20pct_overlap) if top20pct_overlap is not None else None,
         },
         "service_bundle": {
             str(int(k)): {
@@ -504,33 +548,38 @@ def main() -> None:
             ["douar_code", "commune_fr", "direction", "old_score", "eari", "seasonal_gap_min", "service_bundle"]
         ].round(2).to_dict(orient="records"),
     }
-    (tables / "index_spike_summary.json").write_text(
-        json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8"
+    summary_name = scoped_name("index_spike_summary", slug)
+    (tables / f"{summary_name}.json").write_text(
+        json.dumps(json_safe(summary), indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8"
     )
 
-    plot_points(df, "old_score", "Old isolation score — time deficit + vulnerability",
-                maps / "index_old.png", cmap="YlOrRd", vmin=0, vmax=100,
-                label="R1 isolation score (0–100)")
-    plot_points(df, "eari", "EARI — access + seasonality + capacity + need",
-                maps / "index_eari.png", cmap="YlOrRd", vmin=0, vmax=100,
-                label="EARI (0–100)")
-    plot_points(df, "pct_change", "Rank change — EARI vs old index (percentile points)",
-                maps / "index_difference.png", cmap="RdBu_r", vmin=-50, vmax=50,
+    plot_points(df, "old_score", f"{province} — ancien score d'isolement",
+                maps / scoped_name("index_old", slug), province=province, slug=slug,
+                cmap="YlOrRd", vmin=0, vmax=100, label="R1 isolation score (0–100)")
+    plot_points(df, "eari", f"{province} — EARI",
+                maps / scoped_name("index_eari", slug), province=province, slug=slug,
+                cmap="YlOrRd", vmin=0, vmax=100, label="EARI (0–100)")
+    plot_points(df, "pct_change", f"{province} — variation de rang EARI",
+                maps / scoped_name("index_difference", slug), province=province, slug=slug,
+                cmap="RdBu_r", vmin=-50, vmax=50,
                 label="Percentile change (positive = EARI ranks more isolated)")
-    plot_service_bundle(df, maps / "index_service_bundle.png")
-    plot_equity_groups(df, maps / "index_equity_groups.png")
+    plot_service_bundle(df, maps / scoped_name("index_service_bundle", slug), province, slug)
+    plot_equity_groups(df, maps / scoped_name("index_equity_groups", slug), province, slug)
 
     print(f"old: mean {summary['old']['mean']} | median {summary['old']['median']} | flag60 {summary['old']['flag_60_n']}")
     print(f"EARI: mean {summary['eari']['mean']} | median {summary['eari']['median']} | top20 threshold {summary['eari']['top20_threshold']}")
-    print(f"Spearman {spearman:.3f} | top20 overlap {top20_overlap}/20 | top50 {top50_overlap}/50")
+    if has_index:
+        print(f"Spearman {spearman:.3f} | top20 overlap {top20_overlap}/{k20} | top50 {top50_overlap}/{k50}")
+    else:
+        print("Index comparison unavailable: old score and EARI are NaN for this province")
     print("\nEquity groups:")
     print(equity_df.to_string(index=False))
     print("\nR2 8M/60 equity comparison:")
     print(rpm.to_string(index=False))
-    print(f"\nwrote {tables / 'index_spike_summary.json'}")
-    print(f"wrote {maps / 'index_old.png'}")
-    print(f"wrote {maps / 'index_eari.png'}")
-    print(f"wrote {maps / 'index_difference.png'}")
+    print(f"\nwrote {tables / f'{summary_name}.json'}")
+    print(f"wrote {maps / (scoped_name('index_old', slug) + '.png')}")
+    print(f"wrote {maps / (scoped_name('index_eari', slug) + '.png')}")
+    print(f"wrote {maps / (scoped_name('index_difference', slug) + '.png')}")
 
 
 if __name__ == "__main__":

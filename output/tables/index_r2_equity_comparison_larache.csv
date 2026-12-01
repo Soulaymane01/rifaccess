@@ -1,0 +1,10 @@
+﻿equity_group,plan,coverage_gain_pp,people_reached,group_population,group_baseline_60min_pct,group_newly_covered,sites_selected,selected_communes
+vulnerability Q5 (current),efficient,1.84,3122,36594,95.7,705,2,Boujedyane;Rissana Chamalia
+vulnerability Q5 (current),balanced,1.84,3122,36594,95.7,705,2,Boujedyane;Rissana Chamalia
+vulnerability Q5 (current),equity_first,1.2,2025,36594,95.7,991,2,Boujedyane;Zouada
+EARI top 20%,efficient,1.84,3122,20993,71.7,3122,2,Boujedyane;Rissana Chamalia
+EARI top 20%,balanced,1.84,3122,20993,71.7,3122,2,Boujedyane;Rissana Chamalia
+EARI top 20%,equity_first,1.84,3122,20993,71.7,3122,2,Boujedyane;Rissana Chamalia
+vulnerability ∩ EARI,efficient,1.84,3122,4609,65.9,705,2,Boujedyane;Rissana Chamalia
+vulnerability ∩ EARI,balanced,1.84,3122,4609,65.9,705,2,Boujedyane;Rissana Chamalia
+vulnerability ∩ EARI,equity_first,1.2,2025,4609,65.9,991,2,Boujedyane;Zouada

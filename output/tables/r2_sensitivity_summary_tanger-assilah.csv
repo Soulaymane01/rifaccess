@@ -1,0 +1,17 @@
+﻿,,,coverage_gain_pp,coverage_gain_pp,coverage_gain_pp,most_vulnerable_newly_covered,most_vulnerable_newly_covered,most_vulnerable_newly_covered,people_reached,people_reached,people_reached
+objective,,,balanced,efficient,equity_first,balanced,efficient,equity_first,balanced,efficient,equity_first
+scenario,factor,value,,,,,,,,,
+base,reference,8M / 60min / 4M,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+budget_6.4M,budget_mad,6400000,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+budget_9.6M,budget_mad,9600000,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+confidence_high,demand_confidence,high,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+cost_3.2M,cost_per_site_mad,3200000,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+cost_4.8M,cost_per_site_mad,4800000,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+equal_douar_weights,demand_mode,equal,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+equity_eari_top20,equity_group,eari_top20,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+equity_vulnerability_q5,equity_group,vulnerability_q5,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+summer_season,season,summer,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+threshold_45,threshold_min,45,0.1,0.1,0.1,0.0,0.0,0.0,91.0,91.0,91.0
+threshold_75,threshold_min,75,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+vuln_weight_0.25,vuln_weight,0.25,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+vuln_weight_0.75,vuln_weight,0.75,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0

@@ -1,0 +1,46 @@
+﻿plan_id,site_id,commune_name_fr,constraint_status,newly_assigned_population,douars,threshold_min,objective,supply_weight_assumption,demand_per_supply,pressure_vs_existing_median,overload_flag
+balanced_12M_120min,M2-0399,Zaitoune,eligible,3281.0,7,120,balanced,0.5,6562.0,0.5581830554610412,0
+balanced_12M_60min,M2-0411,Zaouiat Sidi Kacem,eligible,711.0,3,60,balanced,0.5,1422.0,0.12095951003742769,0
+balanced_12M_60min,M2-0399,Zaitoune,eligible,677.0,6,60,balanced,0.5,1354.0,0.11517522966995576,0
+balanced_12M_60min,M2-0238,Saddina,eligible,476.0,1,60,balanced,0.5,952.0,0.08097992514460702,0
+balanced_12M_90min,M2-0383,Bni Said,eligible,1561.0,6,90,balanced,0.5,3122.0,0.2655665192242259,0
+balanced_12M_90min,M2-0305,Al Hamra,eligible,936.0,1,90,balanced,0.5,1872.0,0.159237835998639,0
+balanced_12M_90min,M2-0091,Bghaghza,eligible,329.0,2,90,balanced,0.5,658.0,0.05597141884994896,0
+balanced_4M_120min,M2-0399,Zaitoune,eligible,3281.0,7,120,balanced,0.5,6562.0,0.5581830554610412,0
+balanced_4M_60min,M2-0238,Saddina,eligible,476.0,1,60,balanced,0.5,952.0,0.08097992514460702,0
+balanced_4M_90min,M2-0091,Bghaghza,eligible,329.0,2,90,balanced,0.5,658.0,0.05597141884994896,0
+balanced_8M_120min,M2-0399,Zaitoune,eligible,3281.0,7,120,balanced,0.5,6562.0,0.5581830554610412,0
+balanced_8M_60min,M2-0410,Zaouiat Sidi Kacem,eligible,929.0,3,60,balanced,0.5,1858.0,0.15804695474651242,0
+balanced_8M_60min,M2-0238,Saddina,eligible,476.0,1,60,balanced,0.5,952.0,0.08097992514460702,0
+balanced_8M_90min,M2-0383,Bni Said,eligible,1561.0,6,90,balanced,0.5,3122.0,0.2655665192242259,0
+balanced_8M_90min,M2-0091,Bghaghza,eligible,329.0,2,90,balanced,0.5,658.0,0.05597141884994896,0
+efficient_12M_120min,M2-0399,Zaitoune,eligible,3281.0,7,120,efficient,0.5,6562.0,0.5581830554610412,0
+efficient_12M_60min,M2-0410,Zaouiat Sidi Kacem,eligible,929.0,3,60,efficient,0.5,1858.0,0.15804695474651242,0
+efficient_12M_60min,M2-0399,Zaitoune,eligible,677.0,6,60,efficient,0.5,1354.0,0.11517522966995576,0
+efficient_12M_60min,M2-0356,Bni Leit,flagged_near_river_100m,519.0,1,60,efficient,0.5,1038.0,0.08829533855052739,0
+efficient_12M_90min,M2-0383,Bni Said,eligible,1561.0,6,90,efficient,0.5,3122.0,0.2655665192242259,0
+efficient_12M_90min,M2-0305,Al Hamra,eligible,936.0,1,90,efficient,0.5,1872.0,0.159237835998639,0
+efficient_12M_90min,M2-0401,Zaitoune,eligible,677.0,6,90,efficient,0.5,1354.0,0.11517522966995576,0
+efficient_4M_120min,M2-0399,Zaitoune,eligible,3281.0,7,120,efficient,0.5,6562.0,0.5581830554610412,0
+efficient_4M_60min,M2-0410,Zaouiat Sidi Kacem,eligible,929.0,3,60,efficient,0.5,1858.0,0.15804695474651242,0
+efficient_4M_90min,M2-0383,Bni Said,eligible,1561.0,6,90,efficient,0.5,3122.0,0.2655665192242259,0
+efficient_8M_120min,M2-0399,Zaitoune,eligible,3281.0,7,120,efficient,0.5,6562.0,0.5581830554610412,0
+efficient_8M_60min,M2-0410,Zaouiat Sidi Kacem,eligible,929.0,3,60,efficient,0.5,1858.0,0.15804695474651242,0
+efficient_8M_60min,M2-0399,Zaitoune,eligible,677.0,6,60,efficient,0.5,1354.0,0.11517522966995576,0
+efficient_8M_90min,M2-0383,Bni Said,eligible,1561.0,6,90,efficient,0.5,3122.0,0.2655665192242259,0
+efficient_8M_90min,M2-0305,Al Hamra,eligible,936.0,1,90,efficient,0.5,1872.0,0.159237835998639,0
+equity_first_12M_120min,M2-0399,Zaitoune,eligible,3281.0,7,120,equity_first,0.5,6562.0,0.5581830554610412,0
+equity_first_12M_60min,M2-0411,Zaouiat Sidi Kacem,eligible,711.0,3,60,equity_first,0.5,1422.0,0.12095951003742769,0
+equity_first_12M_60min,M2-0238,Saddina,eligible,476.0,1,60,equity_first,0.5,952.0,0.08097992514460702,0
+equity_first_12M_60min,M2-0117,Bni Harchen,eligible,382.0,1,60,equity_first,0.5,764.0,0.06498809118747874,0
+equity_first_12M_90min,M2-0383,Bni Said,eligible,1561.0,6,90,equity_first,0.5,3122.0,0.2655665192242259,0
+equity_first_12M_90min,M2-0091,Bghaghza,eligible,329.0,2,90,equity_first,0.5,658.0,0.05597141884994896,0
+equity_first_12M_90min,M2-0099,Bni Harchen,eligible,221.0,1,90,equity_first,0.5,442.0,0.03759782238856754,0
+equity_first_4M_120min,M2-0399,Zaitoune,eligible,3281.0,7,120,equity_first,0.5,6562.0,0.5581830554610412,0
+equity_first_4M_60min,M2-0238,Saddina,eligible,476.0,1,60,equity_first,0.5,952.0,0.08097992514460702,0
+equity_first_4M_90min,M2-0091,Bghaghza,eligible,329.0,2,90,equity_first,0.5,658.0,0.05597141884994896,0
+equity_first_8M_120min,M2-0399,Zaitoune,eligible,3281.0,7,120,equity_first,0.5,6562.0,0.5581830554610412,0
+equity_first_8M_60min,M2-0238,Saddina,eligible,476.0,1,60,equity_first,0.5,952.0,0.08097992514460702,0
+equity_first_8M_60min,M2-0117,Bni Harchen,eligible,382.0,1,60,equity_first,0.5,764.0,0.06498809118747874,0
+equity_first_8M_90min,M2-0091,Bghaghza,eligible,329.0,2,90,equity_first,0.5,658.0,0.05597141884994896,0
+equity_first_8M_90min,M2-0099,Bni Harchen,eligible,221.0,1,90,equity_first,0.5,442.0,0.03759782238856754,0

@@ -1,0 +1,19 @@
+﻿facility_id,assigned_population,population_within_60,douars,name,category,stage05_supply_weight,demand_per_supply,within60_per_supply,pressure_rank,source
+TTH-HEA-0116,17859.0,15909.0,21,Beni Hassan (CSR-2),CSR-2,0.5,35718.0,31818.0,1,capacity_table
+TTH-HEA-0111,13495.0,13402.0,31,Amzal (CSR-1),CSR-1,0.5,26990.0,26804.0,2,capacity_table
+TTH-HEA-0113,11626.0,11626.0,13,Azla     (CSR-1),CSR-1,0.5,23252.0,23252.0,3,capacity_table
+TTH-HEA-0115,11538.0,11093.0,48,Tassift (Amsa) (CSR-1),CSR-1,0.5,23076.0,22186.0,4,capacity_table
+TTH-HEA-0108,9923.0,9923.0,8,Mallalienne (CSR-1),CSR-1,0.5,19846.0,19846.0,5,capacity_table
+TTH-HEA-0114,8795.0,5786.0,6,Zaitoun (Beni Salah) (CSR-1),CSR-1,0.5,17590.0,11572.0,6,capacity_table
+TTH-HEA-0112,8585.0,8109.0,19,Souk Kdim (CSR-1),CSR-1,0.5,17170.0,16218.0,7,capacity_table
+TTH-HEA-0105,7970.0,6971.0,49,,,0.5,15940.0,13942.0,8,nearest_facility_not_in_capacity_table
+TTH-HEA-0110,7079.0,6900.0,32,Bni Idder (CSR-1),CSR-1,0.5,14158.0,13800.0,9,capacity_table
+TTH-HEA-0273,4677.0,553.0,11,المركز الطبي,unclassified_osm,0.5,9354.0,1106.0,10,capacity_table
+TTH-HEA-0109,4626.0,4626.0,9,Saddina (CSR-1),CSR-1,0.5,9252.0,9252.0,11,capacity_table
+TTH-HEA-0055,4582.0,1893.0,22,,,0.5,9164.0,3786.0,12,nearest_facility_not_in_capacity_table
+TTH-HEA-0320,4515.0,4515.0,7,Cabinet de Cardiologie Dr. Chaoui Alae,unclassified_osm,0.5,9030.0,9030.0,13,capacity_table
+TTH-HEA-0366,3200.0,1623.0,8,,,0.5,6400.0,3246.0,14,nearest_facility_not_in_capacity_table
+TTH-HEA-0117,2918.0,2399.0,4,Timizar (CSR-1),CSR-1,0.5,5836.0,4798.0,15,capacity_table
+TTH-HEA-0062,2365.0,2365.0,5,,,0.5,4730.0,4730.0,16,nearest_facility_not_in_capacity_table
+TTH-HEA-0076,996.0,996.0,5,,,0.5,1992.0,1992.0,17,nearest_facility_not_in_capacity_table
+TTH-HEA-0073,817.0,817.0,4,,,0.5,1634.0,1634.0,18,nearest_facility_not_in_capacity_table

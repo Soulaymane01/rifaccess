@@ -1,0 +1,472 @@
+{
+  "pilot": "Tétouan",
+  "n_douars_total": 406,
+  "n_douars_located": 302,
+  "douars_unlocated": 104,
+  "population_total": 171854,
+  "population_located": 125566,
+  "population_unlocated": 46288,
+  "n_douars": 302,
+  "population": 125566,
+  "weights": {
+    "access_deficit": 1.0,
+    "seasonal_penalty": 0.2,
+    "capacity_gap": 0.1
+  },
+  "trip_frequency": {
+    "primary_school": 180,
+    "college": 180,
+    "health_centre": 2,
+    "hospital": 1
+  },
+  "old_recomputed_max_abs_diff": 11.3598,
+  "old_score_available_n": 213,
+  "old_score_reconstructed_n": 89,
+  "old": {
+    "mean": 8.17,
+    "median": 0.0,
+    "p90": 29.95,
+    "flag_60_n": 13,
+    "flag_60_population": 6035
+  },
+  "eari": {
+    "mean": 14.26,
+    "median": 6.76,
+    "p90": 42.47,
+    "top20_threshold": 16.12,
+    "flag_60_n": 20,
+    "flag_60_population": 10539
+  },
+  "comparison": {
+    "spearman": 0.869,
+    "pearson": 0.984,
+    "top20_overlap": 20,
+    "top50_overlap": 47,
+    "top20pct_overlap": 56
+  },
+  "service_bundle": {
+    "0": {
+      "douars": 15,
+      "population": 3984
+    },
+    "1": {
+      "douars": 17,
+      "population": 10173
+    },
+    "2": {
+      "douars": 17,
+      "population": 3505
+    },
+    "3": {
+      "douars": 30,
+      "population": 9091
+    },
+    "4": {
+      "douars": 44,
+      "population": 9894
+    },
+    "5": {
+      "douars": 179,
+      "population": 88919
+    }
+  },
+  "seasonal": {
+    "median_gap_min": 7.4,
+    "p90_gap_min": 22.0,
+    "max_gap_min": 262.9,
+    "share_gt_30min_pct": 7.0
+  },
+  "capacity": {
+    "e2sfca_median": 1.6,
+    "e2sfca_p90": 8.56
+  },
+  "abi": {
+    "total_person_hours_per_year": 1891024,
+    "per_capita_person_hours": 15.1,
+    "school_share_pct": 96.1
+  },
+  "equity_groups": [
+    {
+      "group": "Vulnerability Q5 (current)",
+      "n": 61,
+      "population": 19379,
+      "baseline_60min_pct": 91.3,
+      "mean_old": 6.7,
+      "mean_eari": 13.0,
+      "mean_vulnerability": 0.85,
+      "population_beyond_60min": 1680
+    },
+    {
+      "group": "EARI top 20%",
+      "n": 61,
+      "population": 20824,
+      "baseline_60min_pct": 22.9,
+      "mean_old": 35.2,
+      "mean_eari": 46.4,
+      "mean_vulnerability": 0.48,
+      "population_beyond_60min": 16060
+    },
+    {
+      "group": "Vulnerability ∩ EARI",
+      "n": 13,
+      "population": 4281,
+      "baseline_60min_pct": 60.8,
+      "mean_old": 25.1,
+      "mean_eari": 36.8,
+      "mean_vulnerability": 0.83,
+      "population_beyond_60min": 1680
+    }
+  ],
+  "r2_equity_comparison": [
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "efficient",
+      "coverage_gain_pp": 1.28,
+      "people_reached": 1606,
+      "group_population": 19379,
+      "group_baseline_60min_pct": 91.3,
+      "group_newly_covered": 0,
+      "sites_selected": 2,
+      "selected_communes": "Zaitoune;Zaouiat Sidi Kacem"
+    },
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "balanced",
+      "coverage_gain_pp": 1.12,
+      "people_reached": 1405,
+      "group_population": 19379,
+      "group_baseline_60min_pct": 91.3,
+      "group_newly_covered": 476,
+      "sites_selected": 2,
+      "selected_communes": "Saddina;Zaouiat Sidi Kacem"
+    },
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "equity_first",
+      "coverage_gain_pp": 0.68,
+      "people_reached": 858,
+      "group_population": 19379,
+      "group_baseline_60min_pct": 91.3,
+      "group_newly_covered": 858,
+      "sites_selected": 2,
+      "selected_communes": "Bni Harchen;Saddina"
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "efficient",
+      "coverage_gain_pp": 1.28,
+      "people_reached": 1606,
+      "group_population": 20824,
+      "group_baseline_60min_pct": 22.9,
+      "group_newly_covered": 1606,
+      "sites_selected": 2,
+      "selected_communes": "Zaitoune;Zaouiat Sidi Kacem"
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "balanced",
+      "coverage_gain_pp": 1.28,
+      "people_reached": 1606,
+      "group_population": 20824,
+      "group_baseline_60min_pct": 22.9,
+      "group_newly_covered": 1606,
+      "sites_selected": 2,
+      "selected_communes": "Zaitoune;Zaouiat Sidi Kacem"
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "equity_first",
+      "coverage_gain_pp": 1.28,
+      "people_reached": 1606,
+      "group_population": 20824,
+      "group_baseline_60min_pct": 22.9,
+      "group_newly_covered": 1606,
+      "sites_selected": 2,
+      "selected_communes": "Zaitoune;Zaouiat Sidi Kacem"
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "efficient",
+      "coverage_gain_pp": 1.28,
+      "people_reached": 1606,
+      "group_population": 4281,
+      "group_baseline_60min_pct": 60.8,
+      "group_newly_covered": 0,
+      "sites_selected": 2,
+      "selected_communes": "Zaitoune;Zaouiat Sidi Kacem"
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "balanced",
+      "coverage_gain_pp": 1.12,
+      "people_reached": 1405,
+      "group_population": 4281,
+      "group_baseline_60min_pct": 60.8,
+      "group_newly_covered": 476,
+      "sites_selected": 2,
+      "selected_communes": "Saddina;Zaouiat Sidi Kacem"
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "equity_first",
+      "coverage_gain_pp": 0.68,
+      "people_reached": 858,
+      "group_population": 4281,
+      "group_baseline_60min_pct": 60.8,
+      "group_newly_covered": 858,
+      "sites_selected": 2,
+      "selected_communes": "Bni Harchen;Saddina"
+    }
+  ],
+  "confidence": {
+    "high": {
+      "n": 223,
+      "population": 96216,
+      "mean_old": 6.8,
+      "mean_eari": 12.5,
+      "mean_access_deficit": 0.076,
+      "mean_seasonal_penalty": 0.16,
+      "mean_capacity_gap": 0.466
+    },
+    "medium": {
+      "n": 79,
+      "population": 29350,
+      "mean_old": 12.1,
+      "mean_eari": 19.2,
+      "mean_access_deficit": 0.148,
+      "mean_seasonal_penalty": 0.236,
+      "mean_capacity_gap": 0.589
+    },
+    "unlocated": {
+      "n": 104,
+      "population": 46288,
+      "mean_old": null,
+      "mean_eari": null,
+      "mean_access_deficit": null,
+      "mean_seasonal_penalty": null,
+      "mean_capacity_gap": null
+    }
+  },
+  "top_movers": [
+    {
+      "douar_code": "5710305202014",
+      "commune_fr": "Bghaghza",
+      "direction": "New index ranks more isolated",
+      "old_score": 8.26,
+      "eari": 20.0,
+      "rank_change": 9
+    },
+    {
+      "douar_code": "5710311202025",
+      "commune_fr": "Bni Idder",
+      "direction": "New index ranks more isolated",
+      "old_score": 18.19,
+      "eari": 29.9,
+      "rank_change": 5
+    },
+    {
+      "douar_code": "5710321201022",
+      "commune_fr": "Sahtryine",
+      "direction": "New index ranks more isolated",
+      "old_score": 13.36,
+      "eari": 26.14,
+      "rank_change": 5
+    },
+    {
+      "douar_code": "5710525208022",
+      "commune_fr": "Zaouiat Sidi Kacem",
+      "direction": "New index ranks more isolated",
+      "old_score": 15.72,
+      "eari": 28.06,
+      "rank_change": 5
+    },
+    {
+      "douar_code": "5710305202010",
+      "commune_fr": "Bghaghza",
+      "direction": "New index ranks more isolated",
+      "old_score": 52.93,
+      "eari": 71.66,
+      "rank_change": 4
+    },
+    {
+      "douar_code": "5710307204011",
+      "commune_fr": "Bni Harchen",
+      "direction": "New index ranks more isolated",
+      "old_score": 72.81,
+      "eari": 92.88,
+      "rank_change": 4
+    },
+    {
+      "douar_code": "5710317203002",
+      "commune_fr": "Saddina",
+      "direction": "New index ranks more isolated",
+      "old_score": 14.38,
+      "eari": 26.67,
+      "rank_change": 4
+    },
+    {
+      "douar_code": "5710515203025",
+      "commune_fr": "Bni Said",
+      "direction": "New index ranks more isolated",
+      "old_score": 16.25,
+      "eari": 28.27,
+      "rank_change": 4
+    },
+    {
+      "douar_code": "5710311202029",
+      "commune_fr": "Bni Idder",
+      "direction": "New index ranks less isolated",
+      "old_score": 18.96,
+      "eari": 24.45,
+      "rank_change": -13
+    },
+    {
+      "douar_code": "5710505203005",
+      "commune_fr": "Al Oued",
+      "direction": "New index ranks less isolated",
+      "old_score": 75.03,
+      "eari": 75.03,
+      "rank_change": -7
+    },
+    {
+      "douar_code": "5710523202006",
+      "commune_fr": "Zaitoune",
+      "direction": "New index ranks less isolated",
+      "old_score": 65.94,
+      "eari": 69.83,
+      "rank_change": -7
+    },
+    {
+      "douar_code": "5710305202005",
+      "commune_fr": "Bghaghza",
+      "direction": "New index ranks less isolated",
+      "old_score": 23.57,
+      "eari": 29.65,
+      "rank_change": -4
+    },
+    {
+      "douar_code": "5710311202010",
+      "commune_fr": "Bni Idder",
+      "direction": "New index ranks less isolated",
+      "old_score": 18.19,
+      "eari": 27.82,
+      "rank_change": -4
+    },
+    {
+      "douar_code": "5710523202002",
+      "commune_fr": "Zaitoune",
+      "direction": "New index ranks less isolated",
+      "old_score": 58.6,
+      "eari": 65.05,
+      "rank_change": -4
+    },
+    {
+      "douar_code": "5710505205005",
+      "commune_fr": "Al Oued",
+      "direction": "New index ranks less isolated",
+      "old_score": 82.93,
+      "eari": 82.93,
+      "rank_change": -3
+    },
+    {
+      "douar_code": "5710523201005",
+      "commune_fr": "Zaitoune",
+      "direction": "New index ranks less isolated",
+      "old_score": 15.82,
+      "eari": 26.03,
+      "rank_change": -3
+    }
+  ],
+  "top20_changes": [
+    {
+      "douar_code": "5710515203004",
+      "commune_fr": "Bni Said",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 7.43,
+      "eari": 18.12,
+      "seasonal_gap_min": 13.96,
+      "service_bundle": 2
+    },
+    {
+      "douar_code": "5710305202014",
+      "commune_fr": "Bghaghza",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 8.26,
+      "eari": 20.0,
+      "seasonal_gap_min": 17.18,
+      "service_bundle": 3
+    },
+    {
+      "douar_code": "5710525208012",
+      "commune_fr": "Zaouiat Sidi Kacem",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 7.23,
+      "eari": 18.12,
+      "seasonal_gap_min": 12.25,
+      "service_bundle": 3
+    },
+    {
+      "douar_code": "5710515203012",
+      "commune_fr": "Bni Said",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 8.73,
+      "eari": 18.53,
+      "seasonal_gap_min": 10.72,
+      "service_bundle": 3
+    },
+    {
+      "douar_code": "5710307204012",
+      "commune_fr": "Bni Harchen",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 9.32,
+      "eari": 17.6,
+      "seasonal_gap_min": 14.72,
+      "service_bundle": 3
+    },
+    {
+      "douar_code": "5710307204010",
+      "commune_fr": "Bni Harchen",
+      "direction": "Left the EARI top 20%",
+      "old_score": 11.0,
+      "eari": 16.03,
+      "seasonal_gap_min": 9.35,
+      "service_bundle": 4
+    },
+    {
+      "douar_code": "5710307205011",
+      "commune_fr": "Bni Harchen",
+      "direction": "Left the EARI top 20%",
+      "old_score": 11.41,
+      "eari": 15.45,
+      "seasonal_gap_min": 9.62,
+      "service_bundle": 4
+    },
+    {
+      "douar_code": "5710307205008",
+      "commune_fr": "Bni Harchen",
+      "direction": "Left the EARI top 20%",
+      "old_score": 10.36,
+      "eari": 14.82,
+      "seasonal_gap_min": 12.33,
+      "service_bundle": 4
+    },
+    {
+      "douar_code": "5710305202003",
+      "commune_fr": "Bghaghza",
+      "direction": "Left the EARI top 20%",
+      "old_score": 14.76,
+      "eari": 15.66,
+      "seasonal_gap_min": 13.1,
+      "service_bundle": 4
+    },
+    {
+      "douar_code": "5710305201002",
+      "commune_fr": "Bghaghza",
+      "direction": "Left the EARI top 20%",
+      "old_score": 10.87,
+      "eari": 11.27,
+      "seasonal_gap_min": 12.9,
+      "service_bundle": 4
+    }
+  ]
+}

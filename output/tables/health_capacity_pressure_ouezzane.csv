@@ -1,0 +1,8 @@
+﻿facility_id,assigned_population,population_within_60,douars,name,category,stage05_supply_weight,demand_per_supply,within60_per_supply,pressure_rank,source
+TTH-HEA-0087,5674.0,5674.0,6,Asjen (CSR-1),CSR-1,0.5,11348.0,11348.0,1,capacity_table
+TTH-HEA-0099,2816.0,2816.0,3,Teroual (CSR-2),CSR-2,0.5,5632.0,5632.0,2,capacity_table
+TTH-HEA-0088,767.0,767.0,3,Zaytouna (DR),DR,0.2,3835.0,3835.0,3,capacity_table
+TTH-HEA-0097,1382.0,1382.0,4,Sidi Ahmed Cherif (CSR-1),CSR-1,0.5,2764.0,2764.0,4,capacity_table
+TTH-HEA-0089,871.0,871.0,2,Brikcha    (CSR-2),CSR-2,0.5,1742.0,1742.0,5,capacity_table
+TTH-HEA-0047,207.0,207.0,1,,,0.5,414.0,414.0,6,nearest_facility_not_in_capacity_table
+TTH-HEA-0100,142.0,142.0,1,Zghira (CSR-2),CSR-2,0.5,284.0,284.0,7,capacity_table

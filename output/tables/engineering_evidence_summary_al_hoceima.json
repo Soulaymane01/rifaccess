@@ -1,0 +1,22 @@
+{
+  "m1": {
+    "best_mae": "Ridge",
+    "best_mae_value": 17.559,
+    "best_rank": "Ridge",
+    "note": "Ridge(alpha=1.0) is compared with LightGBM, random forest and HistGradientBoosting under GroupKFold by commune. R1 is a ranking/prioritisation layer, so MAE and rank stability are the decision-relevant metrics."
+  },
+  "m2_health": {
+    "best_auc": "LightGBM",
+    "best_auc_value": 0.968,
+    "best_ap_value": 0.734
+  },
+  "m2_school": {
+    "skipped": true,
+    "reason": "Al Hoceima: school M2 training is unavailable because HCP 7-12 demand could not be allocated (missing share_under_15)."
+  },
+  "decision": {
+    "scenario": "8M MAD, 60 min, 4M MAD per site",
+    "best_coverage": "MCLP efficient",
+    "note": "MCLP guarantees the optimum under budget, commune and equity constraints. Greedy max coverage coincides here at k=2, but has no optimality guarantee and cannot encode the equity floor. p-median optimises mean time, not the 60-min coverage threshold. M2 top-k is not a decision algorithm."
+  }
+}

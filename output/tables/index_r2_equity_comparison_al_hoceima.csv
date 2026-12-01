@@ -1,0 +1,10 @@
+﻿equity_group,plan,coverage_gain_pp,people_reached,group_population,group_baseline_60min_pct,group_newly_covered,sites_selected,selected_communes
+vulnerability Q5 (current),efficient,8.01,14018,0,,0,2,Abdelghaya Souahel;Bni Bchir
+vulnerability Q5 (current),balanced,8.01,14018,0,,0,2,Abdelghaya Souahel;Bni Bchir
+vulnerability Q5 (current),equity_first,8.01,14018,0,,0,2,Abdelghaya Souahel;Bni Bchir
+EARI top 20%,efficient,8.01,14018,0,,0,2,Abdelghaya Souahel;Bni Bchir
+EARI top 20%,balanced,8.01,14018,0,,0,2,Abdelghaya Souahel;Bni Bchir
+EARI top 20%,equity_first,8.01,14018,0,,0,2,Abdelghaya Souahel;Bni Bchir
+vulnerability ∩ EARI,efficient,8.01,14018,0,,0,2,Abdelghaya Souahel;Bni Bchir
+vulnerability ∩ EARI,balanced,8.01,14018,0,,0,2,Abdelghaya Souahel;Bni Bchir
+vulnerability ∩ EARI,equity_first,8.01,14018,0,,0,2,Abdelghaya Souahel;Bni Bchir

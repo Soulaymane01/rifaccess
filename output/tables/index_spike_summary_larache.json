@@ -1,0 +1,454 @@
+{
+  "pilot": "Larache",
+  "n_douars_total": 439,
+  "n_douars_located": 329,
+  "douars_unlocated": 110,
+  "population_total": 233041,
+  "population_located": 169260,
+  "population_unlocated": 63781,
+  "n_douars": 329,
+  "population": 169260,
+  "weights": {
+    "access_deficit": 1.0,
+    "seasonal_penalty": 0.2,
+    "capacity_gap": 0.1
+  },
+  "trip_frequency": {
+    "primary_school": 180,
+    "college": 180,
+    "health_centre": 2,
+    "hospital": 1
+  },
+  "old_recomputed_max_abs_diff": 7.3417,
+  "old_score_available_n": 257,
+  "old_score_reconstructed_n": 72,
+  "old": {
+    "mean": 3.46,
+    "median": 0.0,
+    "p90": 12.34,
+    "flag_60_n": 0,
+    "flag_60_population": 0
+  },
+  "eari": {
+    "mean": 9.66,
+    "median": 6.4,
+    "p90": 19.38,
+    "top20_threshold": 12.85,
+    "flag_60_n": 3,
+    "flag_60_population": 793
+  },
+  "comparison": {
+    "spearman": 0.736,
+    "pearson": 0.97,
+    "top20_overlap": 18,
+    "top50_overlap": 46,
+    "top20pct_overlap": 62
+  },
+  "service_bundle": {
+    "0": {
+      "douars": 5,
+      "population": 1023
+    },
+    "1": {
+      "douars": 8,
+      "population": 1511
+    },
+    "2": {
+      "douars": 10,
+      "population": 3270
+    },
+    "3": {
+      "douars": 23,
+      "population": 8179
+    },
+    "4": {
+      "douars": 75,
+      "population": 23532
+    },
+    "5": {
+      "douars": 208,
+      "population": 131745
+    }
+  },
+  "seasonal": {
+    "median_gap_min": 6.2,
+    "p90_gap_min": 13.4,
+    "max_gap_min": 34.4,
+    "share_gt_30min_pct": 1.2
+  },
+  "capacity": {
+    "e2sfca_median": 0.69,
+    "e2sfca_p90": 5.94
+  },
+  "abi": {
+    "total_person_hours_per_year": 149921,
+    "per_capita_person_hours": 0.9,
+    "school_share_pct": 98.2
+  },
+  "equity_groups": [
+    {
+      "group": "Vulnerability Q5 (current)",
+      "n": 66,
+      "population": 36594,
+      "baseline_60min_pct": 95.7,
+      "mean_old": 3.4,
+      "mean_eari": 10.8,
+      "mean_vulnerability": 0.88,
+      "population_beyond_60min": 1572
+    },
+    {
+      "group": "EARI top 20%",
+      "n": 66,
+      "population": 20993,
+      "baseline_60min_pct": 71.7,
+      "mean_old": 15.8,
+      "mean_eari": 26.1,
+      "mean_vulnerability": 0.46,
+      "population_beyond_60min": 5938
+    },
+    {
+      "group": "Vulnerability ∩ EARI",
+      "n": 14,
+      "population": 4609,
+      "baseline_60min_pct": 65.9,
+      "mean_old": 14.2,
+      "mean_eari": 26.9,
+      "mean_vulnerability": 0.87,
+      "population_beyond_60min": 1572
+    }
+  ],
+  "r2_equity_comparison": [
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "efficient",
+      "coverage_gain_pp": 1.84,
+      "people_reached": 3122,
+      "group_population": 36594,
+      "group_baseline_60min_pct": 95.7,
+      "group_newly_covered": 705,
+      "sites_selected": 2,
+      "selected_communes": "Boujedyane;Rissana Chamalia"
+    },
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "balanced",
+      "coverage_gain_pp": 1.84,
+      "people_reached": 3122,
+      "group_population": 36594,
+      "group_baseline_60min_pct": 95.7,
+      "group_newly_covered": 705,
+      "sites_selected": 2,
+      "selected_communes": "Boujedyane;Rissana Chamalia"
+    },
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "equity_first",
+      "coverage_gain_pp": 1.2,
+      "people_reached": 2025,
+      "group_population": 36594,
+      "group_baseline_60min_pct": 95.7,
+      "group_newly_covered": 991,
+      "sites_selected": 2,
+      "selected_communes": "Boujedyane;Zouada"
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "efficient",
+      "coverage_gain_pp": 1.84,
+      "people_reached": 3122,
+      "group_population": 20993,
+      "group_baseline_60min_pct": 71.7,
+      "group_newly_covered": 3122,
+      "sites_selected": 2,
+      "selected_communes": "Boujedyane;Rissana Chamalia"
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "balanced",
+      "coverage_gain_pp": 1.84,
+      "people_reached": 3122,
+      "group_population": 20993,
+      "group_baseline_60min_pct": 71.7,
+      "group_newly_covered": 3122,
+      "sites_selected": 2,
+      "selected_communes": "Boujedyane;Rissana Chamalia"
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "equity_first",
+      "coverage_gain_pp": 1.84,
+      "people_reached": 3122,
+      "group_population": 20993,
+      "group_baseline_60min_pct": 71.7,
+      "group_newly_covered": 3122,
+      "sites_selected": 2,
+      "selected_communes": "Boujedyane;Rissana Chamalia"
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "efficient",
+      "coverage_gain_pp": 1.84,
+      "people_reached": 3122,
+      "group_population": 4609,
+      "group_baseline_60min_pct": 65.9,
+      "group_newly_covered": 705,
+      "sites_selected": 2,
+      "selected_communes": "Boujedyane;Rissana Chamalia"
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "balanced",
+      "coverage_gain_pp": 1.84,
+      "people_reached": 3122,
+      "group_population": 4609,
+      "group_baseline_60min_pct": 65.9,
+      "group_newly_covered": 705,
+      "sites_selected": 2,
+      "selected_communes": "Boujedyane;Rissana Chamalia"
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "equity_first",
+      "coverage_gain_pp": 1.2,
+      "people_reached": 2025,
+      "group_population": 4609,
+      "group_baseline_60min_pct": 65.9,
+      "group_newly_covered": 991,
+      "sites_selected": 2,
+      "selected_communes": "Boujedyane;Zouada"
+    }
+  ],
+  "confidence": {
+    "high": {
+      "n": 285,
+      "population": 149509,
+      "mean_old": 3.6,
+      "mean_eari": 9.8,
+      "mean_access_deficit": 0.046,
+      "mean_seasonal_penalty": 0.128,
+      "mean_capacity_gap": 0.493
+    },
+    "medium": {
+      "n": 44,
+      "population": 19751,
+      "mean_old": 2.3,
+      "mean_eari": 8.5,
+      "mean_access_deficit": 0.026,
+      "mean_seasonal_penalty": 0.105,
+      "mean_capacity_gap": 0.535
+    },
+    "unlocated": {
+      "n": 110,
+      "population": 63781,
+      "mean_old": null,
+      "mean_eari": null,
+      "mean_access_deficit": null,
+      "mean_seasonal_penalty": null,
+      "mean_capacity_gap": null
+    }
+  },
+  "top_movers": [
+    {
+      "douar_code": "3310705210001",
+      "commune_fr": "Laouamra",
+      "direction": "New index ranks more isolated",
+      "old_score": 15.61,
+      "eari": 29.42,
+      "rank_change": 6
+    },
+    {
+      "douar_code": "3310711210005",
+      "commune_fr": "Souk L'qolla",
+      "direction": "New index ranks more isolated",
+      "old_score": 11.64,
+      "eari": 21.98,
+      "rank_change": 6
+    },
+    {
+      "douar_code": "3310711210006",
+      "commune_fr": "Souk L'qolla",
+      "direction": "New index ranks more isolated",
+      "old_score": 10.62,
+      "eari": 20.08,
+      "rank_change": 6
+    },
+    {
+      "douar_code": "3310915205002",
+      "commune_fr": "Zaaroura",
+      "direction": "New index ranks more isolated",
+      "old_score": 12.31,
+      "eari": 22.88,
+      "rank_change": 6
+    },
+    {
+      "douar_code": "3310701202012",
+      "commune_fr": "Boujedyane",
+      "direction": "New index ranks more isolated",
+      "old_score": 15.73,
+      "eari": 29.33,
+      "rank_change": 4
+    },
+    {
+      "douar_code": "3310701203003",
+      "commune_fr": "Boujedyane",
+      "direction": "New index ranks more isolated",
+      "old_score": 17.84,
+      "eari": 33.7,
+      "rank_change": 3
+    },
+    {
+      "douar_code": "3310717206002",
+      "commune_fr": "Zouada",
+      "direction": "New index ranks more isolated",
+      "old_score": 28.2,
+      "eari": 45.0,
+      "rank_change": 3
+    },
+    {
+      "douar_code": "3311107202005",
+      "commune_fr": "Rissana Chamalia",
+      "direction": "New index ranks more isolated",
+      "old_score": 27.64,
+      "eari": 41.62,
+      "rank_change": 3
+    },
+    {
+      "douar_code": "3310711202007",
+      "commune_fr": "Souk L'qolla",
+      "direction": "New index ranks less isolated",
+      "old_score": 18.46,
+      "eari": 25.52,
+      "rank_change": -7
+    },
+    {
+      "douar_code": "3310701201011",
+      "commune_fr": "Boujedyane",
+      "direction": "New index ranks less isolated",
+      "old_score": 17.08,
+      "eari": 24.99,
+      "rank_change": -5
+    },
+    {
+      "douar_code": "3310711209005",
+      "commune_fr": "Souk L'qolla",
+      "direction": "New index ranks less isolated",
+      "old_score": 20.46,
+      "eari": 27.76,
+      "rank_change": -4
+    },
+    {
+      "douar_code": "3310913204003",
+      "commune_fr": "Tazroute",
+      "direction": "New index ranks less isolated",
+      "old_score": 28.83,
+      "eari": 35.39,
+      "rank_change": -4
+    },
+    {
+      "douar_code": "3310701201010",
+      "commune_fr": "Boujedyane",
+      "direction": "New index ranks less isolated",
+      "old_score": 28.7,
+      "eari": 40.14,
+      "rank_change": -2
+    },
+    {
+      "douar_code": "3310701202014",
+      "commune_fr": "Boujedyane",
+      "direction": "New index ranks less isolated",
+      "old_score": 16.08,
+      "eari": 27.36,
+      "rank_change": 0
+    },
+    {
+      "douar_code": "3310701203005",
+      "commune_fr": "Boujedyane",
+      "direction": "New index ranks less isolated",
+      "old_score": 36.19,
+      "eari": 51.07,
+      "rank_change": 0
+    },
+    {
+      "douar_code": "3310701205002",
+      "commune_fr": "Boujedyane",
+      "direction": "New index ranks less isolated",
+      "old_score": 14.05,
+      "eari": 24.69,
+      "rank_change": 0
+    }
+  ],
+  "top20_changes": [
+    {
+      "douar_code": "3311113211003",
+      "commune_fr": "Souk Tolba",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 2.44,
+      "eari": 15.01,
+      "seasonal_gap_min": 11.3,
+      "service_bundle": 4
+    },
+    {
+      "douar_code": "3310705209002",
+      "commune_fr": "Laouamra",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 3.89,
+      "eari": 16.53,
+      "seasonal_gap_min": 13.48,
+      "service_bundle": 3
+    },
+    {
+      "douar_code": "3310905209001",
+      "commune_fr": "Bni Garfett",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 2.49,
+      "eari": 12.99,
+      "seasonal_gap_min": 5.79,
+      "service_bundle": 4
+    },
+    {
+      "douar_code": "3310717202006",
+      "commune_fr": "Zouada",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 3.72,
+      "eari": 14.39,
+      "seasonal_gap_min": 6.93,
+      "service_bundle": 4
+    },
+    {
+      "douar_code": "3311111201007",
+      "commune_fr": "Sahel",
+      "direction": "Left the EARI top 20%",
+      "old_score": 4.35,
+      "eari": 11.02,
+      "seasonal_gap_min": 7.11,
+      "service_bundle": 4
+    },
+    {
+      "douar_code": "3310703203002",
+      "commune_fr": "Ksar Bjir",
+      "direction": "Left the EARI top 20%",
+      "old_score": 5.03,
+      "eari": 10.68,
+      "seasonal_gap_min": 7.56,
+      "service_bundle": 4
+    },
+    {
+      "douar_code": "3310913203007",
+      "commune_fr": "Tazroute",
+      "direction": "Left the EARI top 20%",
+      "old_score": 6.45,
+      "eari": 12.09,
+      "seasonal_gap_min": 9.86,
+      "service_bundle": 3
+    },
+    {
+      "douar_code": "3310913201003",
+      "commune_fr": "Tazroute",
+      "direction": "Left the EARI top 20%",
+      "old_score": 4.87,
+      "eari": 9.55,
+      "seasonal_gap_min": 6.32,
+      "service_bundle": 4
+    }
+  ]
+}

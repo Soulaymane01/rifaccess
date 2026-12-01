@@ -1,0 +1,12 @@
+﻿facility_id,assigned_population,population_within_60,douars,name,category,stage05_supply_weight,demand_per_supply,within60_per_supply,pressure_rank,source
+TTH-HEA-0104,24527.0,24527.0,23,Gouaret (CSR-1),CSR-1,0.5,49054.0,49054.0,1,capacity_table
+TTH-HEA-0330,18335.0,18335.0,3,Médecin,unclassified_osm,0.5,36670.0,36670.0,2,capacity_table
+TTH-HEA-0102,11298.0,11298.0,41,Had Gharbia (CSR-2),CSR-2,0.5,22596.0,22596.0,3,capacity_table
+TTH-HEA-0076,10732.0,10732.0,24,,,0.5,21464.0,21464.0,4,nearest_facility_not_in_capacity_table
+TTH-HEA-0339,5739.0,5739.0,2,Cabinet Medical,unclassified_osm,0.5,11478.0,11478.0,5,capacity_table
+TTH-HEA-0103,5621.0,5621.0,16,Mejlaou (CSR-1),CSR-1,0.5,11242.0,11242.0,6,capacity_table
+TTH-HEA-0101,5454.0,5454.0,12,Briech (CSR-1),CSR-1,0.5,10908.0,10908.0,7,capacity_table
+TTH-HEA-0105,3971.0,3971.0,20,Dar Chaoui (CSR-2),CSR-2,0.5,7942.0,7942.0,8,capacity_table
+TTH-HEA-0067,2336.0,2336.0,2,,,0.5,4672.0,4672.0,9,nearest_facility_not_in_capacity_table
+TTH-HEA-0062,1195.0,1195.0,5,,,0.5,2390.0,2390.0,10,nearest_facility_not_in_capacity_table
+TTH-HEA-0079,138.0,138.0,1,,,0.5,276.0,276.0,11,nearest_facility_not_in_capacity_table

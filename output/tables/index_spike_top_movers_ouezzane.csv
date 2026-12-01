@@ -1,0 +1,11 @@
+﻿douar_code,commune_fr,direction,population,confidence,old_score,eari,rank_old,rank_eari,rank_change,service_bundle,seasonal_gap_min,need,abi_total
+4051319203009,Zghira,New index ranks more isolated,142.0,high,19.35,26.78215611111111,5,1,4,3,0.04999999999999999,0.966,5764.95886778249
+4051311205001,Sidi Ahmed Cherif,New index ranks more isolated,243.0,medium,22.56,17.40356,3,4,-1,4,3.669999999999998,0.799,8482.32
+4051311205002,Sidi Ahmed Cherif,New index ranks more isolated,823.0,high,23.88,18.423275555555556,1,2,-1,4,3.669999999999998,0.963,27760.32
+4051311205004,Sidi Ahmed Cherif,New index ranks more isolated,106.0,medium,23.15,17.85745777777778,2,3,-1,4,3.669999999999998,0.872,2974.32
+4051311205003,Sidi Ahmed Cherif,New index ranks more isolated,210.0,medium,21.62,16.67608,4,6,-2,4,3.669999999999998,0.682,5618.16
+4051311205003,Sidi Ahmed Cherif,New index ranks less isolated,210.0,medium,21.62,16.67608,4,6,-2,4,3.669999999999998,0.682,5618.16
+4051311205001,Sidi Ahmed Cherif,New index ranks less isolated,243.0,medium,22.56,17.40356,3,4,-1,4,3.669999999999998,0.799,8482.32
+4051311205002,Sidi Ahmed Cherif,New index ranks less isolated,823.0,high,23.88,18.423275555555556,1,2,-1,4,3.669999999999998,0.963,27760.32
+4051311205004,Sidi Ahmed Cherif,New index ranks less isolated,106.0,medium,23.15,17.85745777777778,2,3,-1,4,3.669999999999998,0.872,2974.32
+4051319203009,Zghira,New index ranks less isolated,142.0,high,19.35,26.78215611111111,5,1,4,3,0.04999999999999999,0.966,5764.95886778249

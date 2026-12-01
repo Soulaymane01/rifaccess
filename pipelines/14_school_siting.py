@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage 14 — primary-school siting for Chefchaouen (M2 + R2).
+"""Stage 14 — primary-school siting for a province (M2 + R2).
 
 The site x douar matrix from Stage 05b is **tier-agnostic**: it stores site to
 douar travel time and does not depend on the service type. School siting can
@@ -67,6 +67,7 @@ from rifaccess.config import INTERIM_DIR, MODELS_DIR, OUTPUT_DIR, RAW_DIR, load_
 from rifaccess.demographics import allocate_primary_age, load_primary_age_by_commune  # noqa: E402
 from rifaccess.index import add_school_eari, attach_official_school_access  # noqa: E402
 from rifaccess.optimize import solve_mclp  # noqa: E402
+from rifaccess.scaling import province_slug, scoped_name  # noqa: E402
 
 METRIC = "EPSG:32630"
 DRIVABLE = {
@@ -85,9 +86,6 @@ FEATURES = [
     "pop_5km", "pop_10km", "pop_15km", "dist_nearest_douar_km",
     "dist_commune_centroid_km",
 ]
-MATRIX = INTERIM_DIR / "chefchaouen_site_douar_times.parquet"
-OFFICIAL_SCHOOLS = INTERIM_DIR / "primary_schools_official_chefchaouen.csv"
-OFFICIAL_SCHOOL_ACCESS = INTERIM_DIR / "douars_access_chefchaouen_official_schools.parquet"
 FACILITIES = INTERIM_DIR / "facilities_tth.parquet"
 
 
@@ -126,24 +124,31 @@ def group_pct(mask: np.ndarray, group: np.ndarray, w: np.ndarray) -> float:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--province", default="Chefchaouen")
     ap.add_argument(
         "--confidence", choices=("all", "high"), default="all",
         help="School demand: all douars (primary) or high-confidence only (sensitivity).",
     )
     args = ap.parse_args()
+    province = args.province
+    slug = province_slug(province)
 
-    for p in (OUTPUT_DIR / "tables", OUTPUT_DIR / "maps", MODELS_DIR / "school_site_suitability"):
+    matrix_path = INTERIM_DIR / f"{slug}_site_douar_times.parquet"
+    official_schools_path = INTERIM_DIR / f"primary_schools_official_{slug}.csv"
+    official_access_path = INTERIM_DIR / f"douars_access_{slug}_official_schools.parquet"
+
+    for p in (OUTPUT_DIR / "tables", OUTPUT_DIR / "maps", MODELS_DIR / scoped_name("school_site_suitability", slug)):
         p.mkdir(parents=True, exist_ok=True)
-    model_dir = MODELS_DIR / "school_site_suitability"
+    model_dir = MODELS_DIR / scoped_name("school_site_suitability", slug)
     params = load_parameters()
     cost_per_school = float(params.get("costs_mad", {}).get("primary_school", 2_000_000))
 
-    sites = pd.read_parquet(INTERIM_DIR / "candidate_sites_chefchaouen_scored.parquet")
-    demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
+    sites = pd.read_parquet(INTERIM_DIR / f"candidate_sites_{slug}_scored.parquet")
+    demand = pd.read_parquet(INTERIM_DIR / f"douars_access_{slug}.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     demand["commune_code"] = demand["commune_code"].astype(str)
-    if OFFICIAL_SCHOOL_ACCESS.exists():
-        access = pd.read_parquet(OFFICIAL_SCHOOL_ACCESS)
+    if official_access_path.exists():
+        access = pd.read_parquet(official_access_path)
         access["douar_code"] = normalize_douar_code(access["douar_code"])
         demand = attach_official_school_access(demand, access)
         print(f"official school access: {len(access)} douars")
@@ -158,18 +163,36 @@ def main() -> None:
     if args.confidence == "high":
         demand = demand[demand["confidence"].astype(str).str.lower() == "high"].copy()
     demand = demand.sort_values("douar_code").reset_index(drop=True)
+    children_total = float(demand["primary_age_population"].sum())
     print(
-        f"primary-age demand: {demand['primary_age_population'].sum():,.0f} children in "
+        f"primary-age demand: {children_total:,.0f} children in "
         f"{len(demand)} located douars of {n_all} (HCP 7-12, {len(primary)} communes; "
         f"{n_all - len(demand)} unlocated excluded)"
     )
+    if children_total <= 0:
+        reason = (
+            "HCP 7-12 demand could not be allocated: share_under_15 is missing for "
+            "all located douars. No synthetic demand or school plan was created."
+        )
+        print(f"ERROR: {reason}")
+        skip = {
+            "province": province,
+            "slug": slug,
+            "skipped": True,
+            "reason": reason,
+        }
+        (OUTPUT_DIR / "tables" / f"{scoped_name('school_skipped', slug)}.json").write_text(
+            json.dumps(skip, indent=2), encoding="utf-8"
+        )
+        return
     communes = gpd.read_file(INTERIM_DIR / "osm" / "tth_communes.gpkg")
     communes["commune_code"] = communes["commune_code"].astype(str)
-    prov = communes[communes["province"].astype(str) == "Chefchaouen"].copy()
+    prov = communes[communes["province"].astype(str) == province].copy()
     prov_m = prov.to_crs(METRIC)
 
-    if OFFICIAL_SCHOOLS.exists():
-        off = pd.read_csv(OFFICIAL_SCHOOLS, dtype={"commune_code": str})
+    n_off_total = 0
+    if official_schools_path.exists():
+        off = pd.read_csv(official_schools_path, dtype={"commune_code": str})
         off["commune_code"] = off["commune_code"].astype(str)
         n_off_total = len(off)
         off = off[off["lat"].notna() & off["lon"].notna()].reset_index(drop=True)
@@ -179,11 +202,11 @@ def main() -> None:
         print(f"official primary schools: {len(schools)} located of {n_off_total} ({n_off_total - len(schools)} unlocated)")
     else:
         fac = gpd.read_parquet(FACILITIES)
-        ch = fac[fac["province"].astype(str).str.contains("Chefchaouen", case=False, na=False)]
+        ch = fac[fac["province"].astype(str) == province]
         schools = ch[ch["type"] == "primary_school"].to_crs(METRIC).copy()
         print(f"WARNING: official school file missing; using {len(schools)} HOT/OSM schools")
     if schools.empty:
-        raise RuntimeError("No primary schools found for Chefchaouen")
+        raise RuntimeError(f"No primary schools found for {province}")
 
     # Site -> nearest existing primary school
     stree = cKDTree(np.column_stack([schools.geometry.x, schools.geometry.y]))
@@ -195,11 +218,11 @@ def main() -> None:
     # ------------------------------------------------------------------
     # School presence model (M2). Same features as health, no school distance.
     # ------------------------------------------------------------------
-    with rasterio.open(INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif") as src:
+    with rasterio.open(INTERIM_DIR / "rasters" / f"{slug}_dem_30m.tif") as src:
         dem = src.read(1).astype(float)
         dem[dem == src.nodata] = np.nan
         transform, shape = src.transform, dem.shape
-    with rasterio.open(INTERIM_DIR / "rasters" / "chefchaouen_slope.tif") as src:
+    with rasterio.open(INTERIM_DIR / "rasters" / f"{slug}_slope.tif") as src:
         slope = src.read(1).astype(float)
         slope[slope == src.nodata] = np.nan
 
@@ -226,7 +249,7 @@ def main() -> None:
 
     douars = gpd.read_parquet(INTERIM_DIR / "douars_geolocated.parquet")
     douars = douars[
-        (douars["province_fr"] == "Chefchaouen") & douars.geometry.notna()
+        (douars["province_fr"] == province) & douars.geometry.notna()
     ].to_crs(METRIC)
     dcoords = np.column_stack([douars.geometry.x, douars.geometry.y])
     dtree = cKDTree(dcoords)
@@ -273,7 +296,7 @@ def main() -> None:
     train[FEATURES] = train[FEATURES].apply(pd.to_numeric, errors="coerce")
     train = train.dropna(subset=["commune_code"]).reset_index(drop=True)
     print(f"school M2 rows: {len(train)} ({int(train.label.sum())} positives, {int((train.label == 0).sum())} pseudo-absences)")
-    train.to_parquet(INTERIM_DIR / "m2_school_training.parquet", index=False)
+    train.to_parquet(INTERIM_DIR / f"{scoped_name('m2_school_training', slug)}.parquet", index=False)
 
     X = train[FEATURES]
     y = train["label"].to_numpy()
@@ -315,7 +338,11 @@ def main() -> None:
     # ------------------------------------------------------------------
     children = demand["primary_age_population"].fillna(0).to_numpy(dtype=float)
     pop = demand["population"].fillna(0).to_numpy(dtype=float)
-    vuln = demand["vulnerability_pct"].fillna(demand["vulnerability_pct"].median()).to_numpy(dtype=float)
+    if demand["vulnerability_pct"].notna().any():
+        vuln = demand["vulnerability_pct"].fillna(demand["vulnerability_pct"].median()).to_numpy(dtype=float)
+    else:
+        print(f"WARNING: vulnerability_pct unavailable for {province}; vulnerability weighting disabled")
+        vuln = np.zeros(len(demand), dtype=float)
     equity_mask = demand["school_equity_intersection"].to_numpy(dtype=bool)
     print(f"school equity group (primary-age need ∩ school EARI): {int(equity_mask.sum())} douars, "
           f"{int(children[equity_mask].sum()):,} children")
@@ -330,7 +357,7 @@ def main() -> None:
         print(f"constraint filter: {len(cand)} of {before_cand} new school sites eligible")
     print(f"new school candidate sites: {len(cand)} (M2 score descriptive, not a gate)")
 
-    mat = pd.read_parquet(MATRIX)
+    mat = pd.read_parquet(matrix_path)
     mat["site_id"] = mat["site_id"].astype(str)
     mat["douar_code"] = normalize_douar_code(mat["douar_code"])
     mat = mat[mat["site_id"].isin(cand["site_id"]) & mat["douar_code"].isin(demand["douar_code"])].copy()
@@ -440,21 +467,29 @@ def main() -> None:
                         map_plan = (plan_id, selected, after_cov, threshold)
 
     plans = pd.DataFrame(plan_rows)
-    site_df = pd.DataFrame(site_rows)
-    plans.to_csv(OUTPUT_DIR / "tables" / "school_plans.csv", index=False, encoding="utf-8-sig")
-    site_df.to_csv(OUTPUT_DIR / "tables" / "school_sites.csv", index=False, encoding="utf-8-sig")
+    site_columns = [
+        "plan_id", "site_id", "commune_code", "commune_name_fr", "lon", "lat",
+        "school_suitability", "dist_nearest_primary_school_km", "cost_mad",
+        "constraint_status", "in_protected_area_osm", "in_forest_osm",
+        "flood_zone_100yr_jrc", "flood_zone_500yr_jrc", "dist_river_m",
+    ]
+    site_df = pd.DataFrame(site_rows, columns=site_columns)
+    plans_name = scoped_name("school_plans", slug)
+    sites_name = scoped_name("school_sites", slug)
+    plans.to_csv(OUTPUT_DIR / "tables" / f"{plans_name}.csv", index=False, encoding="utf-8-sig")
+    site_df.to_csv(OUTPUT_DIR / "tables" / f"{sites_name}.csv", index=False, encoding="utf-8-sig")
     extra = [c for c in ("eligible_for_r2", "constraint_status") if c in sites.columns]
     sites[["site_id", "commune_code", "commune_name_fr", "lon", "lat",
            "dist_nearest_primary_school_km", "near_existing_school", "school_suitability"] + extra + FEATURES].to_csv(
-        OUTPUT_DIR / "tables" / "school_sites_scored.csv", index=False, encoding="utf-8-sig"
+        OUTPUT_DIR / "tables" / f"{scoped_name('school_sites_scored', slug)}.csv", index=False, encoding="utf-8-sig"
     )
-    sites.to_parquet(INTERIM_DIR / "school_sites_chefchaouen_scored.parquet", index=False)
+    sites.to_parquet(INTERIM_DIR / f"school_sites_{slug}_scored.parquet", index=False)
 
     pd.DataFrame([{
         "model": "spatial_cv", "auc": auc, "average_precision": ap,
         "n_pos": int(train.label.sum()), "n_neg": int((train.label == 0).sum()),
-    }]).to_csv(OUTPUT_DIR / "tables" / "school_m2_cv.csv", index=False, encoding="utf-8-sig")
-    imp.to_csv(OUTPUT_DIR / "tables" / "school_m2_importance.csv", index=False, encoding="utf-8-sig")
+    }]).to_csv(OUTPUT_DIR / "tables" / f"{scoped_name('school_m2_cv', slug)}.csv", index=False, encoding="utf-8-sig")
+    imp.to_csv(OUTPUT_DIR / "tables" / f"{scoped_name('school_m2_importance', slug)}.csv", index=False, encoding="utf-8-sig")
 
     metrics = {
         "label": "primary_school_presence",
@@ -472,7 +507,7 @@ def main() -> None:
     # Map — balanced 4M / 30 min, standardized 300 dpi PNG + SVG
     if map_plan:
         plan_id, selected, after_cov, threshold = map_plan
-        prov_only = prov[prov["province"].astype(str) == "Chefchaouen"]
+        prov_only = prov[prov["province"].astype(str) == province]
         dem_map = demand.copy()
         dem_map["statut"] = np.where(
             after_cov, f"Couvert ≤ {threshold} min", f"Encore > {threshold} min"
@@ -515,19 +550,19 @@ def main() -> None:
 
         render_project_map(
             communes_gdf=prov_only,
-            title=f"Scolarisation primaire — portefeuille {plan_id}",
+            title=f"Scolarisation primaire — {province} — portefeuille {plan_id}",
             subtitle=(
                 f"Seuil hiver ≤ {threshold} min ; budget 4 M MAD ; {len(sel)} école(s) ; "
                 f"demande HCP 7–12 dans {len(demand)} douars localisés"
             ),
             sources_text="MENPS 2026, HCP RGPH 2024, OpenStreetMap, Copernicus DEM GLO-30 ; RifAccess Stages 05–14",
-            out_stem=OUTPUT_DIR / "maps" / "school_siting",
+            out_stem=OUTPUT_DIR / "maps" / scoped_name("school_siting", slug),
             panel_draw_fns=[draw],
-            dem_metric_path=INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif",
+            dem_metric_path=INTERIM_DIR / "rasters" / f"{slug}_dem_30m.tif",
             figsize=(12, 10),
         )
 
-    card = f"""# School siting — primary schools (Chefchaouen)
+    card = f"""# School siting — primary schools ({province})
 
 **Purpose.** Extend the R2 method from health centres to primary schools.
 The Stage 05b site×douar matrix is **tier-agnostic**, so it is reused directly.
@@ -586,8 +621,8 @@ no field visits. Selected sites are options under a scenario.
     print(show[["plan_id", "coverage_before_pct", "coverage_after_pct", "coverage_gain_pp",
                 "children_reached", "cost_per_child_mad", "vulnerable_children_newly_covered",
                 "sites_selected"]].round(2).to_string(index=False))
-    print(f"\nwrote {OUTPUT_DIR / 'tables' / 'school_plans.csv'}")
-    print(f"wrote {OUTPUT_DIR / 'maps' / 'school_siting.png'}")
+    print(f"\nwrote {OUTPUT_DIR / 'tables' / f'{plans_name}.csv'}")
+    print(f"wrote {OUTPUT_DIR / 'maps' / (scoped_name('school_siting', slug) + '.png')}")
 
 
 if __name__ == "__main__":
