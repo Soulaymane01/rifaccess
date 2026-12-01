@@ -16,6 +16,7 @@ import {
   type AssistantMode,
   type AssistantSource,
 } from "@/lib/assistant";
+import { CONFIG } from "@/lib/config";
 import { focusAssistantMap } from "@/lib/store";
 import Markdown from "./Markdown";
 
@@ -33,6 +34,7 @@ interface ChatMessage {
   llmUsed?: boolean;
   suggestions?: string[];
   error?: string;
+  aborted?: boolean;
   streaming?: boolean;
 }
 
@@ -62,6 +64,15 @@ function sourceTitle(source: AssistantSource): string {
   return source.filter ? `${source.name} · ${source.filter}` : source.name;
 }
 
+function assistantPort(health: AssistantHealth | null): number {
+  if (health?.port) return health.port;
+  try {
+    const parsed = new URL(CONFIG.assistant.base);
+    if (parsed.port) return Number(parsed.port);
+  } catch { /* relative or custom URL */ }
+  return 8001;
+}
+
 export default function AssistantView() {
   const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -79,9 +90,11 @@ export default function AssistantView() {
   const abortRef = useRef<AbortController | null>(null);
 
   const online = health?.status === "ok";
+  const degraded = !!health && !online;
   const dbOk = health?.database?.status === "ok";
   const llmOk = !!health?.llm?.available;
   const indexOk = !!health?.index?.loaded;
+  const servicePort = assistantPort(health);
 
   // Restore the last conversation once.
   useEffect(() => {
@@ -90,7 +103,7 @@ export default function AssistantView() {
       if (raw) {
         const saved = JSON.parse(raw) as { sessionId?: string; messages?: ChatMessage[] };
         if (Array.isArray(saved.messages)) {
-          setMessages(saved.messages.filter((m) => m.content || m.sources?.length).map((m) => ({ ...m, streaming: false })).slice(-40));
+          setMessages(saved.messages.filter((m) => m.content || m.sources?.length || m.error || m.aborted).map((m) => ({ ...m, streaming: false })).slice(-40));
         }
         if (typeof saved.sessionId === "string") setSessionId(saved.sessionId);
       }
@@ -195,16 +208,24 @@ export default function AssistantView() {
         },
       }, ctl.signal);
     } catch (err) {
-      const aborted = ctl.signal.aborted;
-      const message = aborted
-        ? "Réponse interrompue."
-        : err instanceof Error ? err.message : "Impossible de joindre l'assistant local.";
-      updateAssistant(assistantId, (m) => ({
-        ...m,
-        streaming: false,
-        error: message,
-        content: m.content || "",
-      }));
+      if (ctl.signal.aborted) {
+        updateAssistant(assistantId, (m) => ({
+          ...m,
+          streaming: false,
+          aborted: true,
+          error: undefined,
+          content: m.content || "",
+        }));
+      } else {
+        const message = err instanceof Error ? err.message : "Impossible de joindre l'assistant local.";
+        updateAssistant(assistantId, (m) => ({
+          ...m,
+          streaming: false,
+          aborted: false,
+          error: message,
+          content: m.content || "",
+        }));
+      }
     } finally {
       setStreaming(false);
       abortRef.current = null;
@@ -264,9 +285,15 @@ export default function AssistantView() {
               </div>
             </div>
             <div className="assistant-head-actions">
-              <span className={`assistant-live${online ? " on" : ""}`} title={healthError ?? (online ? "Service local connecté" : "Service local indisponible")}>
-                <i /> {healthLoading ? "Connexion…" : online ? "En ligne" : "Hors ligne"}
-              </span>
+              <button
+                type="button"
+                className={`assistant-live${online ? " on" : ""}`}
+                style={{ border: 0, cursor: "pointer" }}
+                onClick={() => void loadHealth()}
+                title={healthError ?? (online ? "Service local connecté (cliquer pour actualiser)" : degraded ? "Service local dégradé (cliquer pour réessayer)" : "Service local indisponible (cliquer pour réessayer)")}
+              >
+                <i /> {healthLoading ? "Connexion…" : online ? "En ligne" : degraded ? "Dégradé" : "Hors ligne"}
+              </button>
               <button type="button" className="assistant-new" onClick={newConversation}>
                 <span aria-hidden="true">＋</span> Nouvelle conversation
               </button>
@@ -279,8 +306,8 @@ export default function AssistantView() {
                 <span className="assistant-avatar large" aria-hidden="true">✦</span>
                 <h2>Bonjour, je suis l&apos;assistant RifAccess.</h2>
                 <p>
-                  Je réponds à partir des données du pilote Chefchaouen, des scénarios d&apos;investissement,
-                  des modèles et de la documentation du projet. Chaque réponse indique ses sources.
+                  Je réponds à partir des données du pilote Chefchaouen et de la région TTH, des scénarios
+                  d&apos;investissement, des modèles et de la documentation du projet. Chaque réponse indique ses sources.
                 </p>
                 <div className="assistant-prompts">
                   {questions.slice(0, 4).map((q) => (
@@ -308,6 +335,11 @@ export default function AssistantView() {
                         <span className="assistant-typing" aria-label="L'assistant rédige"><i /><i /><i /></span>
                       ) : null}
                       {m.role === "assistant" && m.streaming && m.content && <span className="assistant-caret" aria-hidden="true" />}
+                      {m.aborted && (
+                        <p className="assistant-welcome-note">
+                          Réponse interrompue.
+                        </p>
+                      )}
                       {m.error && (
                         <div className="assistant-error" role="alert">
                           <b>La réponse n&apos;a pas abouti.</b>
@@ -320,7 +352,7 @@ export default function AssistantView() {
                       )}
                     </div>
 
-                    {m.role === "assistant" && !m.streaming && (m.sources?.length || m.mode || hasMapFocus(m.mapFocus)) && (
+                    {m.role === "assistant" && !m.streaming && !m.error && !m.aborted && (m.sources?.length || m.mode || hasMapFocus(m.mapFocus)) && (
                       <>
                         {!!m.sources?.length && (
                           <div className="assistant-sources">
@@ -357,7 +389,7 @@ export default function AssistantView() {
                       </>
                     )}
 
-                    {m.role === "assistant" && !m.streaming && !!m.suggestions?.length && (
+                    {m.role === "assistant" && !m.streaming && !m.error && !m.aborted && !!m.suggestions?.length && (
                       <div className="assistant-followups">
                         <span>Continuer</span>
                         {m.suggestions.map((s) => (
@@ -377,7 +409,13 @@ export default function AssistantView() {
               rows={1}
               maxLength={1000}
               value={input}
-              placeholder={online ? "Posez votre question sur RifAccess…" : "L'assistant local est indisponible — réessayez après reconnexion."}
+              placeholder={
+                online
+                  ? "Posez votre question sur RifAccess…"
+                  : degraded
+                    ? "Base PostGIS indisponible — seules les questions générales restent accessibles."
+                    : "L'assistant local est indisponible — réessayez après reconnexion."
+              }
               aria-label="Message à l'assistant"
               onChange={(e) => {
                 setInput(e.target.value);
@@ -409,7 +447,7 @@ export default function AssistantView() {
           <section className="assistant-side-card assistant-status">
             <div className="assistant-side-title">
               <span className={`assistant-status-dot${online ? " on" : ""}`} />
-              <div><b>{healthLoading ? "Connexion à l'assistant" : online ? "Assistant connecté" : "Assistant indisponible"}</b><span>Service RAG local · port 8001</span></div>
+              <div><b>{healthLoading ? "Connexion à l'assistant" : online ? "Assistant connecté" : degraded ? "Assistant dégradé" : "Assistant indisponible"}</b><span>Service RAG local · port {servicePort}</span></div>
             </div>
             <div className="assistant-status-grid">
               <span>Modèle</span><b>{health?.model ?? "—"}</b>
@@ -417,9 +455,9 @@ export default function AssistantView() {
               <span>Index</span><b className={indexOk ? "ok" : "ko"}>{indexOk ? "chargé" : "—"}</b>
               <span>LLM local</span><b className={llmOk ? "ok" : "ko"}>{llmOk ? "prêt" : "indisponible"}</b>
             </div>
-            {healthError && (
+            {(healthError || degraded) && !healthLoading && (
               <div className="assistant-side-error">
-                <p>{healthError}</p>
+                <p>{healthError ?? "La base PostGIS n'est pas joignable pour les requêtes chiffrées."}</p>
                 <button type="button" onClick={() => void loadHealth()}>Réessayer</button>
               </div>
             )}

@@ -213,7 +213,15 @@ class EntityIndex:
                     best -= 0.45
             if best >= 0.60:
                 scored.append((entity, min(best, 1.0)))
-        scored.sort(key=lambda item: (-item[1], item[0].kind != "douar", len(item[0].name)))
+        scored.sort(
+            key=lambda item: (
+                -item[1],
+                item[0].kind != "douar",
+                not item[0].pilot,
+                len(item[0].name),
+                item[0].code,
+            )
+        )
         return scored[:limit]
 
     def best(self, query: str, kind: str | None = None) -> Entity | None:

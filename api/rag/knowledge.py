@@ -135,6 +135,7 @@ SCOPE.update(get_scope())
 
 MANIFEST = _json(HANDOFF_DIR / "manifest.json")
 M1_METRICS = _json(MODELS_ROOT / "m1_village_access" / "metrics.json")
+M1_REGIONAL_METRICS = _json(MODELS_ROOT / "m1_village_access" / "regional_metrics.json")
 M2_METRICS = _json(MODELS_ROOT / "m2_site_suitability" / "metrics.json")
 SCHOOL_METRICS = _json(MODELS_ROOT / "school_site_suitability" / "metrics.json")
 
@@ -144,6 +145,7 @@ _M1_MAE = _M1_CV.get("mae", 13.9)
 _M1_R2 = _M1_CV.get("r2", 0.58)
 _M1_COV = _M1_INT.get("calibrated_coverage_80", 0.80)
 _M1_WIDTH = _M1_INT.get("calibrated_width_min", 45.5)
+_M1_REG_CV = M1_REGIONAL_METRICS.get("spatial_cv_metrics", {}) or {}
 _M2_CV = M2_METRICS.get("spatial_cv", {}) or {}
 _SCHOOL_CV = SCHOOL_METRICS.get("spatial_cv", {}) or {}
 _M2_POS = M2_METRICS.get("n_positives", 33)
@@ -231,8 +233,11 @@ KNOWLEDGE: list[dict[str, Any]] = [
             "de santé lorsque le calcul SIG est incomplet. Validation spatiale par "
             f"commune (GroupKFold) : MAE {_M1_MAE:.1f} min, R² {_M1_R2:.2f}, "
             f"intervalle à 80 % couvert à {100*_M1_COV:.1f} %, largeur moyenne "
-            f"{_M1_WIDTH:.1f} min sur le pilote. C'est un substitut au SIG, pas une "
-            "vérité terrain ; il sous-estime la queue très isolée. "
+            f"{_M1_WIDTH:.1f} min sur le pilote. "
+            f"Hors pilote (région TTH) : MAE {_M1_REG_CV.get('mae', 21.1):.1f} min, "
+            f"R² {_M1_REG_CV.get('r2', 0.035):.3f}, couverture 80 % "
+            f"{100*_M1_REG_CV.get('interval_80_coverage', 0.81):.1f} %. "
+            "C'est un substitut au SIG, pas une vérité terrain ; il sous-estime la queue très isolée. "
             f"Metrics chargées : {json.dumps({k: v for k, v in M1_METRICS.items() if k in ('target','spatial_cv','models')}, ensure_ascii=False)[:900]}"
         ),
         "source": "models/m1_village_access/CARD.md / metrics.json",
@@ -450,12 +455,18 @@ def metrics_summary() -> dict[str, Any]:
     h = MANIFEST.get("headline", {})
     m1 = (M1_METRICS.get("models", {}) or {}).get("m1_full_spatial_cv", {})
     m2 = M2_METRICS.get("spatial_cv", {}) if isinstance(M2_METRICS.get("spatial_cv"), dict) else {}
+    m1_reg = M1_REGIONAL_METRICS.get("spatial_cv_metrics", {}) if isinstance(M1_REGIONAL_METRICS.get("spatial_cv_metrics"), dict) else {}
     return {
         "r1_gap_all_pp": h.get("r1_gap_winter_all_pp"),
         "r1_gap_high_pp": h.get("r1_gap_winter_high_confidence_pp"),
         "m1_mae": m1.get("mae"),
         "m1_r2": m1.get("r2"),
         "m1_coverage_80": (M1_METRICS.get("intervals", {}) or {}).get("calibrated_coverage_80"),
+        "m1_regional_mae": m1_reg.get("mae"),
+        "m1_regional_r2": m1_reg.get("r2"),
+        "m1_regional_coverage_80": m1_reg.get("interval_80_coverage"),
+        "m1_regional_rows": M1_REGIONAL_METRICS.get("inference_rows"),
+        "m1_regional_located": M1_REGIONAL_METRICS.get("located_predictions"),
         "m2_auc": m2.get("auc") if m2 else None,
         "m2_ap": m2.get("average_precision") if m2 else None,
         "school_auc": (_SCHOOL_CV or {}).get("auc"),

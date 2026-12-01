@@ -145,17 +145,40 @@ def village_profile(entity: Entity, intent: Intent) -> ToolResult:
                 sources=[{"type": "postgis", "name": "r1_villages"}],
                 tool_calls=["village_profile"],
             )
+        m1_tth = None
+        try:
+            m1_tth = db.fetch_one(
+                "select m1_pred_cv, m1_q10_cv, m1_q90_cv from r1_m1_tth where douar_code = :code",
+                {"code": entity.code},
+            )
+        except Exception:  # noqa: BLE001
+            m1_tth = None
+
+        sources = [{"type": "postgis", "name": "douars_geolocated", "filter": f"douar_code={entity.code}"}]
+        facts_out: dict[str, Any] = {"douar_code": entity.code, "outside_pilot": True}
+        m1_line = ""
+        if m1_tth and m1_tth.get("m1_pred_cv") is not None and geo.get("confidence") != "unlocated":
+            m1_line = (
+                f"\n- **M1 régional** (substitut hors pilote, R² faible) : **{_min(m1_tth['m1_pred_cv'])}** "
+                f"[{_min(m1_tth.get('m1_q10_cv'))} – {_min(m1_tth.get('m1_q90_cv'))}]"
+            )
+            sources.append({"type": "postgis", "name": "r1_m1_tth", "filter": f"douar_code={entity.code}"})
+            facts_out["m1_pred_cv"] = m1_tth["m1_pred_cv"]
+            facts_out["m1_q10_cv"] = m1_tth.get("m1_q10_cv")
+            facts_out["m1_q90_cv"] = m1_tth.get("m1_q90_cv")
+
         answer = (
             f"**{geo.get('douar_ar') or entity.code}** — {geo.get('commune_fr')}, "
             f"{geo.get('province_fr')}. Population {_fmt(geo.get('population'))}. "
             f"Ce douar est **{_conf(geo.get('confidence'))}** et hors du pilote Stage 05 : "
             "aucun temps d'accès réseau n'est disponible. Utiliser l'estimation régionale M1 "
             "avec prudence (R² faible hors pilote)."
+            + m1_line
         )
         return ToolResult(
             answer=answer,
-            facts={"douar_code": entity.code, "outside_pilot": True},
-            sources=[{"type": "postgis", "name": "douars_geolocated", "filter": f"douar_code={entity.code}"}],
+            facts=facts_out,
+            sources=sources,
             tool_calls=["village_profile"],
             map_focus=_points_map([geo]),
         )
@@ -690,6 +713,12 @@ def aggregate(intent: Intent) -> ToolResult:
     if outside_res is not None:
         return outside_res
 
+    wants_tth_region = (
+        raw_entity is None
+        and "pilote" not in text_norm
+        and any(w in text_norm for w in ("region tth", "toute la region", "tanger tetouan al hoceima", "tth"))
+    )
+
     if (
         "commune" in text
         and "douar" not in text
@@ -701,6 +730,26 @@ def aggregate(intent: Intent) -> ToolResult:
         )
     ):
         scope_info = knowledge.get_scope()
+        if wants_tth_region:
+            row = db.fetch_one(
+                """
+                select count(*) as total,
+                       count(*) filter (where commune_type = 'rural') as rural,
+                       count(*) filter (where commune_type = 'urban') as urban
+                from tth_communes
+                """
+            ) or {}
+            return ToolResult(
+                answer=(
+                    f"La région Tanger-Tétouan-Al Hoceima compte **{_fmt(row.get('total'))} communes** "
+                    f"dans `tth_communes` (dont **{_fmt(row.get('rural'))} rurales** et "
+                    f"**{_fmt(row.get('urban'))} urbaines** ; le pilote Stage 05 couvre "
+                    f"**{scope_info['communes']} communes** de Chefchaouen)."
+                ),
+                facts={**row, "scope": "tth"},
+                sources=[{"type": "postgis", "name": "tth_communes"}],
+                tool_calls=["count_communes"],
+            )
         n = scope_info["communes"]
         return ToolResult(
             answer=f"Le pilote compte **{n} communes**.",
@@ -712,6 +761,42 @@ def aggregate(intent: Intent) -> ToolResult:
         w in text for w in ("personne", "habitant", "population", "temps", "min",
                             "people", "inhabitants", "beyond", "minutes", "coverage")
     ):
+        if wants_tth_region:
+            scope_info = knowledge.get_scope()
+            row = db.fetch_one(
+                """
+                select count(*) as douars,
+                       count(*) filter (where lat is not null) as located,
+                       count(*) filter (where lat is null) as unlocated,
+                       sum(population) as population,
+                       sum(population) filter (where lat is null) as unlocated_population
+                from douars_geolocated
+                """
+            ) or {}
+            if wants_unlocated:
+                answer = (
+                    f"La région TTH compte **{_fmt(row.get('unlocated'))} douars non localisés** "
+                    f"dans `douars_geolocated` ({_fmt(row.get('unlocated_population'))} habitants, "
+                    f"sur **{_fmt(row.get('douars'))}** douars au total)."
+                )
+            elif wants_located:
+                answer = (
+                    f"La région TTH compte **{_fmt(row.get('located'))} douars localisés** "
+                    f"dans `douars_geolocated` (sur **{_fmt(row.get('douars'))}** au total)."
+                )
+            else:
+                answer = (
+                    f"La région Tanger-Tétouan-Al Hoceima compte **{_fmt(row.get('douars'))} douars** "
+                    f"dans `douars_geolocated` (**{_fmt(row.get('located'))} localisés**, "
+                    f"**{_fmt(row.get('unlocated'))} non localisés** ; le pilote Chefchaouen en couvre "
+                    f"**{scope_info['douars']}**)."
+                )
+            return ToolResult(
+                answer=answer,
+                facts={**row, "scope": "tth"},
+                sources=[{"type": "postgis", "name": "douars_geolocated"}],
+                tool_calls=["count_douars"],
+            )
         if (entity and entity.kind == "commune") or wants_unlocated or wants_located:
             where = ["1=1"]
             params: dict[str, Any] = {}
@@ -1035,26 +1120,51 @@ def scenario(intent: Intent) -> ToolResult:
 def metrics(intent: Intent) -> ToolResult:
     s = knowledge.metrics_summary()
     scope = s.get("scope", {})
-    answer = (
-        "**M1 — accès villageois** : substitut SIG, validation spatiale par commune. "
+    lines = [
+        "**M1 — accès villageois (pilote)** : substitut SIG, validation spatiale par commune. "
         f"MAE {_min(s.get('m1_mae'))}, R² {_fmt(s.get('m1_r2'), 2)}, "
-        f"couverture de l'intervalle 80 % {_pct(100 * s.get('m1_coverage_80')) if s.get('m1_coverage_80') is not None else 'non disponible'}.\n"
+        f"couverture de l'intervalle 80 % {_pct(100 * s.get('m1_coverage_80')) if s.get('m1_coverage_80') is not None else 'non disponible'}.",
+    ]
+    if s.get("m1_regional_mae") is not None:
+        reg_cov = (
+            _pct(100 * s["m1_regional_coverage_80"])
+            if s.get("m1_regional_coverage_80") is not None
+            else "non disponible"
+        )
+        lines.append(
+            f"**M1 régional (TTH, hors pilote)** : MAE {_min(s.get('m1_regional_mae'))}, "
+            f"R² {_fmt(s.get('m1_regional_r2'), 3)}, couverture 80 % {reg_cov} "
+            f"({_fmt(s.get('m1_regional_located'))} localisés sur {_fmt(s.get('m1_regional_rows'))} douars — "
+            "repérage uniquement, classement intra-régional faible)."
+        )
+    m2_line = (
         "**M2 — sites** : modèle de présence, pas une optimalité. "
-        f"AUC {_fmt(s.get('m2_auc'), 3)}, AP {_fmt(s.get('m2_ap'), 3)}.\n"
+        f"Santé : AUC {_fmt(s.get('m2_auc'), 3)}, AP {_fmt(s.get('m2_ap'), 3)}"
+    )
+    if s.get("school_auc") is not None:
+        m2_line += f" ; écoles : AUC {_fmt(s.get('school_auc'), 3)}, AP {_fmt(s.get('school_ap'), 3)}"
+    m2_line += "."
+    lines.append(m2_line)
+    lines.extend([
         f"**R1/EARI** : écart d'isolement {_fmt(s.get('r1_gap_all_pp'), 1)} pp (tous) et "
         f"{_fmt(s.get('r1_gap_high_pp'), 1)} pp (haute confiance) ; "
-        f"EARI moyen {_fmt(s.get('eari', {}).get('mean') if isinstance(s.get('eari'), dict) else None, 1)}.\n"
+        f"EARI moyen {_fmt(s.get('eari', {}).get('mean') if isinstance(s.get('eari'), dict) else None, 1)}.",
         f"**Périmètre** : {scope.get('douars')} douars, {scope.get('located')} localisés, "
-        f"{scope.get('unlocated')} non localisés ({_fmt(scope.get('unlocated_population'))} habitants)."
-    )
+        f"{scope.get('unlocated')} non localisés ({_fmt(scope.get('unlocated_population'))} habitants).",
+    ])
+    sources = [
+        {"type": "model", "name": "m1_village_access"},
+        {"type": "model", "name": "m2_site_suitability"},
+        {"type": "file", "name": "output/handoff/manifest.json"},
+    ]
+    if s.get("m1_regional_mae") is not None:
+        sources.append({"type": "model", "name": "m1_village_access/regional_metrics.json"})
+    if s.get("school_auc") is not None:
+        sources.append({"type": "model", "name": "school_site_suitability"})
     return ToolResult(
-        answer=answer,
+        answer="\n".join(lines),
         facts=s,
-        sources=[
-            {"type": "model", "name": "m1_village_access"},
-            {"type": "model", "name": "m2_site_suitability"},
-            {"type": "file", "name": "output/handoff/manifest.json"},
-        ],
+        sources=sources,
         tool_calls=["model_metrics"],
     )
 
