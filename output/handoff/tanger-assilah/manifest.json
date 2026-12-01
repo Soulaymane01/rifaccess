@@ -1,6 +1,6 @@
 {
   "schema_version": "1.6.0",
-  "generated_at": "2026-12-01T13:10:42+00:00",
+  "generated_at": "2026-12-01T21:04:51+00:00",
   "province": "Tanger-Assilah",
   "crs": "EPSG:4326 for lat/lon; times in minutes; costs in MAD",
   "files": {
@@ -202,9 +202,9 @@
     "r1_population_unlocated": 0,
     "r1_gap_winter_all_pp": 1.7,
     "r1_gap_winter_high_confidence_pp": 1.7,
-    "m1_mae_all_min": 9.0,
-    "m1_mae_high_min": 9.0,
-    "m1_r2_all": -0.7,
+    "m1_mae_all_min": 8.1,
+    "m1_mae_high_min": 8.1,
+    "m1_r2_all": -0.48,
     "m1_interval_80_coverage": 0.94,
     "r2_binding_threshold_min": 60,
     "r2_demand_confidence": "all",

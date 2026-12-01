@@ -1,6 +1,53 @@
 {
-  "n": 0,
-  "skipped": true,
-  "reason": "Al Hoceima: HCP self-reported primary-school distance is missing for all located douars; school access validation is unavailable. No distance or time was imputed.",
-  "groups": []
+  "n": 355,
+  "spearman_all": 0.0304,
+  "pearson_all": 0.0838,
+  "groups": [
+    {
+      "group": "all",
+      "n": 355,
+      "spearman": 0.0304,
+      "pearson": 0.0838,
+      "hcp_distance_median_km": 1.849,
+      "official_time_median_min": 25.8,
+      "official_time_p90_min": 64.57
+    },
+    {
+      "group": "high",
+      "n": 278,
+      "spearman": -0.0033,
+      "pearson": 0.1038,
+      "hcp_distance_median_km": 1.775,
+      "official_time_median_min": 25.39,
+      "official_time_p90_min": 63.71
+    },
+    {
+      "group": "medium",
+      "n": 77,
+      "spearman": 0.1123,
+      "pearson": 0.026,
+      "hcp_distance_median_km": 2.112,
+      "official_time_median_min": 26.45,
+      "official_time_p90_min": 76.62
+    },
+    {
+      "group": "nearest_official",
+      "n": 352,
+      "spearman": 0.0322,
+      "pearson": 0.0851,
+      "hcp_distance_median_km": 1.86,
+      "official_time_median_min": 25.57,
+      "official_time_p90_min": 64.16
+    },
+    {
+      "group": "nearest_outside",
+      "n": 3,
+      "spearman": 0.0,
+      "pearson": -0.2256,
+      "hcp_distance_median_km": 1.571,
+      "official_time_median_min": 42.75,
+      "official_time_p90_min": 64.75
+    }
+  ],
+  "note": "HCP distance is self-reported average distance in km; the official time is a routed winter time in minutes. They are different quantities, so a moderate correlation is expected. This validates direction, not absolute accuracy."
 }

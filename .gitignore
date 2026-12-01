@@ -197,3 +197,4 @@ models/school_site_suitability_*/*
 !models/m1_village_access_tth_regional/
 models/m1_village_access_tth_regional/*
 !models/m1_village_access_tth_regional/regional_metrics.json
+!output/tables/al_hoceima_commune_ranking.csv

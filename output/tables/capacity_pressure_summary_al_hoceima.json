@@ -5,6 +5,6 @@
   "existing_p90_demand_per_supply": 21811.600000000002,
   "selected_site_rows": 54,
   "new_site_supply_weight_assumption": 0.5,
-  "selected_overload_sites": 9,
+  "selected_overload_sites": 5,
   "note": "No beds/staff data. Relative supply weights are the existing Stage 05 assumptions. New-site pressure uses 0.5 as an 'other centre' proxy. This is a screening diagnostic, not a capacity constraint."
 }

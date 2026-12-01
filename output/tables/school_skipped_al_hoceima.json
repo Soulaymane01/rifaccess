@@ -1,6 +1,0 @@
-{
-  "province": "Al Hoceima",
-  "slug": "al_hoceima",
-  "skipped": true,
-  "reason": "HCP 7-12 demand could not be allocated: share_under_15 is missing for all located douars. No synthetic demand or school plan was created."
-}

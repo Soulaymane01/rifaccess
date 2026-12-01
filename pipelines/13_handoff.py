@@ -403,9 +403,17 @@ def main() -> None:
             "Ouezzane has only 20 / 509 located douars (3.9%); 489 douars remain unlocated and are excluded from access/EARI/ABI."
         )
     if slug == "al_hoceima":
-        manifest["caveats"].append(
-            "Al Hoceima has no vulnerability_pct in the HCP source; EARI, vulnerability quintiles and equity intersections remain undefined and are not imputed."
-        )
+        located_n = int(v["lat"].notna().sum())
+        vuln_n = int(v.loc[v["lat"].notna(), "vulnerability_pct"].notna().sum())
+        if vuln_n == 0:
+            manifest["caveats"].append(
+                "Al Hoceima has no vulnerability_pct in the HCP source; EARI, vulnerability quintiles and equity intersections remain undefined and are not imputed."
+            )
+        else:
+            manifest["caveats"].append(
+                f"Al Hoceima HCP attributes are populated for {vuln_n} / {located_n} located douars; "
+                "the remaining located douars keep genuine NaN and are not imputed."
+            )
     if school_plans is None:
         manifest["caveats"].append(
             "School siting was not produced: HCP 7-12 demand could not be allocated because share_under_15 is missing. No synthetic demand was created."

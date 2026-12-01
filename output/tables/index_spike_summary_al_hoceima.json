@@ -19,30 +19,32 @@
     "health_centre": 2,
     "hospital": 1
   },
-  "old_recomputed_max_abs_diff": null,
-  "old_score_available_n": 0,
-  "old_score_reconstructed_n": 429,
+  "old_recomputed_max_abs_diff": 13.813,
+  "old_score_available_n": 355,
+  "old_score_reconstructed_n": 74,
   "old": {
-    "mean": null,
-    "median": null,
-    "p90": null,
-    "flag_60_n": 0,
-    "flag_60_population": 0
+    "mean": 13.41,
+    "median": 3.42,
+    "p90": 43.75,
+    "flag_60_n": 25,
+    "flag_60_population": 8952
   },
   "eari": {
-    "mean": null,
-    "median": null,
-    "p90": null,
-    "top20_threshold": null,
-    "flag_60_n": 0,
-    "flag_60_population": 0
+    "mean": 20.15,
+    "median": 7.68,
+    "p90": 61.56,
+    "top20_threshold": 35.73,
+    "flag_60_n": 45,
+    "flag_60_population": 15858
   },
   "comparison": {
-    "spearman": null,
-    "pearson": null,
-    "top20_overlap": null,
-    "top50_overlap": null,
-    "top20pct_overlap": null
+    "spearman": 0.87,
+    "pearson": 0.978,
+    "top20_overlap": 16,
+    "top20_k": 20,
+    "top50_overlap": 48,
+    "top50_k": 50,
+    "top20pct_overlap": 83
   },
   "service_bundle": {
     "0": {
@@ -81,40 +83,40 @@
     "e2sfca_p90": 1.88
   },
   "abi": {
-    "total_person_hours_per_year": 72925,
-    "per_capita_person_hours": 0.4,
-    "school_share_pct": 0.0
+    "total_person_hours_per_year": 2091440,
+    "per_capita_person_hours": 11.9,
+    "school_share_pct": 96.5
   },
   "equity_groups": [
     {
       "group": "Vulnerability Q5 (current)",
-      "n": 0,
-      "population": 0,
-      "baseline_60min_pct": null,
-      "mean_old": null,
-      "mean_eari": null,
-      "mean_vulnerability": null,
-      "population_beyond_60min": 0
+      "n": 86,
+      "population": 26686,
+      "baseline_60min_pct": 68.9,
+      "mean_old": 18.5,
+      "mean_eari": 26.7,
+      "mean_vulnerability": 0.9,
+      "population_beyond_60min": 8302
     },
     {
       "group": "EARI top 20%",
-      "n": 0,
-      "population": 0,
-      "baseline_60min_pct": null,
-      "mean_old": null,
-      "mean_eari": null,
-      "mean_vulnerability": null,
-      "population_beyond_60min": 0
+      "n": 86,
+      "population": 28948,
+      "baseline_60min_pct": 5.7,
+      "mean_old": 48.8,
+      "mean_eari": 63.1,
+      "mean_vulnerability": 0.55,
+      "population_beyond_60min": 27287
     },
     {
       "group": "Vulnerability ∩ EARI",
-      "n": 0,
-      "population": 0,
-      "baseline_60min_pct": null,
-      "mean_old": null,
-      "mean_eari": null,
-      "mean_vulnerability": null,
-      "population_beyond_60min": 0
+      "n": 25,
+      "population": 8203,
+      "baseline_60min_pct": 10.8,
+      "mean_old": 53.6,
+      "mean_eari": 68.4,
+      "mean_vulnerability": 0.89,
+      "population_beyond_60min": 7319
     }
   ],
   "r2_equity_comparison": [
@@ -123,42 +125,42 @@
       "plan": "efficient",
       "coverage_gain_pp": 8.01,
       "people_reached": 14018,
-      "group_population": 0,
-      "group_baseline_60min_pct": null,
-      "group_newly_covered": 0,
+      "group_population": 26686,
+      "group_baseline_60min_pct": 68.9,
+      "group_newly_covered": 498,
       "sites_selected": 2,
       "selected_communes": "Abdelghaya Souahel;Bni Bchir"
     },
     {
       "equity_group": "vulnerability Q5 (current)",
       "plan": "balanced",
-      "coverage_gain_pp": 8.01,
-      "people_reached": 14018,
-      "group_population": 0,
-      "group_baseline_60min_pct": null,
-      "group_newly_covered": 0,
+      "coverage_gain_pp": 6.78,
+      "people_reached": 11879,
+      "group_population": 26686,
+      "group_baseline_60min_pct": 68.9,
+      "group_newly_covered": 1222,
       "sites_selected": 2,
-      "selected_communes": "Abdelghaya Souahel;Bni Bchir"
+      "selected_communes": "Abdelghaya Souahel;Bni Ammart"
     },
     {
       "equity_group": "vulnerability Q5 (current)",
       "plan": "equity_first",
-      "coverage_gain_pp": 8.01,
-      "people_reached": 14018,
-      "group_population": 0,
-      "group_baseline_60min_pct": null,
-      "group_newly_covered": 0,
+      "coverage_gain_pp": 1.93,
+      "people_reached": 3377,
+      "group_population": 26686,
+      "group_baseline_60min_pct": 68.9,
+      "group_newly_covered": 1765,
       "sites_selected": 2,
-      "selected_communes": "Abdelghaya Souahel;Bni Bchir"
+      "selected_communes": "Bni Ammart;Bni Gmil Maksouline"
     },
     {
       "equity_group": "EARI top 20%",
       "plan": "efficient",
       "coverage_gain_pp": 8.01,
       "people_reached": 14018,
-      "group_population": 0,
-      "group_baseline_60min_pct": null,
-      "group_newly_covered": 0,
+      "group_population": 28948,
+      "group_baseline_60min_pct": 5.7,
+      "group_newly_covered": 4219,
       "sites_selected": 2,
       "selected_communes": "Abdelghaya Souahel;Bni Bchir"
     },
@@ -167,20 +169,20 @@
       "plan": "balanced",
       "coverage_gain_pp": 8.01,
       "people_reached": 14018,
-      "group_population": 0,
-      "group_baseline_60min_pct": null,
-      "group_newly_covered": 0,
+      "group_population": 28948,
+      "group_baseline_60min_pct": 5.7,
+      "group_newly_covered": 4219,
       "sites_selected": 2,
       "selected_communes": "Abdelghaya Souahel;Bni Bchir"
     },
     {
       "equity_group": "EARI top 20%",
       "plan": "equity_first",
-      "coverage_gain_pp": 8.01,
-      "people_reached": 14018,
-      "group_population": 0,
-      "group_baseline_60min_pct": null,
-      "group_newly_covered": 0,
+      "coverage_gain_pp": 5.54,
+      "people_reached": 9704,
+      "group_population": 28948,
+      "group_baseline_60min_pct": 5.7,
+      "group_newly_covered": 6171,
       "sites_selected": 2,
       "selected_communes": "Abdelghaya Souahel;Bni Bchir"
     },
@@ -189,41 +191,41 @@
       "plan": "efficient",
       "coverage_gain_pp": 8.01,
       "people_reached": 14018,
-      "group_population": 0,
-      "group_baseline_60min_pct": null,
-      "group_newly_covered": 0,
+      "group_population": 8203,
+      "group_baseline_60min_pct": 10.8,
+      "group_newly_covered": 498,
       "sites_selected": 2,
       "selected_communes": "Abdelghaya Souahel;Bni Bchir"
     },
     {
       "equity_group": "vulnerability ∩ EARI",
       "plan": "balanced",
-      "coverage_gain_pp": 8.01,
-      "people_reached": 14018,
-      "group_population": 0,
-      "group_baseline_60min_pct": null,
-      "group_newly_covered": 0,
+      "coverage_gain_pp": 6.78,
+      "people_reached": 11879,
+      "group_population": 8203,
+      "group_baseline_60min_pct": 10.8,
+      "group_newly_covered": 782,
       "sites_selected": 2,
-      "selected_communes": "Abdelghaya Souahel;Bni Bchir"
+      "selected_communes": "Abdelghaya Souahel;Bni Ammart"
     },
     {
       "equity_group": "vulnerability ∩ EARI",
       "plan": "equity_first",
-      "coverage_gain_pp": 8.01,
-      "people_reached": 14018,
-      "group_population": 0,
-      "group_baseline_60min_pct": null,
-      "group_newly_covered": 0,
+      "coverage_gain_pp": 3.65,
+      "people_reached": 6399,
+      "group_population": 8203,
+      "group_baseline_60min_pct": 10.8,
+      "group_newly_covered": 1280,
       "sites_selected": 2,
-      "selected_communes": "Abdelghaya Souahel;Bni Bchir"
+      "selected_communes": "Bni Ammart;Bni Bchir"
     }
   ],
   "confidence": {
     "high": {
       "n": 336,
       "population": 143954,
-      "mean_old": null,
-      "mean_eari": null,
+      "mean_old": 12.1,
+      "mean_eari": 18.7,
       "mean_access_deficit": 0.136,
       "mean_seasonal_penalty": 0.238,
       "mean_capacity_gap": 0.487
@@ -231,8 +233,8 @@
     "medium": {
       "n": 93,
       "population": 31153,
-      "mean_old": null,
-      "mean_eari": null,
+      "mean_old": 18.2,
+      "mean_eari": 25.2,
       "mean_access_deficit": 0.199,
       "mean_seasonal_penalty": 0.283,
       "mean_capacity_gap": 0.542
@@ -247,6 +249,190 @@
       "mean_capacity_gap": null
     }
   },
-  "top_movers": [],
-  "top20_changes": []
+  "top_movers": [
+    {
+      "douar_code": "0510705202007",
+      "commune_fr": "Bni Ammart",
+      "direction": "New index ranks more isolated",
+      "old_score": 9.23,
+      "eari": 25.79,
+      "rank_change": 34
+    },
+    {
+      "douar_code": "0510707201001",
+      "commune_fr": "Bni Bchir",
+      "direction": "New index ranks more isolated",
+      "old_score": 20.14,
+      "eari": 38.58,
+      "rank_change": 21
+    },
+    {
+      "douar_code": "0510727201010",
+      "commune_fr": "Zarkt",
+      "direction": "New index ranks more isolated",
+      "old_score": 15.35,
+      "eari": 29.21,
+      "rank_change": 17
+    },
+    {
+      "douar_code": "0510727202001",
+      "commune_fr": "Zarkt",
+      "direction": "New index ranks more isolated",
+      "old_score": 14.63,
+      "eari": 27.72,
+      "rank_change": 17
+    },
+    {
+      "douar_code": "0510727202006",
+      "commune_fr": "Zarkt",
+      "direction": "New index ranks more isolated",
+      "old_score": 17.73,
+      "eari": 31.44,
+      "rank_change": 17
+    },
+    {
+      "douar_code": "0510727202002",
+      "commune_fr": "Zarkt",
+      "direction": "New index ranks more isolated",
+      "old_score": 15.04,
+      "eari": 28.0,
+      "rank_change": 15
+    },
+    {
+      "douar_code": "0510705201004",
+      "commune_fr": "Bni Ammart",
+      "direction": "New index ranks more isolated",
+      "old_score": 9.72,
+      "eari": 20.57,
+      "rank_change": 14
+    },
+    {
+      "douar_code": "0510707203011",
+      "commune_fr": "Bni Bchir",
+      "direction": "New index ranks more isolated",
+      "old_score": 25.96,
+      "eari": 45.46,
+      "rank_change": 13
+    },
+    {
+      "douar_code": "0510307202005",
+      "commune_fr": "Senada",
+      "direction": "New index ranks less isolated",
+      "old_score": 21.15,
+      "eari": 25.71,
+      "rank_change": -31
+    },
+    {
+      "douar_code": "0510303204008",
+      "commune_fr": "Bni Gmil",
+      "direction": "New index ranks less isolated",
+      "old_score": 18.44,
+      "eari": 20.64,
+      "rank_change": -29
+    },
+    {
+      "douar_code": "0510915206007",
+      "commune_fr": "Ketama",
+      "direction": "New index ranks less isolated",
+      "old_score": 19.16,
+      "eari": 22.85,
+      "rank_change": -27
+    },
+    {
+      "douar_code": "0510303202004",
+      "commune_fr": "Bni Gmil",
+      "direction": "New index ranks less isolated",
+      "old_score": 18.59,
+      "eari": 24.49,
+      "rank_change": -17
+    },
+    {
+      "douar_code": "0510303202005",
+      "commune_fr": "Bni Gmil",
+      "direction": "New index ranks less isolated",
+      "old_score": 16.59,
+      "eari": 21.86,
+      "rank_change": -15
+    },
+    {
+      "douar_code": "0510925201005",
+      "commune_fr": "Tamsaout",
+      "direction": "New index ranks less isolated",
+      "old_score": 20.49,
+      "eari": 27.59,
+      "rank_change": -15
+    },
+    {
+      "douar_code": "0510925201007",
+      "commune_fr": "Tamsaout",
+      "direction": "New index ranks less isolated",
+      "old_score": 19.98,
+      "eari": 27.23,
+      "rank_change": -15
+    },
+    {
+      "douar_code": "0511311204001",
+      "commune_fr": "Chakrane",
+      "direction": "New index ranks less isolated",
+      "old_score": 65.98,
+      "eari": 67.6,
+      "rank_change": -15
+    }
+  ],
+  "top20_changes": [
+    {
+      "douar_code": "0510707201001",
+      "commune_fr": "Bni Bchir",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 20.14,
+      "eari": 38.58,
+      "seasonal_gap_min": 34.97,
+      "service_bundle": 3
+    },
+    {
+      "douar_code": "0510727202005",
+      "commune_fr": "Zarkt",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 21.13,
+      "eari": 36.26,
+      "seasonal_gap_min": 36.82,
+      "service_bundle": 2
+    },
+    {
+      "douar_code": "0510721202011",
+      "commune_fr": "Sidi Bouzineb",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 22.15,
+      "eari": 37.24,
+      "seasonal_gap_min": 25.43,
+      "service_bundle": 2
+    },
+    {
+      "douar_code": "0510913205014",
+      "commune_fr": "Issaguen",
+      "direction": "Left the EARI top 20%",
+      "old_score": 23.06,
+      "eari": 35.23,
+      "seasonal_gap_min": 22.63,
+      "service_bundle": 3
+    },
+    {
+      "douar_code": "0510913205025",
+      "commune_fr": "Issaguen",
+      "direction": "Left the EARI top 20%",
+      "old_score": 23.32,
+      "eari": 35.64,
+      "seasonal_gap_min": 22.63,
+      "service_bundle": 3
+    },
+    {
+      "douar_code": "0510305202005",
+      "commune_fr": "Bni Gmil Maksouline",
+      "direction": "Left the EARI top 20%",
+      "old_score": 24.84,
+      "eari": 35.71,
+      "seasonal_gap_min": 22.22,
+      "service_bundle": 1
+    }
+  ]
 }
