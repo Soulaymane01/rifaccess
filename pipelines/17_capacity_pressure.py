@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage 17 — capacity-pressure diagnostic for health siting.
+"""Stage 17 — capacity-pressure diagnostic for health siting in a province.
 
 No open source in the repo publishes beds or staff. This script does **not**
 invent them. It uses the existing Stage 05 relative supply weights to show how
@@ -18,6 +18,7 @@ output/tables/capacity_pressure_summary.json
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -30,15 +31,16 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR  # noqa: E402
+from rifaccess.scaling import province_slug, scoped_name  # noqa: E402
 
 NEW_SITE_SUPPLY_WEIGHT = 0.5  # "other centre" Stage 05 assumption
 
 
-def existing_pressure() -> pd.DataFrame:
-    demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
+def existing_pressure(slug: str) -> pd.DataFrame:
+    demand = pd.read_parquet(INTERIM_DIR / f"douars_access_{slug}.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     demand = demand[demand["time_health_centre_winter_moderate_min"].notna()].reset_index(drop=True)
-    capacity = pd.read_csv(INTERIM_DIR / "health_facility_capacity_chefchaouen.csv")
+    capacity = pd.read_csv(INTERIM_DIR / f"health_facility_capacity_{slug}.csv")
 
     df = demand[[
         "douar_code",
@@ -69,8 +71,8 @@ def existing_pressure() -> pd.DataFrame:
     return out.sort_values("demand_per_supply", ascending=False).reset_index(drop=True)
 
 
-def selected_site_pressure() -> pd.DataFrame:
-    demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
+def selected_site_pressure(slug: str) -> pd.DataFrame:
+    demand = pd.read_parquet(INTERIM_DIR / f"douars_access_{slug}.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     demand = demand[demand["time_health_centre_winter_moderate_min"].notna()].copy()
     demand = demand[[
@@ -80,9 +82,17 @@ def selected_site_pressure() -> pd.DataFrame:
     ]].copy()
     demand["population"] = demand["population"].fillna(0.0)
 
-    plans = pd.read_csv(OUTPUT_DIR / "tables" / "r2_plans.csv")
-    sites = pd.read_csv(OUTPUT_DIR / "tables" / "r2_sites.csv")
-    matrix = pd.read_parquet(INTERIM_DIR / "chefchaouen_site_douar_times.parquet")
+    plans = pd.read_csv(OUTPUT_DIR / "tables" / f"{scoped_name('r2_plans', slug)}.csv")
+    sites_path = OUTPUT_DIR / "tables" / f"{scoped_name('r2_sites', slug)}.csv"
+    if not sites_path.exists() or sites_path.stat().st_size < 2:
+        return pd.DataFrame(columns=[
+            "plan_id", "site_id", "commune_name_fr", "constraint_status",
+            "newly_assigned_population", "douars", "threshold_min", "objective",
+            "supply_weight_assumption", "demand_per_supply",
+            "pressure_vs_existing_median", "overload_flag",
+        ])
+    sites = pd.read_csv(sites_path)
+    matrix = pd.read_parquet(INTERIM_DIR / f"{slug}_site_douar_times.parquet")
     matrix["douar_code"] = normalize_douar_code(matrix["douar_code"])
     matrix["site_id"] = matrix["site_id"].astype(str)
 
@@ -128,7 +138,7 @@ def selected_site_pressure() -> pd.DataFrame:
     if not rows:
         return pd.DataFrame()
     out = pd.concat(rows, ignore_index=True)
-    existing = existing_pressure()
+    existing = existing_pressure(slug)
     median_pressure = float(existing["demand_per_supply"].median())
     out["pressure_vs_existing_median"] = out["demand_per_supply"] / median_pressure
     out["overload_flag"] = (out["pressure_vs_existing_median"] >= 2.0).astype(int)
@@ -138,15 +148,24 @@ def selected_site_pressure() -> pd.DataFrame:
 
 
 def main() -> None:
-    existing = existing_pressure()
-    selected = selected_site_pressure()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--province", default="Chefchaouen")
+    args = ap.parse_args()
+    province = args.province
+    slug = province_slug(province)
 
+    existing = existing_pressure(slug)
+    selected = selected_site_pressure(slug)
+
+    existing_name = scoped_name("health_capacity_pressure", slug)
+    selected_name = scoped_name("r2_capacity_pressure", slug)
+    summary_name = scoped_name("capacity_pressure_summary", slug)
     existing.to_csv(
-        OUTPUT_DIR / "tables" / "health_capacity_pressure.csv",
+        OUTPUT_DIR / "tables" / f"{existing_name}.csv",
         index=False, encoding="utf-8-sig",
     )
     selected.to_csv(
-        OUTPUT_DIR / "tables" / "r2_capacity_pressure.csv",
+        OUTPUT_DIR / "tables" / f"{selected_name}.csv",
         index=False, encoding="utf-8-sig",
     )
     summary = {
@@ -163,7 +182,7 @@ def main() -> None:
             "This is a screening diagnostic, not a capacity constraint."
         ),
     }
-    (OUTPUT_DIR / "tables" / "capacity_pressure_summary.json").write_text(
+    (OUTPUT_DIR / "tables" / f"{summary_name}.json").write_text(
         json.dumps(summary, indent=2), encoding="utf-8"
     )
     print(f"existing facilities: {len(existing)}")
@@ -172,8 +191,8 @@ def main() -> None:
         "stage05_supply_weight", "demand_per_supply", "pressure_rank",
     ]].round(1).to_string(index=False))
     print(f"\nselected-site rows: {len(selected)}; overload flags: {summary['selected_overload_sites']}")
-    print(f"wrote {OUTPUT_DIR / 'tables' / 'health_capacity_pressure.csv'}")
-    print(f"wrote {OUTPUT_DIR / 'tables' / 'r2_capacity_pressure.csv'}")
+    print(f"wrote {OUTPUT_DIR / 'tables' / f'{existing_name}.csv'}")
+    print(f"wrote {OUTPUT_DIR / 'tables' / f'{selected_name}.csv'}")
 
 
 if __name__ == "__main__":

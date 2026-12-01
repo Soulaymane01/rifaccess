@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage 06 — Feature store for the Chefchaouen pilot.
+"""Stage 06 — Feature store for a province (TTH scale-up).
 
 Builds one row per douar with:
 - terrain (from the cost-surface outputs)
@@ -15,13 +15,19 @@ the table for analysis but are excluded from the M1 feature sets.
 
 Outputs
 -------
-data/interim/features_chefchaouen.parquet
-output/tables/feature_dictionary.csv
-output/tables/features_summary.csv
+data/interim/features_<slug>.parquet
+output/tables/feature_dictionary[_<slug>].csv
+output/tables/features_summary[_<slug>].csv
+
+Usage
+-----
+python pipelines/06_features.py --province Chefchaouen
+python pipelines/06_features.py --province "Al Hoceima"
 """
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -35,9 +41,20 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, RAW_DIR  # noqa: E402
+from rifaccess.scaling import province_slug, scoped_name  # noqa: E402
 
 TARGET = "time_health_centre_winter_moderate_min"
 METRIC_CRS = "EPSG:32630"
+
+CONF_DUMMIES = ["conf_high", "conf_medium", "conf_unlocated"]
+GEO_DUMMIES = [
+    "geo_unlocated",
+    "geo_osm_exact_ar",
+    "geo_osm_fraction_ar",
+    "geo_osm_fuzzy_ar",
+    "geo_osm_substring_ar",
+    "geo_hcp_official_xy",
+]
 
 
 def normalize_code(series: pd.Series) -> pd.Series:
@@ -104,12 +121,18 @@ def add_spatial_context(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
-    access = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--province", default="Chefchaouen")
+    args = ap.parse_args()
+    province = args.province
+    slug = province_slug(province)
+
+    access = pd.read_parquet(INTERIM_DIR / f"douars_access_{slug}.parquet")
     access["douar_code"] = normalize_code(access["douar_code"])
     access["commune_code"] = access["commune_code"].astype(str)
 
     terrain = pd.read_csv(
-        INTERIM_DIR / "douars_chefchaouen_terrain.csv", dtype={"douar_code": str}
+        INTERIM_DIR / f"douars_{slug}_terrain.csv", dtype={"douar_code": str}
     )
     terrain["douar_code"] = normalize_code(terrain["douar_code"])
     terrain_cols = [
@@ -124,14 +147,18 @@ def main() -> None:
     df["hcp_missing"] = df["share_under_15"].isna().astype(int)
 
     # Confidence and geolocation method as categorical indicators.
-    df = pd.concat(
-        [
-            df,
-            pd.get_dummies(df["confidence"], prefix="conf", dtype=int),
-            pd.get_dummies(df["geolocation_method"], prefix="geo", dtype=int),
-        ],
-        axis=1,
+    # Keep a fixed dummy schema across all provinces. Some methods (for
+    # example hcp_official_xy in Tanger-Assilah) are absent elsewhere; a zero
+    # column is explicit and avoids leaking province identity into the model.
+    conf_dummies = (
+        pd.get_dummies(df["confidence"], prefix="conf", dtype=int)
+        .reindex(columns=CONF_DUMMIES, fill_value=0)
     )
+    geo_dummies = (
+        pd.get_dummies(df["geolocation_method"], prefix="geo", dtype=int)
+        .reindex(columns=GEO_DUMMIES, fill_value=0)
+    )
+    df = pd.concat([df, conf_dummies, geo_dummies], axis=1)
 
     df = add_spatial_context(df)
 
@@ -139,8 +166,9 @@ def main() -> None:
     if TARGET not in df.columns:
         raise KeyError(f"Target {TARGET} not found in access table")
 
-    df.to_parquet(INTERIM_DIR / "features_chefchaouen.parquet", index=False)
-    df.to_csv(INTERIM_DIR / "features_chefchaouen.csv", index=False, encoding="utf-8-sig")
+    features_stem = f"features_{slug}"
+    df.to_parquet(INTERIM_DIR / f"{features_stem}.parquet", index=False)
+    df.to_csv(INTERIM_DIR / f"{features_stem}.csv", index=False, encoding="utf-8-sig")
 
     feature_groups = {
         "terrain": [
@@ -169,7 +197,8 @@ def main() -> None:
         for col in cols:
             if col in df.columns:
                 rows.append({"group": group, "feature": col, "dtype": str(df[col].dtype)})
-    pd.DataFrame(rows).to_csv(OUTPUT_DIR / "tables" / "feature_dictionary.csv", index=False)
+    dictionary_name = scoped_name("feature_dictionary", slug)
+    pd.DataFrame(rows).to_csv(OUTPUT_DIR / "tables" / f"{dictionary_name}.csv", index=False)
 
     summary = df.groupby("province_fr").agg(
         douars=("douar_code", "count"),
@@ -181,14 +210,15 @@ def main() -> None:
         unlocated=("confidence", lambda s: (s == "unlocated").sum()),
         located=("lat", lambda s: s.notna().sum()),
     ).reset_index()
-    summary.to_csv(OUTPUT_DIR / "tables" / "features_summary.csv", index=False, encoding="utf-8-sig")
+    summary_name = scoped_name("features_summary", slug)
+    summary.to_csv(OUTPUT_DIR / "tables" / f"{summary_name}.csv", index=False, encoding="utf-8-sig")
 
     print(f"rows: {len(df)}")
     print(f"columns: {len(df.columns)}")
     print(f"target median: {df[TARGET].median():.1f} min; p90: {df[TARGET].quantile(0.9):.1f} min")
     print(summary.to_string(index=False))
-    print(f"\nwrote {INTERIM_DIR / 'features_chefchaouen.parquet'}")
-    print(f"wrote {OUTPUT_DIR / 'tables' / 'feature_dictionary.csv'}")
+    print(f"\nwrote {INTERIM_DIR / f'{features_stem}.parquet'}")
+    print(f"wrote {OUTPUT_DIR / 'tables' / f'{dictionary_name}.csv'}")
 
 
 if __name__ == "__main__":

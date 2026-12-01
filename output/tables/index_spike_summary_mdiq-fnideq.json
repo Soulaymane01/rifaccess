@@ -1,0 +1,293 @@
+{
+  "pilot": "M'diq-Fnideq",
+  "n_douars_total": 18,
+  "n_douars_located": 16,
+  "douars_unlocated": 2,
+  "population_total": 12702,
+  "population_located": 11767,
+  "population_unlocated": 935,
+  "n_douars": 16,
+  "population": 11767,
+  "weights": {
+    "access_deficit": 1.0,
+    "seasonal_penalty": 0.2,
+    "capacity_gap": 0.1
+  },
+  "trip_frequency": {
+    "primary_school": 180,
+    "college": 180,
+    "health_centre": 2,
+    "hospital": 1
+  },
+  "old_recomputed_max_abs_diff": 0.5466,
+  "old_score_available_n": 16,
+  "old_score_reconstructed_n": 0,
+  "old": {
+    "mean": 0.25,
+    "median": 0.0,
+    "p90": 0.72,
+    "flag_60_n": 0,
+    "flag_60_population": 0
+  },
+  "eari": {
+    "mean": 5.63,
+    "median": 6.16,
+    "p90": 10.42,
+    "top20_threshold": 8.23,
+    "flag_60_n": 0,
+    "flag_60_population": 0
+  },
+  "comparison": {
+    "spearman": 0.393,
+    "pearson": 0.486,
+    "top20_overlap": 16,
+    "top20_k": 16,
+    "top50_overlap": 16,
+    "top50_k": 16,
+    "top20pct_overlap": 1
+  },
+  "service_bundle": {
+    "4": {
+      "douars": 5,
+      "population": 2562
+    },
+    "5": {
+      "douars": 11,
+      "population": 9205
+    }
+  },
+  "seasonal": {
+    "median_gap_min": 6.2,
+    "p90_gap_min": 7.0,
+    "max_gap_min": 8.1,
+    "share_gt_30min_pct": 0.0
+  },
+  "capacity": {
+    "e2sfca_median": 7.65,
+    "e2sfca_p90": 12.58
+  },
+  "abi": {
+    "total_person_hours_per_year": 315,
+    "per_capita_person_hours": 0.0,
+    "school_share_pct": 100.0
+  },
+  "equity_groups": [
+    {
+      "group": "Vulnerability Q5 (current)",
+      "n": 4,
+      "population": 2781,
+      "baseline_60min_pct": 100.0,
+      "mean_old": 0.0,
+      "mean_eari": 6.4,
+      "mean_vulnerability": 0.88,
+      "population_beyond_60min": 0
+    },
+    {
+      "group": "EARI top 20%",
+      "n": 4,
+      "population": 2267,
+      "baseline_60min_pct": 100.0,
+      "mean_old": 0.3,
+      "mean_eari": 10.1,
+      "mean_vulnerability": 0.81,
+      "population_beyond_60min": 0
+    },
+    {
+      "group": "Vulnerability ∩ EARI",
+      "n": 2,
+      "population": 1019,
+      "baseline_60min_pct": 100.0,
+      "mean_old": 0.0,
+      "mean_eari": 10.4,
+      "mean_vulnerability": 0.92,
+      "population_beyond_60min": 0
+    }
+  ],
+  "r2_equity_comparison": [
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "efficient",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 2781,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "balanced",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 2781,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "equity_first",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 2781,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "efficient",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 2267,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "balanced",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 2267,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "equity_first",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 2267,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "efficient",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 1019,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "balanced",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 1019,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "equity_first",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 1019,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    }
+  ],
+  "confidence": {
+    "high": {
+      "n": 6,
+      "population": 5076,
+      "mean_old": 0.2,
+      "mean_eari": 8.6,
+      "mean_access_deficit": 0.001,
+      "mean_seasonal_penalty": 0.1,
+      "mean_capacity_gap": 0.74
+    },
+    "medium": {
+      "n": 10,
+      "population": 6691,
+      "mean_old": 0.3,
+      "mean_eari": 3.9,
+      "mean_access_deficit": 0.003,
+      "mean_seasonal_penalty": 0.07,
+      "mean_capacity_gap": 0.306
+    },
+    "unlocated": {
+      "n": 2,
+      "population": 935,
+      "mean_old": null,
+      "mean_eari": null,
+      "mean_access_deficit": null,
+      "mean_seasonal_penalty": null,
+      "mean_capacity_gap": null
+    }
+  },
+  "top_movers": [],
+  "top20_changes": [
+    {
+      "douar_code": "5730107202007",
+      "commune_fr": "Allyene",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 11.2,
+      "seasonal_gap_min": 7.34,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5730107202002",
+      "commune_fr": "Allyene",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 9.65,
+      "seasonal_gap_min": 6.28,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5730107201004",
+      "commune_fr": "Allyene",
+      "direction": "Entered the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 8.23,
+      "seasonal_gap_min": 6.59,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5730109202003",
+      "commune_fr": "Belyounech",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.69,
+      "eari": 6.69,
+      "seasonal_gap_min": 6.18,
+      "service_bundle": 4
+    },
+    {
+      "douar_code": "5730109202010",
+      "commune_fr": "Belyounech",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.7,
+      "eari": 6.85,
+      "seasonal_gap_min": 6.18,
+      "service_bundle": 4
+    },
+    {
+      "douar_code": "5730109202011",
+      "commune_fr": "Belyounech",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.74,
+      "eari": 7.15,
+      "seasonal_gap_min": 6.18,
+      "service_bundle": 4
+    }
+  ]
+}

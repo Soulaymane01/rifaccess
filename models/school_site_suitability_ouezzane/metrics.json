@@ -1,0 +1,23 @@
+{
+  "label": "primary_school_presence",
+  "n_positives": 7,
+  "n_pseudo_absences": 84,
+  "spatial_cv": {
+    "auc": 0.9965986394557824,
+    "average_precision": 0.9682539682539681
+  },
+  "features": [
+    "elevation_m",
+    "slope_pct",
+    "dist_road_m",
+    "dist_paved_road_m",
+    "pop_5km",
+    "pop_10km",
+    "pop_15km",
+    "dist_nearest_douar_km",
+    "dist_commune_centroid_km"
+  ],
+  "importance_method": "mean_abs_shap",
+  "demand": "HCP 7-12 population, allocated to douars by under-15 share",
+  "note": "Presence model on existing primary schools; pseudo-absences are feasible sites >2 km away. Descriptive prior, not a gate."
+}

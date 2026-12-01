@@ -1,0 +1,43 @@
+﻿sites_selected,cost_used_mad,coverage_before_pct,coverage_after_pct,coverage_gain_pp,people_reached,cost_per_person_mad,uncovered_pop_before,uncovered_pop_after,most_vulnerable_before_pct,most_vulnerable_after_pct,most_vulnerable_newly_covered,selected_site_ids,selected_communes,status,scenario,factor,value,objective,demand_confidence,equity_group,overlap_with_base,base_sites_retained
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,base,reference,8M / 60min / 4M,efficient,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,base,reference,8M / 60min / 4M,balanced,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,base,reference,8M / 60min / 4M,equity_first,all,intersection,1.0,True
+2,8000000.0,99.89814876995052,100.0,0.10185123004947627,91.0,87912.08791208791,91,0,100.0,100.0,0,M2-0365;M2-0411,Al Manzla;Had Al Gharbia,OPTIMAL,threshold_45,threshold_min,45,efficient,all,intersection,0.0,True
+2,8000000.0,99.89814876995052,100.0,0.10185123004947627,91.0,87912.08791208791,91,0,100.0,100.0,0,M2-0365;M2-0411,Al Manzla;Had Al Gharbia,OPTIMAL,threshold_45,threshold_min,45,balanced,all,intersection,0.0,True
+2,8000000.0,99.89814876995052,100.0,0.10185123004947627,91.0,87912.08791208791,91,0,100.0,100.0,0,M2-0365;M2-0411,Al Manzla;Had Al Gharbia,OPTIMAL,threshold_45,threshold_min,45,equity_first,all,intersection,0.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,threshold_75,threshold_min,75,efficient,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,threshold_75,threshold_min,75,balanced,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,threshold_75,threshold_min,75,equity_first,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,budget_6.4M,budget_mad,6400000,efficient,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,budget_6.4M,budget_mad,6400000,balanced,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,budget_6.4M,budget_mad,6400000,equity_first,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,budget_9.6M,budget_mad,9600000,efficient,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,budget_9.6M,budget_mad,9600000,balanced,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,budget_9.6M,budget_mad,9600000,equity_first,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,cost_3.2M,cost_per_site_mad,3200000,efficient,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,cost_3.2M,cost_per_site_mad,3200000,balanced,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,cost_3.2M,cost_per_site_mad,3200000,equity_first,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,cost_4.8M,cost_per_site_mad,4800000,efficient,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,cost_4.8M,cost_per_site_mad,4800000,balanced,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,cost_4.8M,cost_per_site_mad,4800000,equity_first,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,vuln_weight_0.25,vuln_weight,0.25,efficient,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,vuln_weight_0.25,vuln_weight,0.25,balanced,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,vuln_weight_0.25,vuln_weight,0.25,equity_first,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,vuln_weight_0.75,vuln_weight,0.75,efficient,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,vuln_weight_0.75,vuln_weight,0.75,balanced,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,vuln_weight_0.75,vuln_weight,0.75,equity_first,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,equal_douar_weights,demand_mode,equal,efficient,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,equal_douar_weights,demand_mode,equal,balanced,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,equal_douar_weights,demand_mode,equal,equity_first,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,summer_season,season,summer,efficient,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,summer_season,season,summer,balanced,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,summer_season,season,summer,equity_first,all,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,confidence_high,demand_confidence,high,efficient,high,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,confidence_high,demand_confidence,high,balanced,high,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,confidence_high,demand_confidence,high,equity_first,high,intersection,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,equity_vulnerability_q5,equity_group,vulnerability_q5,efficient,all,vulnerability_q5,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,equity_vulnerability_q5,equity_group,vulnerability_q5,balanced,all,vulnerability_q5,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,equity_vulnerability_q5,equity_group,vulnerability_q5,equity_first,all,vulnerability_q5,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,equity_eari_top20,equity_group,eari_top20,efficient,all,eari_top20,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,equity_eari_top20,equity_group,eari_top20,balanced,all,eari_top20,1.0,True
+0,0.0,100.0,100.0,0.0,0.0,,0,0,100.0,100.0,0,,,OPTIMAL,equity_eari_top20,equity_group,eari_top20,equity_first,all,eari_top20,1.0,True

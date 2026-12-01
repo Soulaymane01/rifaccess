@@ -1,0 +1,1393 @@
+{
+  "pilot": "Tanger-Assilah",
+  "n_douars_total": 149,
+  "n_douars_located": 149,
+  "douars_unlocated": 0,
+  "population_total": 89346,
+  "population_located": 89346,
+  "population_unlocated": 0,
+  "n_douars": 149,
+  "population": 89346,
+  "weights": {
+    "access_deficit": 1.0,
+    "seasonal_penalty": 0.2,
+    "capacity_gap": 0.1
+  },
+  "trip_frequency": {
+    "primary_school": 180,
+    "college": 180,
+    "health_centre": 2,
+    "hospital": 1
+  },
+  "old_recomputed_max_abs_diff": 2.06,
+  "old_score_available_n": 121,
+  "old_score_reconstructed_n": 28,
+  "old": {
+    "mean": 0.68,
+    "median": 0.0,
+    "p90": 1.36,
+    "flag_60_n": 0,
+    "flag_60_population": 0
+  },
+  "eari": {
+    "mean": 6.11,
+    "median": 5.12,
+    "p90": 10.66,
+    "top20_threshold": 8.89,
+    "flag_60_n": 0,
+    "flag_60_population": 0
+  },
+  "comparison": {
+    "spearman": 0.564,
+    "pearson": 0.843,
+    "top20_overlap": 17,
+    "top50_overlap": 27,
+    "top20pct_overlap": 30
+  },
+  "service_bundle": {
+    "3": {
+      "douars": 8,
+      "population": 921
+    },
+    "4": {
+      "douars": 8,
+      "population": 2496
+    },
+    "5": {
+      "douars": 133,
+      "population": 85929
+    }
+  },
+  "seasonal": {
+    "median_gap_min": 3.6,
+    "p90_gap_min": 8.1,
+    "max_gap_min": 17.7,
+    "share_gt_30min_pct": 0.0
+  },
+  "capacity": {
+    "e2sfca_median": 1.69,
+    "e2sfca_p90": 4.03
+  },
+  "abi": {
+    "total_person_hours_per_year": 5214,
+    "per_capita_person_hours": 0.1,
+    "school_share_pct": 100.0
+  },
+  "equity_groups": [
+    {
+      "group": "Vulnerability Q5 (current)",
+      "n": 30,
+      "population": 14101,
+      "baseline_60min_pct": 100.0,
+      "mean_old": 0.4,
+      "mean_eari": 7.1,
+      "mean_vulnerability": 0.88,
+      "population_beyond_60min": 0
+    },
+    {
+      "group": "EARI top 20%",
+      "n": 30,
+      "population": 6040,
+      "baseline_60min_pct": 100.0,
+      "mean_old": 3.4,
+      "mean_eari": 13.6,
+      "mean_vulnerability": 0.67,
+      "population_beyond_60min": 0
+    },
+    {
+      "group": "Vulnerability ∩ EARI",
+      "n": 9,
+      "population": 2104,
+      "baseline_60min_pct": 100.0,
+      "mean_old": 1.3,
+      "mean_eari": 11.4,
+      "mean_vulnerability": 0.87,
+      "population_beyond_60min": 0
+    }
+  ],
+  "r2_equity_comparison": [
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "efficient",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 14101,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "balanced",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 14101,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "vulnerability Q5 (current)",
+      "plan": "equity_first",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 14101,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "efficient",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 6040,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "balanced",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 6040,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "EARI top 20%",
+      "plan": "equity_first",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 6040,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "efficient",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 2104,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "balanced",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 2104,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    },
+    {
+      "equity_group": "vulnerability ∩ EARI",
+      "plan": "equity_first",
+      "coverage_gain_pp": 0.0,
+      "people_reached": 0,
+      "group_population": 2104,
+      "group_baseline_60min_pct": 100.0,
+      "group_newly_covered": 0,
+      "sites_selected": 0,
+      "selected_communes": ""
+    }
+  ],
+  "confidence": {
+    "high": {
+      "n": 149,
+      "population": 89346,
+      "mean_old": 0.7,
+      "mean_eari": 6.1,
+      "mean_access_deficit": 0.008,
+      "mean_seasonal_penalty": 0.073,
+      "mean_capacity_gap": 0.497
+    },
+    "medium": {
+      "n": 0,
+      "population": 0,
+      "mean_old": null,
+      "mean_eari": null,
+      "mean_access_deficit": null,
+      "mean_seasonal_penalty": null,
+      "mean_capacity_gap": null
+    },
+    "unlocated": {
+      "n": 0,
+      "population": 0,
+      "mean_old": null,
+      "mean_eari": null,
+      "mean_access_deficit": null,
+      "mean_seasonal_penalty": null,
+      "mean_capacity_gap": null
+    }
+  },
+  "top_movers": [
+    {
+      "douar_code": "5110315203008",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "New index ranks more isolated",
+      "old_score": 12.86,
+      "eari": 25.95,
+      "rank_change": 2
+    },
+    {
+      "douar_code": "5110315203007",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "New index ranks more isolated",
+      "old_score": 13.42,
+      "eari": 25.81,
+      "rank_change": 0
+    },
+    {
+      "douar_code": "5110315204019",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "New index ranks more isolated",
+      "old_score": 9.01,
+      "eari": 21.82,
+      "rank_change": 0
+    },
+    {
+      "douar_code": "5110501203004",
+      "commune_fr": "Al Manzla",
+      "direction": "New index ranks more isolated",
+      "old_score": 14.41,
+      "eari": 26.52,
+      "rank_change": 0
+    },
+    {
+      "douar_code": "5110315204020",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "New index ranks more isolated",
+      "old_score": 13.52,
+      "eari": 24.98,
+      "rank_change": -2
+    },
+    {
+      "douar_code": "5110315204020",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "New index ranks less isolated",
+      "old_score": 13.52,
+      "eari": 24.98,
+      "rank_change": -2
+    },
+    {
+      "douar_code": "5110315203007",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "New index ranks less isolated",
+      "old_score": 13.42,
+      "eari": 25.81,
+      "rank_change": 0
+    },
+    {
+      "douar_code": "5110315204019",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "New index ranks less isolated",
+      "old_score": 9.01,
+      "eari": 21.82,
+      "rank_change": 0
+    },
+    {
+      "douar_code": "5110501203004",
+      "commune_fr": "Al Manzla",
+      "direction": "New index ranks less isolated",
+      "old_score": 14.41,
+      "eari": 26.52,
+      "rank_change": 0
+    },
+    {
+      "douar_code": "5110315203008",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "New index ranks less isolated",
+      "old_score": 12.86,
+      "eari": 25.95,
+      "rank_change": 2
+    }
+  ],
+  "top20_changes": [
+    {
+      "douar_code": "5110501203009",
+      "commune_fr": "Al Manzla",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 8.84,
+      "seasonal_gap_min": 6.04,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110501201013",
+      "commune_fr": "Al Manzla",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 8.59,
+      "seasonal_gap_min": 5.6,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313202004",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 8.52,
+      "seasonal_gap_min": 5.66,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110501202005",
+      "commune_fr": "Al Manzla",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 8.4,
+      "seasonal_gap_min": 5.53,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315201003",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 8.17,
+      "seasonal_gap_min": 1.97,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315203006",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 7.76,
+      "seasonal_gap_min": 5.81,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110501201006",
+      "commune_fr": "Al Manzla",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 7.75,
+      "seasonal_gap_min": 4.96,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110501202001",
+      "commune_fr": "Al Manzla",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 7.68,
+      "seasonal_gap_min": 4.51,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110311204002",
+      "commune_fr": "Sahel Chamali",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 7.6,
+      "seasonal_gap_min": 5.35,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313202001",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 7.49,
+      "seasonal_gap_min": 5.14,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110507203007",
+      "commune_fr": "Dar Chaoui",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 7.41,
+      "seasonal_gap_min": 3.55,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110501202004",
+      "commune_fr": "Al Manzla",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 7.36,
+      "seasonal_gap_min": 4.3,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315201005",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 7.34,
+      "seasonal_gap_min": 3.87,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315202004",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 7.32,
+      "seasonal_gap_min": 2.02,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313201004",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 7.02,
+      "seasonal_gap_min": 5.63,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110303202002",
+      "commune_fr": "Aquouass Briech",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 7.01,
+      "seasonal_gap_min": 3.79,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313201001",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 6.97,
+      "seasonal_gap_min": 6.4,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110505202013",
+      "commune_fr": "Sebt Azzinate",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 6.96,
+      "seasonal_gap_min": 7.79,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110501201007",
+      "commune_fr": "Al Manzla",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 6.87,
+      "seasonal_gap_min": 4.39,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110507203006",
+      "commune_fr": "Dar Chaoui",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 6.66,
+      "seasonal_gap_min": 3.0,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315205009",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 6.32,
+      "seasonal_gap_min": 3.76,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313202003",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 6.31,
+      "seasonal_gap_min": 4.37,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315202011",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 6.31,
+      "seasonal_gap_min": 2.24,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315204008",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 6.3,
+      "seasonal_gap_min": 1.49,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110303202001",
+      "commune_fr": "Aquouass Briech",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 6.21,
+      "seasonal_gap_min": 4.38,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315204004",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 6.18,
+      "seasonal_gap_min": 2.44,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110505202014",
+      "commune_fr": "Sebt Azzinate",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 6.12,
+      "seasonal_gap_min": 8.82,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110501201002",
+      "commune_fr": "Al Manzla",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 6.05,
+      "seasonal_gap_min": 4.86,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110505202015",
+      "commune_fr": "Sebt Azzinate",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 6.03,
+      "seasonal_gap_min": 8.95,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315201002",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.96,
+      "seasonal_gap_min": 3.01,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315204011",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.94,
+      "seasonal_gap_min": 2.15,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110303201005",
+      "commune_fr": "Aquouass Briech",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.93,
+      "seasonal_gap_min": 3.44,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315204009",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.77,
+      "seasonal_gap_min": 1.89,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315201001",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.59,
+      "seasonal_gap_min": 1.75,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315202001",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.57,
+      "seasonal_gap_min": 3.08,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110507203005",
+      "commune_fr": "Dar Chaoui",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.48,
+      "seasonal_gap_min": 4.31,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315204003",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.47,
+      "seasonal_gap_min": 1.26,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110507203002",
+      "commune_fr": "Dar Chaoui",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.4,
+      "seasonal_gap_min": 3.33,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110519202002",
+      "commune_fr": "Hjar Ennhal",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.35,
+      "seasonal_gap_min": 6.58,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313202002",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.34,
+      "seasonal_gap_min": 4.14,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110311203004",
+      "commune_fr": "Sahel Chamali",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.32,
+      "seasonal_gap_min": 2.77,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110519202001",
+      "commune_fr": "Hjar Ennhal",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.32,
+      "seasonal_gap_min": 7.42,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315204007",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.31,
+      "seasonal_gap_min": 0.88,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315204010",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.2,
+      "seasonal_gap_min": 1.6,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110505202011",
+      "commune_fr": "Sebt Azzinate",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.12,
+      "seasonal_gap_min": 7.38,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315201008",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.08,
+      "seasonal_gap_min": 2.41,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110501201005",
+      "commune_fr": "Al Manzla",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 5.02,
+      "seasonal_gap_min": 3.74,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110303201006",
+      "commune_fr": "Aquouass Briech",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 4.91,
+      "seasonal_gap_min": 2.09,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315204005",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 4.88,
+      "seasonal_gap_min": 1.43,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110311201006",
+      "commune_fr": "Sahel Chamali",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 4.78,
+      "seasonal_gap_min": 5.18,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110303201001",
+      "commune_fr": "Aquouass Briech",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 4.71,
+      "seasonal_gap_min": 2.6,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315204002",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 4.61,
+      "seasonal_gap_min": 0.96,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315205006",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 4.42,
+      "seasonal_gap_min": 3.58,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110311201004",
+      "commune_fr": "Sahel Chamali",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 4.38,
+      "seasonal_gap_min": 3.46,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313202008",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 4.29,
+      "seasonal_gap_min": 4.2,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315201004",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 4.28,
+      "seasonal_gap_min": 1.04,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110507203010",
+      "commune_fr": "Dar Chaoui",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 4.24,
+      "seasonal_gap_min": 5.42,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110311203003",
+      "commune_fr": "Sahel Chamali",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 4.23,
+      "seasonal_gap_min": 3.14,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315205007",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 4.21,
+      "seasonal_gap_min": 3.53,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315202002",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 4.19,
+      "seasonal_gap_min": 2.77,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313203001",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 4.15,
+      "seasonal_gap_min": 3.06,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315204001",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 4.01,
+      "seasonal_gap_min": 0.23,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315204006",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.95,
+      "seasonal_gap_min": 0.94,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110303201004",
+      "commune_fr": "Aquouass Briech",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.9,
+      "seasonal_gap_min": 2.45,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313201003",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.87,
+      "seasonal_gap_min": 3.44,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110311201005",
+      "commune_fr": "Sahel Chamali",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.79,
+      "seasonal_gap_min": 4.02,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315205008",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.77,
+      "seasonal_gap_min": 3.4,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110311202003",
+      "commune_fr": "Sahel Chamali",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.74,
+      "seasonal_gap_min": 4.68,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315205005",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.73,
+      "seasonal_gap_min": 3.35,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110311203001",
+      "commune_fr": "Sahel Chamali",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.62,
+      "seasonal_gap_min": 2.12,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315203005",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.5,
+      "seasonal_gap_min": 3.65,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313203002",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.5,
+      "seasonal_gap_min": 4.76,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110311203002",
+      "commune_fr": "Sahel Chamali",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.44,
+      "seasonal_gap_min": 3.22,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315203001",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.42,
+      "seasonal_gap_min": 3.32,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110505202010",
+      "commune_fr": "Sebt Azzinate",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.2,
+      "seasonal_gap_min": 4.94,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313203003",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.15,
+      "seasonal_gap_min": 2.9,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110505202012",
+      "commune_fr": "Sebt Azzinate",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.13,
+      "seasonal_gap_min": 3.83,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110507203004",
+      "commune_fr": "Dar Chaoui",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.1,
+      "seasonal_gap_min": 3.13,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315202012",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.1,
+      "seasonal_gap_min": 2.58,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110303202003",
+      "commune_fr": "Aquouass Briech",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.08,
+      "seasonal_gap_min": 2.53,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110501201001",
+      "commune_fr": "Al Manzla",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 3.04,
+      "seasonal_gap_min": 4.49,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110505201009",
+      "commune_fr": "Sebt Azzinate",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.99,
+      "seasonal_gap_min": 4.55,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110315203003",
+      "commune_fr": "Had Al Gharbia",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.97,
+      "seasonal_gap_min": 3.31,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313204001",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.87,
+      "seasonal_gap_min": 4.16,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110519202003",
+      "commune_fr": "Hjar Ennhal",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.7,
+      "seasonal_gap_min": 3.65,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313204006",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.53,
+      "seasonal_gap_min": 3.51,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313201005",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.53,
+      "seasonal_gap_min": 3.05,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110311202001",
+      "commune_fr": "Sahel Chamali",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.48,
+      "seasonal_gap_min": 0.36,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110303201003",
+      "commune_fr": "Aquouass Briech",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.4,
+      "seasonal_gap_min": 1.94,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110303201008",
+      "commune_fr": "Aquouass Briech",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.37,
+      "seasonal_gap_min": 1.76,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110303201007",
+      "commune_fr": "Aquouass Briech",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.35,
+      "seasonal_gap_min": 0.54,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110303201002",
+      "commune_fr": "Aquouass Briech",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.35,
+      "seasonal_gap_min": 1.24,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110519203002",
+      "commune_fr": "Hjar Ennhal",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.34,
+      "seasonal_gap_min": 3.22,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110505201008",
+      "commune_fr": "Sebt Azzinate",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.23,
+      "seasonal_gap_min": 3.36,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313203005",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.21,
+      "seasonal_gap_min": 2.82,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110505201005",
+      "commune_fr": "Sebt Azzinate",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.16,
+      "seasonal_gap_min": 3.78,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313204002",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.11,
+      "seasonal_gap_min": 4.26,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110505201004",
+      "commune_fr": "Sebt Azzinate",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 2.05,
+      "seasonal_gap_min": 3.46,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110519203001",
+      "commune_fr": "Hjar Ennhal",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 1.9,
+      "seasonal_gap_min": 2.87,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110519203003",
+      "commune_fr": "Hjar Ennhal",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 1.76,
+      "seasonal_gap_min": 2.05,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110519203014",
+      "commune_fr": "Hjar Ennhal",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 1.75,
+      "seasonal_gap_min": 3.0,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110517202005",
+      "commune_fr": "Laaouama",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 1.69,
+      "seasonal_gap_min": 2.3,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110505201007",
+      "commune_fr": "Sebt Azzinate",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 1.47,
+      "seasonal_gap_min": 2.76,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110517201003",
+      "commune_fr": "Laaouama",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 1.46,
+      "seasonal_gap_min": 2.67,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110313203004",
+      "commune_fr": "Sidi Lyamani",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 1.39,
+      "seasonal_gap_min": 2.48,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110505201003",
+      "commune_fr": "Sebt Azzinate",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 1.24,
+      "seasonal_gap_min": 2.46,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110519203004",
+      "commune_fr": "Hjar Ennhal",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 1.19,
+      "seasonal_gap_min": 1.67,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110517202003",
+      "commune_fr": "Laaouama",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 1.07,
+      "seasonal_gap_min": 1.39,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110505201006",
+      "commune_fr": "Sebt Azzinate",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 0.93,
+      "seasonal_gap_min": 2.47,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110517202002",
+      "commune_fr": "Laaouama",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 0.91,
+      "seasonal_gap_min": 1.01,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110517202004",
+      "commune_fr": "Laaouama",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 0.88,
+      "seasonal_gap_min": 1.46,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110517201007",
+      "commune_fr": "Laaouama",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 0.86,
+      "seasonal_gap_min": 2.07,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110505201002",
+      "commune_fr": "Sebt Azzinate",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 0.84,
+      "seasonal_gap_min": 2.22,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110517201004",
+      "commune_fr": "Laaouama",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 0.81,
+      "seasonal_gap_min": 1.93,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110507203003",
+      "commune_fr": "Dar Chaoui",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 0.73,
+      "seasonal_gap_min": 2.43,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110505201001",
+      "commune_fr": "Sebt Azzinate",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 0.61,
+      "seasonal_gap_min": 1.9,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110507201001",
+      "commune_fr": "Dar Chaoui",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 0.5,
+      "seasonal_gap_min": 2.03,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110517202006",
+      "commune_fr": "Laaouama",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 0.48,
+      "seasonal_gap_min": 1.07,
+      "service_bundle": 5
+    },
+    {
+      "douar_code": "5110517202001",
+      "commune_fr": "Laaouama",
+      "direction": "Left the EARI top 20%",
+      "old_score": 0.0,
+      "eari": 0.46,
+      "seasonal_gap_min": 0.43,
+      "service_bundle": 5
+    }
+  ]
+}

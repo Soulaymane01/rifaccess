@@ -1,0 +1,53 @@
+{
+  "n": 105,
+  "spearman_all": -0.1118,
+  "pearson_all": -0.1619,
+  "groups": [
+    {
+      "group": "all",
+      "n": 105,
+      "spearman": -0.1118,
+      "pearson": -0.1619,
+      "hcp_distance_median_km": 1.17,
+      "official_time_median_min": 13.7,
+      "official_time_p90_min": 26.02
+    },
+    {
+      "group": "high",
+      "n": 84,
+      "spearman": -0.0132,
+      "pearson": -0.0842,
+      "hcp_distance_median_km": 1.158,
+      "official_time_median_min": 13.05,
+      "official_time_p90_min": 26.05
+    },
+    {
+      "group": "medium",
+      "n": 21,
+      "spearman": -0.4309,
+      "pearson": -0.494,
+      "hcp_distance_median_km": 1.274,
+      "official_time_median_min": 16.12,
+      "official_time_p90_min": 24.55
+    },
+    {
+      "group": "nearest_official",
+      "n": 101,
+      "spearman": -0.097,
+      "pearson": -0.1607,
+      "hcp_distance_median_km": 1.179,
+      "official_time_median_min": 13.39,
+      "official_time_p90_min": 24.55
+    },
+    {
+      "group": "nearest_outside",
+      "n": 4,
+      "spearman": 0.0,
+      "pearson": 0.3968,
+      "hcp_distance_median_km": 0.991,
+      "official_time_median_min": 34.23,
+      "official_time_p90_min": 42.59
+    }
+  ],
+  "note": "HCP distance is self-reported average distance in km; the official time is a routed winter time in minutes. They are different quantities, so a moderate correlation is expected. This validates direction, not absolute accuracy."
+}

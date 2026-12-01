@@ -1,0 +1,9 @@
+﻿facility_id,assigned_population,population_within_60,douars,name,category,stage05_supply_weight,demand_per_supply,within60_per_supply,pressure_rank,source
+TTH-HEA-0067,10126.0,10126.0,4,Bni Ouassine (DR),DR,0.2,50630.0,50630.0,1,capacity_table
+TTH-HEA-0063,19155.0,19155.0,29,Ksar El Majaz (CSR-2),CSR-2,0.5,38310.0,38310.0,2,capacity_table
+TTH-HEA-0065,10783.0,10783.0,14,Malloussa (CSR-2),CSR-2,0.5,21566.0,21566.0,3,capacity_table
+TTH-HEA-0066,10782.0,10782.0,9,Nouinouich (CSR-1),CSR-1,0.5,21564.0,21564.0,4,capacity_table
+TTH-HEA-0062,10468.0,10468.0,17,Hakkama (CSR-2),CSR-2,0.5,20936.0,20936.0,5,capacity_table
+TTH-HEA-0112,7717.0,7717.0,22,,,0.5,15434.0,15434.0,6,nearest_facility_not_in_capacity_table
+TTH-HEA-0064,6398.0,6398.0,14,Taghramt (CSR-2),CSR-2,0.5,12796.0,12796.0,7,capacity_table
+TTH-HEA-0118,1995.0,1995.0,5,,,0.5,3990.0,3990.0,8,nearest_facility_not_in_capacity_table

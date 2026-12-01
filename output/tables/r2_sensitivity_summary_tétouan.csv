@@ -1,0 +1,17 @@
+﻿,,,coverage_gain_pp,coverage_gain_pp,coverage_gain_pp,most_vulnerable_newly_covered,most_vulnerable_newly_covered,most_vulnerable_newly_covered,people_reached,people_reached,people_reached
+objective,,,balanced,efficient,equity_first,balanced,efficient,equity_first,balanced,efficient,equity_first
+scenario,factor,value,,,,,,,,,
+base,reference,8M / 60min / 4M,1.12,1.28,0.68,476.0,0.0,858.0,1405.0,1606.0,858.0
+budget_6.4M,budget_mad,6400000,0.38,0.74,0.38,476.0,0.0,476.0,476.0,929.0,476.0
+budget_9.6M,budget_mad,9600000,1.12,1.28,0.68,476.0,0.0,858.0,1405.0,1606.0,858.0
+confidence_high,demand_confidence,high,1.46,1.5,0.89,476.0,0.0,858.0,1405.0,1448.0,858.0
+cost_3.2M,cost_per_site_mad,3200000,1.12,1.28,0.68,476.0,0.0,858.0,1405.0,1606.0,858.0
+cost_4.8M,cost_per_site_mad,4800000,0.38,0.74,0.38,476.0,0.0,476.0,476.0,929.0,476.0
+equal_douar_weights,demand_mode,equal,0.84,0.85,0.45,382.0,0.0,561.0,1059.0,1067.0,561.0
+equity_eari_top20,equity_group,eari_top20,1.28,1.28,1.28,1606.0,1606.0,1606.0,1606.0,1606.0,1606.0
+equity_vulnerability_q5,equity_group,vulnerability_q5,1.12,1.28,0.68,476.0,0.0,858.0,1405.0,1606.0,858.0
+summer_season,season,summer,1.43,1.99,0.36,236.0,0.0,457.0,1797.0,2497.0,457.0
+threshold_45,threshold_min,45,4.7,5.87,4.14,1358.0,623.0,1499.0,5907.0,7371.0,5204.0
+threshold_75,threshold_min,75,0.94,1.3,0.94,221.0,0.0,221.0,1175.0,1631.0,1175.0
+vuln_weight_0.25,vuln_weight,0.25,1.12,1.28,0.68,476.0,0.0,858.0,1405.0,1606.0,858.0
+vuln_weight_0.75,vuln_weight,0.75,1.12,1.28,0.68,476.0,0.0,858.0,1405.0,1606.0,858.0

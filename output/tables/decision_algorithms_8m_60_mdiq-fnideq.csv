@@ -1,0 +1,9 @@
+﻿algorithm,sites,selected_site_ids,selected_communes,coverage_before_pct,coverage_after_pct,coverage_gain_pp,people_reached,equity_before_pct,equity_after_pct,equity_newly_covered,mean_time_before_min,mean_time_after_min,cost_mad
+MCLP efficient,0,,,100.0,100.0,0.0,0.0,100.0,100.0,0.0,21.48997450497153,21.48997450497153,0
+MCLP balanced,0,,,100.0,100.0,0.0,0.0,100.0,100.0,0.0,21.48997450497153,21.48997450497153,0
+MCLP equity-first,0,,,100.0,100.0,0.0,0.0,100.0,100.0,0.0,21.48997450497153,21.48997450497153,0
+MCLP efficient — no commune cap,0,,,100.0,100.0,0.0,0.0,100.0,100.0,0.0,21.48997450497153,21.48997450497153,0
+Exact p-median,2,M2-0014;M2-0036,Fnideq;Allyene,100.0,100.0,0.0,0.0,100.0,100.0,0.0,21.48997450497153,12.499322682076995,8000000
+Greedy max coverage,2,M2-0001;M2-0017,Fnideq;M'diq,100.0,100.0,0.0,0.0,100.0,100.0,0.0,21.48997450497153,18.02442763661086,8000000
+Greedy p-median,2,M2-0038;M2-0014,Allyene;Fnideq,100.0,100.0,0.0,0.0,100.0,100.0,0.0,21.48997450497153,13.646326166397554,8000000
+M2 suitability top-k,2,M2-0014;M2-0028,Fnideq;Allyene,100.0,100.0,0.0,0.0,100.0,100.0,0.0,21.48997450497153,20.793021160873632,8000000

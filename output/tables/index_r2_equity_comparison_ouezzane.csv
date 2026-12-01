@@ -1,0 +1,10 @@
+﻿equity_group,plan,coverage_gain_pp,people_reached,group_population,group_baseline_60min_pct,group_newly_covered,sites_selected,selected_communes
+vulnerability Q5 (current),efficient,0.0,0,1219,100.0,0,0,
+vulnerability Q5 (current),balanced,0.0,0,1219,100.0,0,0,
+vulnerability Q5 (current),equity_first,0.0,0,1219,100.0,0,0,
+EARI top 20%,efficient,0.0,0,1314,100.0,0,0,
+EARI top 20%,balanced,0.0,0,1314,100.0,0,0,
+EARI top 20%,equity_first,0.0,0,1314,100.0,0,0,
+vulnerability ∩ EARI,efficient,0.0,0,1071,100.0,0,0,
+vulnerability ∩ EARI,balanced,0.0,0,1071,100.0,0,0,
+vulnerability ∩ EARI,equity_first,0.0,0,1071,100.0,0,0,

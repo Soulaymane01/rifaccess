@@ -38,6 +38,7 @@ from sklearn.preprocessing import StandardScaler
 
 from .codes import normalize_douar_code
 from .config import INTERIM_DIR, load_parameters
+from .scaling import province_slug
 from .index import add_eari, attach_official_school_access
 from .optimize import solve_mclp
 
@@ -119,7 +120,11 @@ def compare_m1_models(
     X = data[features]
     y = data[target].to_numpy()
     groups = data[group_col].astype(str).to_numpy()
-    folds = list(GroupKFold(n_splits=5).split(X, y, groups))
+    n_groups = int(data[group_col].nunique())
+    if n_groups < 2:
+        raise ValueError(f"Need at least 2 commune groups for spatial CV, got {n_groups}")
+    n_splits = min(5, n_groups)
+    folds = list(GroupKFold(n_splits=n_splits).split(X, y, groups))
 
     models = {
         "Median baseline": None,
@@ -166,6 +171,7 @@ def compare_m1_models(
         row = {
             "model": name,
             **_regression_metrics(y, pred),
+            "n_splits": n_splits,
             "fit_seconds": time.time() - t0,
         }
         for key in ("MAE", "RMSE", "R2", "Spearman"):
@@ -187,8 +193,15 @@ def compare_m2_models(
     X = train[features]
     y = train[label_col].to_numpy()
     groups = train[group_col].astype(str).to_numpy()
+    n_groups = int(train[group_col].nunique())
+    n_splits = min(5, n_groups, int((y == 1).sum()), int((y == 0).sum()))
+    if n_splits < 2:
+        raise ValueError(
+            f"Need at least 2 groups and 2 samples per class for spatial CV; "
+            f"got groups={n_groups}, positives={int((y == 1).sum())}, negatives={int((y == 0).sum())}"
+        )
     folds = list(StratifiedGroupKFold(
-        n_splits=5, shuffle=True, random_state=RANDOM_STATE,
+        n_splits=n_splits, shuffle=True, random_state=RANDOM_STATE,
     ).split(X, y, groups))
 
     models = {
@@ -237,6 +250,7 @@ def compare_m2_models(
             aps.append(float(average_precision_score(y[test_idx], prob[test_idx])))
         rows.append({
             "model": name,
+            "n_splits": n_splits,
             "AUC": float(roc_auc_score(y, prob)),
             "AP": float(average_precision_score(y, prob)),
             "Brier": float(brier_score_loss(y, prob)),
@@ -254,19 +268,21 @@ def build_decision_data(
     threshold: int = 60,
     budget: float = 8_000_000,
     cost_per_site: float = 4_000_000,
+    province: str = "Chefchaouen",
 ) -> DecisionData:
     """Build the demand/site matrices used by the decision-algorithm comparison."""
-    sites = pd.read_parquet(INTERIM_DIR / "candidate_sites_chefchaouen_scored.parquet")
+    slug = province_slug(province)
+    sites = pd.read_parquet(INTERIM_DIR / f"candidate_sites_{slug}_scored.parquet")
     sites = sites[
         (sites["near_existing_health"] == 0) & (sites["eligible_for_r2"] == 1)
     ].reset_index(drop=True)
     sites["site_id"] = sites["site_id"].astype(str)
     sites["commune_code"] = sites["commune_code"].astype(str)
 
-    demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
+    demand = pd.read_parquet(INTERIM_DIR / f"douars_access_{slug}.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     demand["commune_code"] = demand["commune_code"].astype(str)
-    official = INTERIM_DIR / "douars_access_chefchaouen_official_schools.parquet"
+    official = INTERIM_DIR / f"douars_access_{slug}_official_schools.parquet"
     if official.exists():
         access = pd.read_parquet(official)
         access["douar_code"] = normalize_douar_code(access["douar_code"])
@@ -275,7 +291,7 @@ def build_decision_data(
     demand = add_eari(demand, load_parameters())
     demand = demand.sort_values("douar_code").reset_index(drop=True)
 
-    matrix = pd.read_parquet(INTERIM_DIR / "chefchaouen_site_douar_times.parquet")
+    matrix = pd.read_parquet(INTERIM_DIR / f"{slug}_site_douar_times.parquet")
     matrix["site_id"] = matrix["site_id"].astype(str)
     matrix["douar_code"] = normalize_douar_code(matrix["douar_code"])
     matrix = matrix[
@@ -293,7 +309,10 @@ def build_decision_data(
     ] = matrix["time_winter_min"].to_numpy(dtype=float)
 
     pop = demand["population"].fillna(0).to_numpy(dtype=float)
-    vuln = demand["vulnerability_pct"].fillna(demand["vulnerability_pct"].median()).to_numpy(dtype=float)
+    if demand["vulnerability_pct"].notna().any():
+        vuln = demand["vulnerability_pct"].fillna(demand["vulnerability_pct"].median()).to_numpy(dtype=float)
+    else:
+        vuln = np.zeros(len(demand), dtype=float)
     return DecisionData(
         sites=sites,
         demand=demand,

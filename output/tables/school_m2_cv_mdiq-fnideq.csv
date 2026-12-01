@@ -1,0 +1,2 @@
+﻿model,auc,average_precision,n_pos,n_neg
+spatial_cv,0.8910472972972973,0.8279804610338557,32,37

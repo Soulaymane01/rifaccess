@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage 13 — stable handoff package for the dashboard/API (Chefchaouen).
+"""Stage 13 — stable handoff package for the dashboard/API (per province).
 
 Produces a small, versioned set of flat files with stable column names so the
 platform/frontend can build the R1 map, village cards and R2 scenario views
@@ -15,6 +15,7 @@ Outputs (all UTF-8 CSV, no BOM):
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from datetime import datetime, timezone
@@ -35,8 +36,8 @@ from rifaccess.index import (  # noqa: E402
     add_school_eari,
     attach_official_school_access,
 )
+from rifaccess.scaling import province_slug, scoped_name  # noqa: E402
 
-HANDOFF = OUTPUT_DIR / "handoff"
 SCHEMA_VERSION = "1.6.0"
 
 
@@ -46,19 +47,40 @@ def clean_columns(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def json_safe(value):
+    """Make numpy/pandas scalars JSON-compatible and turn NaN into null."""
+    if isinstance(value, dict):
+        return {str(k): json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_safe(v) for v in value]
+    if isinstance(value, (np.integer,)):
+        return int(value)
+    if isinstance(value, (np.floating,)):
+        value = float(value)
+    if isinstance(value, float) and not np.isfinite(value):
+        return None
+    return value
+
+
 def main() -> None:
-    HANDOFF.mkdir(parents=True, exist_ok=True)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--province", default="Chefchaouen")
+    args = ap.parse_args()
+    province = args.province
+    slug = province_slug(province)
+    handoff = OUTPUT_DIR / "handoff" if slug == "chefchaouen" else OUTPUT_DIR / "handoff" / slug
+    handoff.mkdir(parents=True, exist_ok=True)
     params = load_parameters()
 
-    villages = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
-    preds = pd.read_csv(OUTPUT_DIR / "tables" / "m1_predictions.csv")
+    villages = pd.read_parquet(INTERIM_DIR / f"douars_access_{slug}.parquet")
+    preds = pd.read_csv(OUTPUT_DIR / "tables" / f"{scoped_name('m1_predictions', slug)}.csv")
     for frame in (villages, preds):
         frame["douar_code"] = normalize_douar_code(frame["douar_code"])
 
     # The official school times must be attached before EARI/ABI: both indices
     # include primary-school access, and mixing old school times with official
     # ones would make the handoff internally inconsistent.
-    official_access = INTERIM_DIR / "douars_access_chefchaouen_official_schools.parquet"
+    official_access = INTERIM_DIR / f"douars_access_{slug}_official_schools.parquet"
     has_official_access = official_access.exists()
     if has_official_access:
         access = pd.read_parquet(official_access)
@@ -214,7 +236,7 @@ def main() -> None:
     ):
         c[col] = c[col].round().astype("Int64")
 
-    ranking = pd.read_csv(OUTPUT_DIR / "tables" / "chefchaouen_commune_ranking.csv")
+    ranking = pd.read_csv(INTERIM_DIR / f"communes_access_{slug}.csv")
     ranking["commune_code"] = ranking["commune_code"].astype(str)
     c = c.merge(
         ranking[["commune_code", "priority_rank"]].rename(columns={"priority_rank": "r1_priority_rank"}),
@@ -222,36 +244,38 @@ def main() -> None:
     )
     c = clean_columns(c).sort_values("r1_priority_rank").reset_index(drop=True)
 
-    plans = pd.read_csv(OUTPUT_DIR / "tables" / "r2_plans.csv")
-    sites = pd.read_csv(OUTPUT_DIR / "tables" / "r2_sites.csv")
+    plans = pd.read_csv(OUTPUT_DIR / "tables" / f"{scoped_name('r2_plans', slug)}.csv")
+    sites = pd.read_csv(OUTPUT_DIR / "tables" / f"{scoped_name('r2_sites', slug)}.csv")
     plans["display_name"] = plans["objective"].map({
         "efficient": "Efficient", "balanced": "Balanced", "equity_first": "Equity-first",
     })
-    plans["province"] = "Chefchaouen"
-    sites["province"] = "Chefchaouen"
+    plans["province"] = province
+    sites["province"] = province
 
     school_plans = None
     school_sites = None
-    school_plans_path = OUTPUT_DIR / "tables" / "school_plans.csv"
-    school_sites_path = OUTPUT_DIR / "tables" / "school_sites.csv"
+    school_plans_path = OUTPUT_DIR / "tables" / f"{scoped_name('school_plans', slug)}.csv"
+    school_sites_path = OUTPUT_DIR / "tables" / f"{scoped_name('school_sites', slug)}.csv"
     if school_plans_path.exists() and school_sites_path.exists():
         school_plans = pd.read_csv(school_plans_path)
         school_sites = pd.read_csv(school_sites_path)
         school_plans["display_name"] = school_plans["objective"].map({
             "efficient": "Efficient", "balanced": "Balanced", "equity_first": "Equity-first",
         })
-        school_plans["province"] = "Chefchaouen"
-        school_sites["province"] = "Chefchaouen"
+        school_plans["province"] = province
+        school_sites["province"] = province
 
-    v.to_csv(HANDOFF / "r1_villages.csv", index=False, encoding="utf-8")
-    c.to_csv(HANDOFF / "r1_communes.csv", index=False, encoding="utf-8")
-    plans.to_csv(HANDOFF / "r2_plans.csv", index=False, encoding="utf-8")
-    sites.to_csv(HANDOFF / "r2_sites.csv", index=False, encoding="utf-8")
+    v.to_csv(handoff / "r1_villages.csv", index=False, encoding="utf-8")
+    c.to_csv(handoff / "r1_communes.csv", index=False, encoding="utf-8")
+    plans.to_csv(handoff / "r2_plans.csv", index=False, encoding="utf-8")
+    sites.to_csv(handoff / "r2_sites.csv", index=False, encoding="utf-8")
     if school_plans is not None:
-        school_plans.to_csv(HANDOFF / "school_plans.csv", index=False, encoding="utf-8")
-        school_sites.to_csv(HANDOFF / "school_sites.csv", index=False, encoding="utf-8")
+        school_plans.to_csv(handoff / "school_plans.csv", index=False, encoding="utf-8")
+        school_sites.to_csv(handoff / "school_sites.csv", index=False, encoding="utf-8")
 
-    desk = json.loads((OUTPUT_DIR / "tables" / "desk_validation_summary.json").read_text())
+    desk = json.loads(
+        (OUTPUT_DIR / "tables" / f"{scoped_name('desk_validation_summary', slug)}.json").read_text()
+    )
     rai = {row["confidence"]: row for row in desk["rai_by_confidence"]}
     m1 = {row["confidence"]: row for row in desk["m1_by_confidence"]}
     base = plans[(plans["budget_mad"] == 8_000_000) & (plans["threshold_min"] == 60)]
@@ -306,7 +330,7 @@ def main() -> None:
     if school_plans is not None:
         files["school_plans.csv"] = {"rows": len(school_plans), "columns": list(school_plans.columns)}
         files["school_sites.csv"] = {"rows": len(school_sites), "columns": list(school_sites.columns)}
-        scv = pd.read_csv(OUTPUT_DIR / "tables" / "school_m2_cv.csv")
+        scv = pd.read_csv(OUTPUT_DIR / "tables" / f"{scoped_name('school_m2_cv', slug)}.csv")
         sbase = school_plans[(school_plans["budget_mad"] == 4_000_000) & (school_plans["threshold_min"] == 30)]
         headline["school"] = {
             "baseline_primary_age_coverage_30min_pct": round(float(sbase["coverage_before_pct"].iloc[0]), 1),
@@ -331,7 +355,7 @@ def main() -> None:
     manifest = {
         "schema_version": SCHEMA_VERSION,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "province": "Chefchaouen",
+        "province": province,
         "crs": "EPSG:4326 for lat/lon; times in minutes; costs in MAD",
         "files": files,
         "headline": headline,
@@ -353,7 +377,7 @@ def main() -> None:
         "caveats": [
             "desk validation only; no field visits or interviews",
             "M1 is a GIS surrogate, not ground truth; medium-confidence geolocation is not decision-grade",
-            "212 Chefchaouen douars (85,688 people) have no coordinates and keep blank access/EARI/ABI fields; they are counted, not imputed",
+            f"{int(v['lat'].isna().sum())} {province} douars ({int(v.loc[v['lat'].isna(), 'population'].sum()):,} people) have no coordinates and keep blank access/EARI/ABI fields; they are counted, not imputed",
             "protected areas and the JRC 100-year flood zone are excluded for new sites; "
             "the 500-year flood, forest and river proximity are flags",
             "no legal land-tenure or forest-domain layer; forest and river proximity are OSM proxies",
@@ -374,7 +398,22 @@ def main() -> None:
             "school_siting": "pipelines/14_school_siting.py",
         },
     }
-    (HANDOFF / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    if slug == "ouezzane":
+        manifest["caveats"].append(
+            "Ouezzane has only 20 / 509 located douars (3.9%); 489 douars remain unlocated and are excluded from access/EARI/ABI."
+        )
+    if slug == "al_hoceima":
+        manifest["caveats"].append(
+            "Al Hoceima has no vulnerability_pct in the HCP source; EARI, vulnerability quintiles and equity intersections remain undefined and are not imputed."
+        )
+    if school_plans is None:
+        manifest["caveats"].append(
+            "School siting was not produced: HCP 7-12 demand could not be allocated because share_under_15 is missing. No synthetic demand was created."
+        )
+    (handoff / "manifest.json").write_text(
+        json.dumps(json_safe(manifest), indent=2, ensure_ascii=False, allow_nan=False),
+        encoding="utf-8",
+    )
 
     print(f"villages: {len(v)} rows, {len(v.columns)} columns")
     print(f"communes: {len(c)} rows, {len(c.columns)} columns")
@@ -382,7 +421,7 @@ def main() -> None:
     if school_plans is not None:
         print(f"school plans: {len(school_plans)} rows; school sites: {len(school_sites)} rows")
     print(f"missing M1 predictions: {int(v['m1_pred_winter_min'].isna().sum())}")
-    print(f"wrote {HANDOFF}")
+    print(f"wrote {handoff}")
 
 
 if __name__ == "__main__":

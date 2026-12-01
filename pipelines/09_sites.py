@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage 09 — candidate sites for M2 (Chefchaouen pilot).
+"""Stage 09 — candidate sites for M2 in a province (TTH scale-up).
 
 Generates a 1 km grid inside Chefchaouen, filters by terrain and road access,
 and attaches population context, existing facility proximity, and commune.
@@ -12,9 +12,14 @@ dependency on the Stage 05 graph.
 
 Outputs
 -------
-data/interim/candidate_sites_chefchaouen.parquet
-data/interim/candidate_sites_chefchaouen.csv
-output/maps/m2_candidate_sites.png + .svg
+data/interim/candidate_sites_<slug>.parquet
+data/interim/candidate_sites_<slug>.csv
+output/maps/m2_candidate_sites[_<slug>].png + .svg
+
+Usage
+-----
+python pipelines/09_sites.py --province Chefchaouen
+python pipelines/09_sites.py --province "Al Hoceima"
 """
 
 from __future__ import annotations
@@ -45,6 +50,7 @@ from rifaccess.cartography import (
 )  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, RAW_DIR, load_parameters  # noqa: E402
 from rifaccess.constraints import apply_constraint_policy  # noqa: E402
+from rifaccess.scaling import province_slug, scoped_name  # noqa: E402
 
 METRIC = "EPSG:32630"
 DRIVABLE = {
@@ -85,7 +91,7 @@ def main() -> None:
     ap.add_argument("--min-pop-5km", type=float, default=1000.0)
     args = ap.parse_args()
     province = args.province
-    slug = province.lower().replace(" ", "_")
+    slug = province_slug(province)
 
     OUT = OUTPUT_DIR / "maps"
     OUT.mkdir(parents=True, exist_ok=True)
@@ -171,8 +177,10 @@ def main() -> None:
     facilities = facilities[facilities.geometry.notna()]
     hc = facilities[
         (facilities["type"] == "health_centre")
-        & facilities["province"].astype(str).str.contains(province, case=False, na=False)
+        & (facilities["province"].astype(str) == province)
     ].to_crs(METRIC)
+    if hc.empty:
+        raise ValueError(f"No located health centres for {province!r}; cannot compute candidate context")
     hcoords = np.column_stack([hc.geometry.x, hc.geometry.y])
     htree = cKDTree(hcoords)
     dist_hc, _ = htree.query(np.column_stack([x, y]), k=1)
@@ -275,6 +283,8 @@ def main() -> None:
     cand.to_parquet(INTERIM_DIR / f"candidate_sites_{slug}.parquet", index=False)
     cand.to_csv(INTERIM_DIR / f"candidate_sites_{slug}.csv", index=False, encoding="utf-8-sig")
     print(f"candidate sites: {before:,} grid cells -> {len(cand):,} feasible")
+    if cand.empty:
+        raise ValueError(f"No feasible candidate sites for {province!r} with the current filters")
     print(cand[["slope_pct", "dist_road_m", "pop_5km", "dist_nearest_health_km"]].describe().round(1).to_string())
 
     # Map — standardized 300 dpi PNG + SVG
@@ -317,12 +327,12 @@ def main() -> None:
             f"population à 5 km ≥ {args.min_pop_5km:,.0f} hab. ; n = {len(cand):,} sites feasibles"
         ),
         sources_text="HCP RGPH 2024, OpenStreetMap, Copernicus DEM GLO-30 ; RifAccess Stage 09",
-        out_stem=OUT / "m2_candidate_sites",
+        out_stem=OUT / scoped_name("m2_candidate_sites", slug),
         panel_draw_fns=[draw],
-        dem_metric_path=INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif",
+        dem_metric_path=INTERIM_DIR / "rasters" / f"{slug}_dem_30m.tif",
         figsize=(12, 10),
     )
-    print(f"wrote {OUT / 'm2_candidate_sites.png'} and .svg")
+    print(f"wrote {OUT / (scoped_name('m2_candidate_sites', slug) + '.png')} and .svg")
 
 
 if __name__ == "__main__":

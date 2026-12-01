@@ -1,0 +1,273 @@
+{
+  "n_total": 559,
+  "n_unlocated": 130,
+  "population_total": 232362,
+  "population_unlocated": 57255,
+  "m1_by_confidence": [
+    {
+      "confidence": "all",
+      "n": 429,
+      "mae": 18.235755592427616,
+      "rmse": 25.59806842590708,
+      "medae": 13.654498933880314,
+      "r2": 0.6046950152031199,
+      "spearman": 0.7507677800253155,
+      "bias": 2.0829649783196778,
+      "coverage_80": 0.655011655011655,
+      "mean_interval_width": 42.10984959001945,
+      "n_total": NaN,
+      "population_total": NaN
+    },
+    {
+      "confidence": "high",
+      "n": 336,
+      "mae": 18.887157259938892,
+      "rmse": 26.601147604258287,
+      "medae": 14.788599239404757,
+      "r2": 0.48555781814998056,
+      "spearman": 0.7200763733233164,
+      "bias": 3.045846073168839,
+      "coverage_80": 0.6517857142857143,
+      "mean_interval_width": 42.10984959001946,
+      "n_total": NaN,
+      "population_total": NaN
+    },
+    {
+      "confidence": "medium",
+      "n": 93,
+      "mae": 15.88230440658043,
+      "rmse": 21.589110373231794,
+      "medae": 12.426617139445682,
+      "r2": 0.8204520823363779,
+      "spearman": 0.8276444751476195,
+      "bias": -1.3958312353289055,
+      "coverage_80": 0.6666666666666666,
+      "mean_interval_width": 42.109849590019465,
+      "n_total": NaN,
+      "population_total": NaN
+    },
+    {
+      "confidence": "unlocated",
+      "n": 0,
+      "mae": NaN,
+      "rmse": NaN,
+      "medae": NaN,
+      "r2": NaN,
+      "spearman": NaN,
+      "bias": NaN,
+      "coverage_80": NaN,
+      "mean_interval_width": NaN,
+      "n_total": 130.0,
+      "population_total": 57255.0
+    }
+  ],
+  "rai_by_confidence": [
+    {
+      "confidence": "all",
+      "n": 559,
+      "population": 232362,
+      "population_with_access": 175107,
+      "rai_classic_pct": 94.17613230767473,
+      "rai_time_summer_pct": 79.29037674107832,
+      "rai_time_winter_pct": 73.69208541063465,
+      "gap_summer_pp": 14.885755566596416,
+      "gap_winter_pp": 20.484046897040088
+    },
+    {
+      "confidence": "high",
+      "n": 336,
+      "population": 143954,
+      "population_with_access": 143954,
+      "rai_classic_pct": 94.4607305111355,
+      "rai_time_summer_pct": 82.18736540839434,
+      "rai_time_winter_pct": 76.44455867846673,
+      "gap_summer_pp": 12.273365102741153,
+      "gap_winter_pp": 18.01617183266876
+    },
+    {
+      "confidence": "medium",
+      "n": 93,
+      "population": 31153,
+      "population_with_access": 31153,
+      "rai_classic_pct": 92.86104067024043,
+      "rai_time_summer_pct": 65.90376528745225,
+      "rai_time_winter_pct": 60.97326100215068,
+      "gap_summer_pp": 26.957275382788183,
+      "gap_winter_pp": 31.88777966808975
+    },
+    {
+      "confidence": "unlocated",
+      "n": 130,
+      "population": 57255,
+      "population_with_access": 0,
+      "rai_classic_pct": NaN,
+      "rai_time_summer_pct": NaN,
+      "rai_time_winter_pct": NaN,
+      "gap_summer_pp": NaN,
+      "gap_winter_pp": NaN
+    }
+  ],
+  "rank_stability": {
+    "n_all": 559,
+    "n_unlocated": 130,
+    "n_high": 336,
+    "top20_isolation_all": [
+      "0510301201001",
+      "0510301201002",
+      "0510301201003",
+      "0510301201004",
+      "0510301201005",
+      "0510301201011",
+      "0510301202002",
+      "0510301202003",
+      "0510301202005",
+      "0510301203001",
+      "0510301203002",
+      "0510301203003",
+      "0510301203004",
+      "0510301203005",
+      "0510301204001",
+      "0510301204002",
+      "0510301204003",
+      "0510301204004",
+      "0510301204005",
+      "0510301204006"
+    ],
+    "top20_isolation_high": [
+      "0510301201004",
+      "0510301201005",
+      "0510301202003",
+      "0510301202005",
+      "0510301203005",
+      "0510301204001",
+      "0510301204003",
+      "0510301204006",
+      "0510303201001",
+      "0510303201003",
+      "0510303201004",
+      "0510303201006",
+      "0510303202001",
+      "0510303202003",
+      "0510303202004",
+      "0510303202006",
+      "0510303202007",
+      "0510303203007",
+      "0510303203008",
+      "0510303203009"
+    ],
+    "top20_overlap_isolation": 8,
+    "top50_overlap_isolation": 26,
+    "top20_overlap_m1": 14,
+    "top50_overlap_m1": 36
+  },
+  "threshold_sensitivity": [
+    {
+      "health_threshold_min": 45,
+      "pop_over_threshold": 64646,
+      "pct_over_threshold": 36.91799870936056,
+      "mean_isolation_score": NaN,
+      "flagged_population": 64646,
+      "flagged_pct": 36.91799870936056
+    },
+    {
+      "health_threshold_min": 60,
+      "pop_over_threshold": 41278,
+      "pct_over_threshold": 23.57301535632499,
+      "mean_isolation_score": NaN,
+      "flagged_population": 41278,
+      "flagged_pct": 23.57301535632499
+    },
+    {
+      "health_threshold_min": 75,
+      "pop_over_threshold": 26325,
+      "pct_over_threshold": 15.033665130463088,
+      "mean_isolation_score": NaN,
+      "flagged_population": 26325,
+      "flagged_pct": 15.033665130463088
+    },
+    {
+      "health_threshold_min": 90,
+      "pop_over_threshold": 16032,
+      "pct_over_threshold": 9.155544895406809,
+      "mean_isolation_score": NaN,
+      "flagged_population": 16032,
+      "flagged_pct": 9.155544895406809
+    },
+    {
+      "health_threshold_min": 120,
+      "pop_over_threshold": 7618,
+      "pct_over_threshold": 4.350482847630306,
+      "mean_isolation_score": NaN,
+      "flagged_population": 7618,
+      "flagged_pct": 4.350482847630306
+    }
+  ],
+  "equity": [],
+  "outliers_top": [
+    {
+      "douar_code": "0510711204004",
+      "commune_fr": "Bni Bounsar",
+      "confidence": "high",
+      "population": 333.0,
+      "y_true_winter_health_min": 168.47,
+      "m1_pred_cv": 247.0521126213928,
+      "m1_residual": 78.58211262139281,
+      "m1_q10_cv": 226.0553692611291,
+      "m1_q90_cv": 268.16521885114855,
+      "dist_health_centre_km": 6.577464788732394,
+      "isolation_score_winter_moderate": NaN
+    },
+    {
+      "douar_code": "0510711201002",
+      "commune_fr": "Bni Bounsar",
+      "confidence": "high",
+      "population": 803.0,
+      "y_true_winter_health_min": 107.28,
+      "m1_pred_cv": 185.1768613752464,
+      "m1_residual": 77.8968613752464,
+      "m1_q10_cv": 164.18011801498267,
+      "m1_q90_cv": 206.28996760500215,
+      "dist_health_centre_km": 5.234567901234566,
+      "isolation_score_winter_moderate": NaN
+    },
+    {
+      "douar_code": "0511109203002",
+      "commune_fr": "Bni Hadifa",
+      "confidence": "high",
+      "population": 313.0,
+      "y_true_winter_health_min": 41.13,
+      "m1_pred_cv": 96.01825454015449,
+      "m1_residual": 54.888254540154485,
+      "m1_q10_cv": 75.02151117989077,
+      "m1_q90_cv": 117.13136076991023,
+      "dist_health_centre_km": 7.695652173913043,
+      "isolation_score_winter_moderate": NaN
+    },
+    {
+      "douar_code": "0510721201014",
+      "commune_fr": "Sidi Bouzineb",
+      "confidence": "high",
+      "population": 164.0,
+      "y_true_winter_health_min": 26.29,
+      "m1_pred_cv": 78.81675913104266,
+      "m1_residual": 52.52675913104266,
+      "m1_q10_cv": 57.82001577077894,
+      "m1_q90_cv": 99.9298653607984,
+      "dist_health_centre_km": NaN,
+      "isolation_score_winter_moderate": NaN
+    },
+    {
+      "douar_code": "0510721201003",
+      "commune_fr": "Sidi Bouzineb",
+      "confidence": "high",
+      "population": 46.0,
+      "y_true_winter_health_min": 61.58,
+      "m1_pred_cv": 111.73934081077344,
+      "m1_residual": 50.15934081077344,
+      "m1_q10_cv": 90.74259745050972,
+      "m1_q90_cv": 132.85244704052917,
+      "dist_health_centre_km": NaN,
+      "isolation_score_winter_moderate": NaN
+    }
+  ]
+}

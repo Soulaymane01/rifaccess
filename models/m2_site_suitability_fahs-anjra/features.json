@@ -1,0 +1,11 @@
+[
+  "elevation_m",
+  "slope_pct",
+  "dist_road_m",
+  "dist_paved_road_m",
+  "pop_5km",
+  "pop_10km",
+  "pop_15km",
+  "dist_nearest_douar_km",
+  "dist_commune_centroid_km"
+]

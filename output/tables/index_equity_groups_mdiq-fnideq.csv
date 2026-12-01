@@ -1,0 +1,4 @@
+﻿group,n,population,baseline_60min_pct,mean_old,mean_eari,mean_vulnerability,population_beyond_60min
+Vulnerability Q5 (current),4,2781,100.0,0.0,6.4,0.88,0
+EARI top 20%,4,2267,100.0,0.3,10.1,0.81,0
+Vulnerability ∩ EARI,2,1019,100.0,0.0,10.4,0.92,0

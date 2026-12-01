@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage 11 — constrained facility placement (R2).
+"""Stage 11 — constrained facility placement (R2) for a province.
 
 This script chooses a portfolio of candidate sites under a budget and equity
 constraint. It requires a **site × douar travel-time matrix** produced from the
@@ -43,8 +43,7 @@ from rifaccess.codes import normalize_douar_code  # noqa: E402
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters  # noqa: E402
 from rifaccess.index import add_eari, attach_official_school_access  # noqa: E402
 from rifaccess.optimize import solve_mclp  # noqa: E402
-
-DEFAULT_MATRIX = INTERIM_DIR / "chefchaouen_site_douar_times.parquet"
+from rifaccess.scaling import province_slug, scoped_name  # noqa: E402
 
 
 def weighted_pct(mask: np.ndarray, pop: np.ndarray) -> float:
@@ -58,14 +57,17 @@ def group_pct(mask: np.ndarray, group: np.ndarray, pop: np.ndarray) -> float:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--matrix", default=str(DEFAULT_MATRIX))
+    ap.add_argument("--province", default="Chefchaouen")
+    ap.add_argument("--matrix", default=None)
     ap.add_argument(
         "--confidence", choices=("high", "all"), default="all",
         help="Primary siting demand: all douars (D-015) or high-confidence only (sensitivity).",
     )
     ap.add_argument("--time-limit", type=float, default=60.0)
     args = ap.parse_args()
-    matrix_path = Path(args.matrix)
+    province = args.province
+    slug = province_slug(province)
+    matrix_path = Path(args.matrix) if args.matrix else INTERIM_DIR / f"{slug}_site_douar_times.parquet"
 
     if not matrix_path.exists():
         print("MISSING SITE x DOUAR MATRIX")
@@ -78,7 +80,7 @@ def main() -> None:
     params = load_parameters()
     cost_per_site = float(params.get("costs_mad", {}).get("health_centre", 4_000_000))
 
-    sites = pd.read_parquet(INTERIM_DIR / "candidate_sites_chefchaouen_scored.parquet")
+    sites = pd.read_parquet(INTERIM_DIR / f"candidate_sites_{slug}_scored.parquet")
     # The M2 score is a presence prior, not a gate: it is near zero for most
     # unbuilt sites. Use the feasible new sites and let coverage decide.
     sites = sites[sites["near_existing_health"] == 0].copy()
@@ -88,10 +90,10 @@ def main() -> None:
         print(f"constraint filter: {len(sites)} of {before_sites} new sites eligible for R2")
     print(f"new candidate sites: {len(sites)} (M2 score kept as a descriptive reason, not a filter)")
 
-    demand = pd.read_parquet(INTERIM_DIR / "douars_access_chefchaouen.parquet")
+    demand = pd.read_parquet(INTERIM_DIR / f"douars_access_{slug}.parquet")
     demand["douar_code"] = normalize_douar_code(demand["douar_code"])
     demand["commune_code"] = demand["commune_code"].astype(str)
-    official_access = INTERIM_DIR / "douars_access_chefchaouen_official_schools.parquet"
+    official_access = INTERIM_DIR / f"douars_access_{slug}_official_schools.parquet"
     if official_access.exists():
         access = pd.read_parquet(official_access)
         access["douar_code"] = normalize_douar_code(access["douar_code"])
@@ -112,7 +114,11 @@ def main() -> None:
     demand = demand.sort_values("douar_code").reset_index(drop=True)
     print(f"demand: {len(demand)} douars ({args.confidence} confidence; {n_all - len(demand)} excluded)")
     pop = demand["population"].fillna(0).to_numpy(dtype=float)
-    vuln = demand["vulnerability_pct"].fillna(demand["vulnerability_pct"].median()).to_numpy(dtype=float)
+    if demand["vulnerability_pct"].notna().any():
+        vuln = demand["vulnerability_pct"].fillna(demand["vulnerability_pct"].median()).to_numpy(dtype=float)
+    else:
+        print(f"WARNING: vulnerability_pct unavailable for {province}; vulnerability weighting disabled")
+        vuln = np.zeros(len(demand), dtype=float)
     weights = pop * (1.0 + 0.5 * vuln)
     existing = demand["time_health_centre_winter_moderate_min"].to_numpy(dtype=float)
     equity_mask = demand["equity_intersection"].to_numpy(dtype=bool)
@@ -227,14 +233,21 @@ def main() -> None:
                         map_plan = (plan_id, selected_sites, after_cov, threshold)
 
     plans = pd.DataFrame(plan_rows)
-    sites_df = pd.DataFrame(site_rows)
-    plans.to_csv(OUTPUT_DIR / "tables" / "r2_plans.csv", index=False, encoding="utf-8-sig")
-    sites_df.to_csv(OUTPUT_DIR / "tables" / "r2_sites.csv", index=False, encoding="utf-8-sig")
+    site_columns = [
+        "plan_id", "site_id", "commune_code", "commune_name_fr", "lon", "lat",
+        "suitability", "cost_mad", "constraint_status", "in_protected_area_osm",
+        "in_forest_osm", "flood_zone_100yr_jrc", "flood_zone_500yr_jrc", "dist_river_m",
+    ]
+    sites_df = pd.DataFrame(site_rows, columns=site_columns)
+    plans_name = scoped_name("r2_plans", slug)
+    sites_name = scoped_name("r2_sites", slug)
+    plans.to_csv(OUTPUT_DIR / "tables" / f"{plans_name}.csv", index=False, encoding="utf-8-sig")
+    sites_df.to_csv(OUTPUT_DIR / "tables" / f"{sites_name}.csv", index=False, encoding="utf-8-sig")
 
     if map_plan:
         plan_id, selected_sites, after_cov, threshold = map_plan
         communes = gpd.read_file(INTERIM_DIR / "osm" / "tth_communes.gpkg")
-        prov_only = communes[communes["province"] == "Chefchaouen"]
+        prov_only = communes[communes["province"].astype(str) == province]
         dem_map = demand.copy()
         dem_map["statut"] = np.where(
             after_cov, f"Couvert ≤ {threshold} min", f"Encore > {threshold} min"
@@ -272,21 +285,21 @@ def main() -> None:
 
         render_project_map(
             communes_gdf=prov_only,
-            title=f"R2 — portefeuille {plan_id}",
+            title=f"{province} — R2 portefeuille {plan_id}",
             subtitle=(
                 f"Seuil hiver ≤ {threshold} min ; budget 8 M MAD ; "
                 f"{len(sel)} site(s) ; demande {args.confidence} ({len(demand)} douars localisés)"
             ),
             sources_text="HCP RGPH 2024, OpenStreetMap, Copernicus DEM GLO-30 ; RifAccess Stages 05–11",
-            out_stem=OUTPUT_DIR / "maps" / "r2_plans",
+            out_stem=OUTPUT_DIR / "maps" / scoped_name("r2_plans", slug),
             panel_draw_fns=[draw],
-            dem_metric_path=INTERIM_DIR / "rasters" / "chefchaouen_dem_30m.tif",
+            dem_metric_path=INTERIM_DIR / "rasters" / f"{slug}_dem_30m.tif",
             figsize=(12, 10),
         )
 
     print(plans[["plan_id", "coverage_before_pct", "coverage_after_pct", "coverage_gain_pp",
                  "people_reached", "most_vulnerable_after_pct", "sites_selected"]].round(2).to_string(index=False))
-    print(f"\nwrote {OUTPUT_DIR / 'tables' / 'r2_plans.csv'}")
+    print(f"\nwrote {OUTPUT_DIR / 'tables' / f'{plans_name}.csv'}")
 
 
 if __name__ == "__main__":
