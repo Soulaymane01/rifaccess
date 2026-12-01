@@ -74,6 +74,7 @@ from rifaccess.cartography import (
     place_labels_no_overlap,
     render_project_map,
 )
+from rifaccess.codes import normalize_douar_code
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, RAW_DIR, load_parameters
 from rifaccess.geo import metric_crs
 
@@ -861,6 +862,9 @@ def compute_two_leg_access(
 def compute_indicators(merged: pd.DataFrame, params: dict) -> pd.DataFrame:
     """Compute Classic vs Time-Based RAI, Isolation Score (0-100), and reason codes (NaN for unlocated)."""
     hcp = pd.read_csv(INTERIM_DIR / "hcp_douars.csv", dtype={"douar_code": str, "commune_code": str})
+    hcp["douar_code"] = normalize_douar_code(hcp["douar_code"])
+    merged = merged.copy()
+    merged["douar_code"] = normalize_douar_code(merged["douar_code"])
     vuln_cols = ["douar_code", "share_under_15", "share_60_plus", "pop_15_plus", "dist_carrossable_road_km", "dist_primary_school_km"]
     df = merged.merge(hcp[vuln_cols], on="douar_code", how="left")
 
