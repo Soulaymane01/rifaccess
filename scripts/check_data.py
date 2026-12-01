@@ -14,17 +14,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / "src"))
 
 from rifaccess.integrity import (  # noqa: E402
+    TTH_PROVINCE_SLUGS,
     DataIntegrityError,
-    validate_access_table,
-    validate_douars_table,
+    province_to_slug,
     validate_geo_interim_outputs,
-    validate_health_capacity_table,
-    validate_official_schools_table,
-    validate_site_constraints_table,
-    validate_site_douar_matrix,
     verify_raw_integrity,
 )
-from rifaccess.scaling import TTH_PROVINCES, province_slug  # noqa: E402
 
 CONFIG = ROOT / "config" / "sources.json"
 MANIFEST = ROOT / "data" / "raw" / "MANIFEST.csv"
@@ -78,94 +73,6 @@ def _check_core_presence() -> int:
     return 0
 
 
-
-def _validate_new_province(interim_dir: Path, province: str) -> dict[str, int]:
-    """Validate the six Geo datasets delivered for one new TTH province."""
-    import pandas as pd
-
-    slug = province_slug(province)
-    paths = {
-        "access": interim_dir / f"douars_access_{slug}.parquet",
-        "candidates": interim_dir / f"candidate_sites_{slug}.parquet",
-        "matrix": interim_dir / f"{slug}_site_douar_times.parquet",
-        "constraints": interim_dir / f"candidate_sites_constraints_{slug}.csv",
-        "schools": interim_dir / f"primary_schools_official_{slug}.csv",
-        "school_access": interim_dir / f"douars_access_{slug}_official_schools.parquet",
-        "capacity": interim_dir / f"health_facility_capacity_{slug}.csv",
-    }
-    missing = [str(path) for path in paths.values() if not path.exists()]
-    if missing:
-        raise DataIntegrityError(f"{province}: missing Geo interim files: {missing}")
-
-    access = pd.read_parquet(paths["access"])
-    validate_douars_table(access)
-    validate_access_table(access, dataset_name=f"douars_access_{slug}")
-
-    candidates = pd.read_parquet(paths["candidates"])
-    if "site_id" not in candidates.columns or candidates["site_id"].isna().any():
-        raise DataIntegrityError(f"candidate_sites_{slug}: missing or null site_id.")
-    expected_sites = set(candidates["site_id"].astype(str))
-    located_douars = set(
-        access.loc[access["confidence"].astype(str) != "unlocated", "douar_code"].astype(str)
-    )
-
-    matrix = pd.read_parquet(paths["matrix"])
-    validate_site_douar_matrix(
-        matrix,
-        expected_site_ids=expected_sites,
-        expected_located_douar_codes=located_douars,
-    )
-
-    constraints = pd.read_csv(paths["constraints"], dtype={"commune_code": str, "site_id": str})
-    validate_site_constraints_table(constraints, expected_site_ids=expected_sites)
-
-    schools = pd.read_csv(paths["schools"], dtype={"commune_code": str, "school_id": str})
-    validate_official_schools_table(schools)
-
-    school_access = pd.read_parquet(paths["school_access"])
-    aligned = access[["douar_code", "confidence"]].merge(
-        school_access, on="douar_code", how="inner", validate="one_to_one"
-    )
-    if len(aligned) != len(access):
-        raise DataIntegrityError(
-            f"douars_access_{slug}_official_schools: douar_code set mismatch vs douars_access_{slug}."
-        )
-    validate_access_table(
-        aligned,
-        status_series=aligned["confidence"],
-        time_triplets=[
-            (
-                "time_primary_school_summer_min",
-                "time_primary_school_winter_moderate_min",
-                "time_primary_school_winter_severe_min",
-            )
-        ],
-        dataset_name=f"douars_access_{slug}_official_schools",
-    )
-
-    capacity = pd.read_csv(paths["capacity"], dtype={"commune_code": str, "facility_id": str})
-    validate_health_capacity_table(capacity)
-
-    return {
-        f"douars_access_{slug}": len(access),
-        f"{slug}_site_douar_times": len(matrix),
-        f"candidate_sites_constraints_{slug}": len(constraints),
-        f"primary_schools_official_{slug}": len(schools),
-        f"douars_access_{slug}_official_schools": len(school_access),
-        f"health_facility_capacity_{slug}": len(capacity),
-    }
-
-
-def validate_all_tth_interim(interim_dir: Path = ROOT / "data" / "interim",
-                             output_dir: Path = ROOT / "output") -> dict[str, int]:
-    """Audit the shared layers, Chefchaouen baseline and the seven new provinces."""
-    summary = validate_geo_interim_outputs(interim_dir=interim_dir, output_dir=output_dir)
-    for province in TTH_PROVINCES:
-        if province == "Chefchaouen":
-            continue
-        summary.update(_validate_new_province(interim_dir, province))
-    return summary
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Verify raw downloads, SHA-256 manifests, and Geo interim integrity."
@@ -186,9 +93,14 @@ def main(argv: list[str] | None = None) -> int:
         help="Fail if any optional entry in MANIFEST.csv is missing from disk.",
     )
     parser.add_argument(
+        "--province",
+        default=None,
+        help="Province name or slug for --verify-interim (default: chefchaouen).",
+    )
+    parser.add_argument(
         "--all-tth",
         action="store_true",
-        help="With --verify-interim, audit the shared layers and all 8 provinces (51 datasets).",
+        help="Validate all 8 TTH provinces in --verify-interim.",
     )
     args = parser.parse_args(argv)
 
@@ -220,15 +132,15 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.verify_interim:
         try:
-            if args.all_tth:
-                summary = validate_all_tth_interim()
-                label = f"all {len(summary)} Geo interim datasets across all 8 provinces"
-            else:
-                summary = validate_geo_interim_outputs()
-                label = "Chefchaouen Geo interim datasets"
-            print(f"\nGeo interim read-only audit PASSED ({label}):")
+            slugs = (
+                TTH_PROVINCE_SLUGS
+                if args.all_tth
+                else ((province_to_slug(args.province),) if args.province else None)
+            )
+            summary = validate_geo_interim_outputs(slugs=slugs)
+            print("\nGeo interim read-only audit PASSED:")
             for dataset, count in summary.items():
-                print(f"  OK  {dataset:52s} {count:8d} rows")
+                print(f"  OK  {dataset:50s} {count:8d} rows")
         except DataIntegrityError as exc:
             print(f"[ERROR] Geo interim integrity check failed:\n{exc}", file=sys.stderr)
             exit_code = 1
