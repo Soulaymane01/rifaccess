@@ -8,6 +8,7 @@ import { CONFIG } from "@/lib/config";
 import { facilityIcon } from "@/lib/facilityIcon";
 import { fmt } from "@/lib/format";
 import { SITE_COLORS, siteClass, siteFlags } from "@/lib/sites";
+import { buildMeasureEstimate } from "@/lib/measure";
 import { getState, selectCommune, selectDouar, setState, useUI, type UIState } from "@/lib/store";
 import type { DataBundle, Row, Village } from "@/lib/types";
 
@@ -375,6 +376,30 @@ export default function MapView() {
     if (m.getLayer("measure-points")) m.setLayoutProperty("measure-points", "visibility", hasPoints ? "visible" : "none");
     m.triggerRepaint();
   }, [ready, measure.points]);
+
+  // Terrain-aware travel estimate for the direct measure line.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    if (measure.points.length !== 2) {
+      if (measure.estimate) setState((s) => ({ measure: { ...s.measure, estimate: null } }));
+      return;
+    }
+    const estimate = buildMeasureEstimate(
+      measure.points,
+      (point) => {
+        try {
+          const elevation = m.queryTerrainElevation(point);
+          return typeof elevation === "number" && Number.isFinite(elevation) ? elevation : null;
+        } catch {
+          return null;
+        }
+      },
+      season,
+      data,
+    );
+    setState((s) => ({ measure: { ...s.measure, estimate } }));
+  }, [ready, measure.points, season, data]);
 
   // Basemap choice: satellite, shaded relief, or a plain light canvas.
   useEffect(() => {

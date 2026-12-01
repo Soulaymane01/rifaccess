@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 import { CONFIG, type IndicatorKey, type Objective, type ScenType, type Season } from "./config";
 import type { AssistantMapFocus } from "./assistant";
-import type { Confidence, DataBundle, ScenData, Site } from "./types";
+import type { Confidence, DataBundle, MeasureEstimate, ScenData, Site } from "./types";
 
 export type View = "dash" | "assistant" | "map" | "list" | "scen" | "brief" | "method";
 export type DockTab = "place" | "legend" | "dist" | "display" | "assistant";
@@ -19,7 +19,7 @@ export interface UIState {
   layers: { access: boolean; communes: boolean; health: boolean; hospital: boolean; schools: boolean; park: boolean; forest: boolean; rivers: boolean; flood: boolean };
   basemap: Basemap;
   cursor: { lng: number; lat: number } | null;
-  measure: { active: boolean; points: Array<[number, number]> };
+  measure: { active: boolean; points: Array<[number, number]>; estimate: MeasureEstimate | null };
   dock: { open: boolean; tab: DockTab };
   cardOpen: boolean;              // douar / commune card expanded (otherwise a small chip)
   selected: string | null;        // douar_code
@@ -46,7 +46,7 @@ const ALL_CONF: Confidence[] = ["high", "medium"];
 
 let state: UIState = {
   data: null, loadError: null, view: "dash", season: "winter", indicator: "eari", conf: ALL_CONF, scope: "pilot",
-  layers: { ...CONFIG.layers }, basemap: "satellite", cursor: null, measure: { active: false, points: [] }, dock: { open: false, tab: "place" }, cardOpen: false, selected: null, commune: null, pin: null, fly: null,
+  layers: { ...CONFIG.layers }, basemap: "satellite", cursor: null, measure: { active: false, points: [], estimate: null }, dock: { open: false, tab: "place" }, cardOpen: false, selected: null, commune: null, pin: null, fly: null,
   list: { commune: "", level: "", conf: ALL_CONF, q: "", sort: "eari_rank", dir: 1, equity: false },
   scen: { type: "health", ...CONFIG.scenarios.health.defaults, objective: "balanced", data: {}, mode: "pre", live: null, liveOpen: false, liveMsg: "", loading: false, planOpen: true, showCandidates: false, selectedSite: null },
   sites: [], brief: { commune: "" }, copilotOpen: false, copilotPrompt: null,

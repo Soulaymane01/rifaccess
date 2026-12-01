@@ -58,6 +58,19 @@ export interface Village {
   regional?: boolean;
 }
 
+export interface MeasureEstimate {
+  distanceKm: number;
+  walkMinutes: number;
+  seasonFactor: number;
+  ascentM: number;
+  descentM: number;
+  minElevationM: number | null;
+  maxElevationM: number | null;
+  terrainAvailable: boolean;
+  samples: number;
+  profile: Array<{ distanceKm: number; elevationM: number | null }>;
+}
+
 export interface Commune {
   commune_code: string;
   commune_name_fr: string;

@@ -1684,3 +1684,20 @@ body.view-map .ga-panel, body.view-scen .ga-panel { top: 70px; }
 @media (prefers-reduced-motion: reduce) {
   .ai-orb-ring, .ai-orb-core, .ai-status-word, .ai-status-dots i { animation: none !important; }
 }
+
+/* Terrain-aware measure result */
+.measure-result { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(146, 64, 14, .16); }
+.measure-direct, .measure-time { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.measure-direct span, .measure-time span { color: #92400e; font-size: 9px; font-weight: 650; }
+.measure-direct b { color: #0f172a; font-size: 14px; font-variant-numeric: tabular-nums; }
+.measure-time { margin-top: 4px; padding-top: 4px; border-top: 1px dashed rgba(146, 64, 14, .18); }
+.measure-time b { color: #0f766e; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.measure-factors { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 6px; }
+.measure-factors span { padding: 2px 5px; border-radius: 5px; background: rgba(255, 255, 255, .62); color: #92400e; font-size: 8px; font-weight: 700; white-space: nowrap; }
+.measure-profile { margin-top: 7px; padding: 4px 5px 2px; border: 1px solid rgba(146, 64, 14, .14); border-radius: 7px; background: rgba(255, 255, 255, .72); }
+.measure-profile svg { display: block; width: 100%; height: 38px; overflow: visible; }
+.measure-profile svg line { stroke: #e7d7b5; stroke-width: .7; }
+.measure-profile svg polyline { fill: none; stroke: #0f766e; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.measure-profile-axis { display: flex; justify-content: space-between; color: #a16207; font-size: 7.5px; font-weight: 650; }
+.measure-note { margin-top: 6px !important; color: #a16207; font-size: 7.8px !important; line-height: 1.4; }
+.measure-pending { color: #a16207; font-size: 9px; font-style: italic; }

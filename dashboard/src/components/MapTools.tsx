@@ -3,7 +3,8 @@
 // cursor coordinates and dataset/source metadata.
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { fmt } from "@/lib/format";
+import { fmt, SEASON_NAME } from "@/lib/format";
+import type { MeasureEstimate } from "@/lib/types";
 import { setState, useUI, type Basemap } from "@/lib/store";
 
 const distanceKm = (a: [number, number], b: [number, number]): number => {
@@ -19,6 +20,35 @@ const BASEMAPS: Array<{ id: Basemap; label: string }> = [
   { id: "light", label: "Clair" },
 ];
 
+function formatDuration(minutes: number): string {
+  if (!Number.isFinite(minutes) || minutes <= 0) return "—";
+  if (minutes < 60) return `${Math.max(1, Math.round(minutes))} min`;
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`;
+}
+
+function ElevationProfile({ estimate }: { estimate: MeasureEstimate }) {
+  const points = estimate.profile.filter((p) => p.elevationM != null);
+  if (points.length < 2 || estimate.minElevationM == null || estimate.maxElevationM == null) return null;
+  const min = estimate.minElevationM;
+  const span = Math.max(1, estimate.maxElevationM - min);
+  const coords = points.map((p) => {
+    const x = (p.distanceKm / Math.max(0.001, estimate.distanceKm)) * 100;
+    const y = 32 - ((Number(p.elevationM) - min) / span) * 27 - 2;
+    return `${x.toFixed(2)},${y.toFixed(2)}`;
+  }).join(" ");
+  return (
+    <div className="measure-profile">
+      <svg viewBox="0 0 100 34" preserveAspectRatio="none" role="img" aria-label={`Profil altimétrique de ${fmt(estimate.minElevationM, 0)} à ${fmt(estimate.maxElevationM, 0)} mètres`}>
+        <line x1="0" y1="32" x2="100" y2="32" />
+        <polyline points={coords} />
+      </svg>
+      <div className="measure-profile-axis"><span>0 km</span><span>{fmt(estimate.distanceKm, 1)} km</span></div>
+    </div>
+  );
+}
+
 function dateLabel(iso: string | undefined): string | null {
   if (!iso) return null;
   const d = new Date(iso);
@@ -30,6 +60,7 @@ export default function MapTools() {
   const basemap = useUI((s) => s.basemap);
   const cursor = useUI((s) => s.cursor);
   const measure = useUI((s) => s.measure);
+  const season = useUI((s) => s.season);
   const [fullscreen, setFullscreen] = useState(false);
 
   useEffect(() => {
@@ -48,7 +79,8 @@ export default function MapTools() {
   const coordinate = (value: number, positive: string, negative: string) =>
     `${fmt(Math.abs(value), 4)}° ${value >= 0 ? positive : negative}`;
   const distance = measure.points.length === 2 ? distanceKm(measure.points[0], measure.points[1]) : null;
-  const toggleMeasure = () => setState({ measure: { active: !measure.active, points: [] } });
+  const estimate = measure.estimate;
+  const toggleMeasure = () => setState({ measure: { active: !measure.active, points: [], estimate: null } });
 
   const generated = dateLabel(data.manifest.generated_at);
   const source = data.source === "api" ? "API PostGIS" : "Fichiers handoff";
@@ -93,8 +125,42 @@ export default function MapTools() {
           <div className="measure-box">
             {measure.points.length === 0 && <p>Cliquez un premier point sur la carte.</p>}
             {measure.points.length === 1 && <p>Cliquez un second point.</p>}
-            {measure.points.length === 2 && <p><b>{fmt(distance, 2)} km</b> à vol d&apos;oiseau</p>}
-            {measure.points.length > 0 && <button type="button" onClick={() => setState({ measure: { active: true, points: [] } })}>Effacer</button>}
+            {measure.points.length === 2 && (
+              <div className="measure-result">
+                <div className="measure-direct">
+                  <span>Distance directe</span>
+                  <b>{fmt(distance, 2)} km</b>
+                </div>
+                {estimate ? (
+                  <>
+                    <div className="measure-time">
+                      <span>Temps de marche estimé · {SEASON_NAME[season]}</span>
+                      <b>{formatDuration(estimate.walkMinutes)}</b>
+                    </div>
+                    <div className="measure-factors">
+                      <span>D+ {fmt(estimate.ascentM, 0)} m</span>
+                      <span>D− {fmt(estimate.descentM, 0)} m</span>
+                      <span>
+                        {estimate.minElevationM != null && estimate.maxElevationM != null
+                          ? `${fmt(estimate.minElevationM, 0)}–${fmt(estimate.maxElevationM, 0)} m`
+                          : "altitude indisponible"}
+                      </span>
+                      <span>×{estimate.seasonFactor.toFixed(2)} {SEASON_NAME[season]}</span>
+                    </div>
+                    {estimate.terrainAvailable && estimate.profile.length > 2 && (
+                      <ElevationProfile estimate={estimate} />
+                    )}
+                    <p className="measure-note">
+                      {estimate.terrainAvailable ? "Relief Copernicus 30 m · " : "Relief non chargé · "}
+                      Tobler, hors réseau routier. Estimation desk, pas un itinéraire.
+                    </p>
+                  </>
+                ) : (
+                  <p className="measure-pending">Calcul du relief…</p>
+                )}
+              </div>
+            )}
+            {measure.points.length > 0 && <button type="button" onClick={() => setState({ measure: { active: true, points: [], estimate: null } })}>Effacer</button>}
           </div>
         )}
       </section>
