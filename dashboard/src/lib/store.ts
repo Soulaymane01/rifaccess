@@ -5,7 +5,7 @@ import type { AssistantMapFocus } from "./assistant";
 import type { Confidence, DataBundle, ScenData, Site } from "./types";
 
 export type View = "dash" | "assistant" | "map" | "list" | "scen" | "brief" | "method";
-export type DockTab = "place" | "legend" | "dist" | "display";
+export type DockTab = "place" | "legend" | "dist" | "display" | "assistant";
 export type Basemap = "satellite" | "terrain" | "light";
 
 export interface UIState {
@@ -39,6 +39,7 @@ export interface UIState {
   sites: Site[];                  // sites currently drawn on the map (scenarios view)
   brief: { commune: string };
   copilotOpen: boolean;           // global assistant panel open on any page
+  copilotPrompt: string | null;   // question queued by the map dock assistant
 }
 
 const ALL_CONF: Confidence[] = ["high", "medium"];
@@ -48,7 +49,7 @@ let state: UIState = {
   layers: { ...CONFIG.layers }, basemap: "satellite", cursor: null, measure: { active: false, points: [] }, dock: { open: false, tab: "place" }, cardOpen: false, selected: null, commune: null, pin: null, fly: null,
   list: { commune: "", level: "", conf: ALL_CONF, q: "", sort: "eari_rank", dir: 1, equity: false },
   scen: { type: "health", ...CONFIG.scenarios.health.defaults, objective: "balanced", data: {}, mode: "pre", live: null, liveOpen: false, liveMsg: "", loading: false, planOpen: true, showCandidates: false, selectedSite: null },
-  sites: [], brief: { commune: "" }, copilotOpen: false,
+  sites: [], brief: { commune: "" }, copilotOpen: false, copilotPrompt: null,
 };
 
 const listeners = new Set<() => void>();
