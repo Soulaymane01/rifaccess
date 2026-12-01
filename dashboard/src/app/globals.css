@@ -1630,32 +1630,23 @@ body.view-map .ga-panel, body.view-scen .ga-panel { top: 70px; }
 
 
 /* Notion-like assistant mark and changing status line */
-.ai-orb {
-  position: relative; display: inline-flex; flex: none; overflow: visible;
-  color: #0f766e; filter: drop-shadow(0 3px 6px rgba(15, 118, 110, .14));
-}
-.ai-orb svg { display: block; overflow: visible; }
-.ai-orb-orbit {
-  fill: none; stroke: currentColor; stroke-width: 1.15; opacity: .3;
-  stroke-dasharray: 2 5; animation: ai-spin 11s linear infinite;
-  transform-origin: center; transform-box: fill-box; vector-effect: non-scaling-stroke;
-}
+.ai-orb { position: relative; display: inline-grid; place-items: center; flex: none; border-radius: 50%; }
 .ai-orb-ring {
-  fill: none; stroke: #14b8a6; stroke-width: 1.25; opacity: .8;
-  stroke-dasharray: 7 10; animation: ai-spin 7s linear infinite reverse;
-  transform-origin: center; transform-box: fill-box; vector-effect: non-scaling-stroke;
+  position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(94, 234, 212, 0) 0 52%, #5eead4 70%, #14b8a6 84%, rgba(20, 184, 166, 0) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.4px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.4px));
+  animation: ai-orbit 5s linear infinite;
 }
-.ai-orb-cross { stroke: currentColor; stroke-width: .8; opacity: .2; vector-effect: non-scaling-stroke; }
-.ai-orb-spark {
-  fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round;
-  stroke-dasharray: 80; stroke-dashoffset: 0; animation: ai-draw 4.4s ease-in-out infinite;
-  vector-effect: non-scaling-stroke;
+.ai-orb-core {
+  position: absolute; inset: 3px; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(135deg, #0b3b66, #0f766e 58%, #14b8a6);
+  color: #e0f2fe;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 4px 10px rgba(11, 59, 102, .2);
 }
-.ai-orb-dot { fill: #f59e0b; animation: ai-node-pulse 3.2s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
-.ai-orb.busy { filter: drop-shadow(0 0 6px rgba(20, 184, 166, .22)); }
-.ai-orb.busy .ai-orb-orbit { animation-duration: 4s; }
-.ai-orb.busy .ai-orb-ring { animation-duration: 2.1s; }
-.ai-orb.busy .ai-orb-spark { animation-duration: 1.8s; }
+.ai-orb-core span { line-height: 1; transform: translateY(-.5px); }
+.ai-orb.busy .ai-orb-ring { animation-duration: 1.6s; }
+.ai-orb.busy .ai-orb-core { animation: ai-core-pulse 1.4s ease-in-out infinite; }
 .ai-status { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: #64748b; font-size: 9.5px; white-space: nowrap; overflow: hidden; }
 .ai-status-word { animation: ai-word-in .32s ease both; overflow: hidden; text-overflow: ellipsis; }
 .ai-status-dots { display: inline-flex; gap: 2px; flex: none; }
@@ -1665,9 +1656,8 @@ body.view-map .ga-panel, body.view-scen .ga-panel { top: 70px; }
 .ga-live-dot { display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: #94a3b8; vertical-align: middle; }
 .ga-live-dot.on { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .12); }
 .ga-live-dot.deg { background: #f59e0b; }
-@keyframes ai-spin { to { transform: rotate(360deg); } }
-@keyframes ai-draw { 0%, 100% { stroke-dashoffset: 0; opacity: .9; } 50% { stroke-dashoffset: 80; opacity: .4; } }
-@keyframes ai-node-pulse { 0%, 100% { opacity: .72; transform: scale(1); } 50% { opacity: 1; transform: scale(1.22); } }
+@keyframes ai-orbit { to { transform: rotate(360deg); } }
+@keyframes ai-core-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
 @keyframes ai-word-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes ai-status-dot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
 
@@ -1692,5 +1682,5 @@ body.view-map .ga-panel, body.view-scen .ga-panel { top: 70px; }
 .dock-ai-open:hover { filter: brightness(1.06); }
 .dock-ai-note { color: #94a3b8; font-size: 8px; line-height: 1.4; }
 @media (prefers-reduced-motion: reduce) {
-  .ai-orb-orbit, .ai-orb-ring, .ai-orb-spark, .ai-orb-dot, .ai-status-word, .ai-status-dots i { animation: none !important; }
+  .ai-orb-ring, .ai-orb-core, .ai-status-word, .ai-status-dots i { animation: none !important; }
 }
