@@ -1,7 +1,7 @@
 {
   "m1": {
     "best_mae": "Ridge",
-    "best_mae_value": 17.559,
+    "best_mae_value": 17.861,
     "best_rank": "Ridge",
     "note": "Ridge(alpha=1.0) is compared with LightGBM, random forest and HistGradientBoosting under GroupKFold by commune. R1 is a ranking/prioritisation layer, so MAE and rank stability are the decision-relevant metrics."
   },
@@ -11,8 +11,9 @@
     "best_ap_value": 0.734
   },
   "m2_school": {
-    "skipped": true,
-    "reason": "Al Hoceima: school M2 training is unavailable because HCP 7-12 demand could not be allocated (missing share_under_15)."
+    "best_auc": "Random forest",
+    "best_auc_value": 0.94,
+    "note": "Random forest is marginally better on school AUC/AP/Brier. LightGBM is within 0.008 AUC and 0.007 AP, and is retained for one model family, native NaN handling, quantile support and TreeSHAP."
   },
   "decision": {
     "scenario": "8M MAD, 60 min, 4M MAD per site",

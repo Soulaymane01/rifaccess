@@ -1,1 +1,6 @@
 ﻿group,n,spearman,pearson,hcp_distance_median_km,official_time_median_min,official_time_p90_min
+all,355,0.0304,0.0838,1.849,25.8,64.57
+high,278,-0.0033,0.1038,1.775,25.39,63.71
+medium,77,0.1123,0.026,2.112,26.45,76.62
+nearest_official,352,0.0322,0.0851,1.86,25.57,64.16
+nearest_outside,3,0.0,-0.2256,1.571,42.75,64.75

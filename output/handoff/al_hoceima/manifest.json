@@ -1,6 +1,6 @@
 {
   "schema_version": "1.6.0",
-  "generated_at": "2026-12-01T13:11:15+00:00",
+  "generated_at": "2026-12-01T21:05:35+00:00",
   "province": "Al Hoceima",
   "crs": "EPSG:4326 for lat/lon; times in minutes; costs in MAD",
   "files": {
@@ -140,6 +140,58 @@
         "dist_river_m",
         "province"
       ]
+    },
+    "school_plans.csv": {
+      "rows": 27,
+      "columns": [
+        "plan_id",
+        "objective",
+        "demand_confidence",
+        "equity_group",
+        "budget_mad",
+        "threshold_min",
+        "sites_selected",
+        "cost_used_mad",
+        "coverage_before_pct",
+        "coverage_after_pct",
+        "coverage_gain_pp",
+        "children_reached",
+        "people_reached",
+        "cost_per_child_mad",
+        "uncovered_children_before",
+        "uncovered_children_after",
+        "most_vulnerable_before_pct",
+        "most_vulnerable_after_pct",
+        "vulnerable_children_newly_covered",
+        "mean_time_before_min",
+        "mean_time_after_min",
+        "selected_site_ids",
+        "selected_communes",
+        "status",
+        "display_name",
+        "province"
+      ]
+    },
+    "school_sites.csv": {
+      "rows": 54,
+      "columns": [
+        "plan_id",
+        "site_id",
+        "commune_code",
+        "commune_name_fr",
+        "lon",
+        "lat",
+        "school_suitability",
+        "dist_nearest_primary_school_km",
+        "cost_mad",
+        "constraint_status",
+        "in_protected_area_osm",
+        "in_forest_osm",
+        "flood_zone_100yr_jrc",
+        "flood_zone_500yr_jrc",
+        "dist_river_m",
+        "province"
+      ]
     }
   },
   "headline": {
@@ -150,26 +202,26 @@
     "r1_population_unlocated": 57255,
     "r1_gap_winter_all_pp": 20.5,
     "r1_gap_winter_high_confidence_pp": 18.0,
-    "m1_mae_all_min": 18.2,
-    "m1_mae_high_min": 18.9,
-    "m1_r2_all": 0.6,
-    "m1_interval_80_coverage": 0.655,
+    "m1_mae_all_min": 18.0,
+    "m1_mae_high_min": 18.6,
+    "m1_r2_all": 0.62,
+    "m1_interval_80_coverage": 0.66,
     "r2_binding_threshold_min": 60,
     "r2_demand_confidence": "all",
     "r2_equity_group": "vulnerability_intersection_eari",
     "r1_school_eari": {
-      "mean": 26.2,
-      "top20_douars": 87,
-      "equity_intersection_douars": 87,
-      "equity_intersection_population": 30480,
-      "equity_intersection_children": 0
+      "mean": 26.84,
+      "top20_douars": 86,
+      "equity_intersection_douars": 22,
+      "equity_intersection_population": 8582,
+      "equity_intersection_children": 1398
     },
     "r1_eari": {
-      "mean": null,
-      "median": null,
-      "top20_douars": 0,
-      "equity_intersection_douars": 0,
-      "equity_intersection_population": 0
+      "mean": 20.15,
+      "median": 7.68,
+      "top20_douars": 86,
+      "equity_intersection_douars": 25,
+      "equity_intersection_population": 8203
     },
     "r2_plans_total": 27,
     "r2_base_8m_60min": {
@@ -177,22 +229,54 @@
         "sites": 2,
         "coverage_gain_pp": 8.01,
         "people_reached": 14018,
-        "vulnerable_newly_covered": 0,
+        "vulnerable_newly_covered": 498,
         "selected_site_ids": "M2-0124;M2-0178"
       },
       "balanced": {
         "sites": 2,
-        "coverage_gain_pp": 8.01,
-        "people_reached": 14018,
-        "vulnerable_newly_covered": 0,
-        "selected_site_ids": "M2-0124;M2-0178"
+        "coverage_gain_pp": 6.78,
+        "people_reached": 11879,
+        "vulnerable_newly_covered": 782,
+        "selected_site_ids": "M2-0121;M2-0178"
       },
       "equity_first": {
         "sites": 2,
-        "coverage_gain_pp": 8.01,
-        "people_reached": 14018,
-        "vulnerable_newly_covered": 0,
-        "selected_site_ids": "M2-0124;M2-0178"
+        "coverage_gain_pp": 3.65,
+        "people_reached": 6399,
+        "vulnerable_newly_covered": 1280,
+        "selected_site_ids": "M2-0121;M2-0124"
+      }
+    },
+    "school": {
+      "baseline_primary_age_coverage_30min_pct": 56.9,
+      "children_beyond_30min": 9640,
+      "m2_spatial_auc": 0.938,
+      "binding_threshold_min": 30,
+      "demand_confidence": "all",
+      "equity_group": "primary_age_intersection_school_eari",
+      "equity_group_children": 1398,
+      "base_4m_30min": {
+        "efficient": {
+          "sites": 2,
+          "coverage_gain_pp": 1.78,
+          "children_reached": 398,
+          "vulnerable_children_newly_covered": 0,
+          "selected_site_ids": "M2-0129;M2-0200"
+        },
+        "balanced": {
+          "sites": 2,
+          "coverage_gain_pp": 1.78,
+          "children_reached": 398,
+          "vulnerable_children_newly_covered": 0,
+          "selected_site_ids": "M2-0129;M2-0200"
+        },
+        "equity_first": {
+          "sites": 2,
+          "coverage_gain_pp": 1.78,
+          "children_reached": 398,
+          "vulnerable_children_newly_covered": 0,
+          "selected_site_ids": "M2-0129;M2-0200"
+        }
       }
     }
   },
@@ -221,8 +305,7 @@
     "selected sites are options under a stated scenario, not a fixed recommendation",
     "the site×douar matrix is validated against Stage 05, not against field observations",
     "the matrix is tier-agnostic; it is reused for schools but validated on health trips",
-    "Al Hoceima has no vulnerability_pct in the HCP source; EARI, vulnerability quintiles and equity intersections remain undefined and are not imputed.",
-    "School siting was not produced: HCP 7-12 demand could not be allocated because share_under_15 is missing. No synthetic demand was created."
+    "Al Hoceima HCP attributes are populated for 355 / 429 located douars; the remaining located douars keep genuine NaN and are not imputed."
   ],
   "source_pipelines": {
     "access": "pipelines/05_access.py",

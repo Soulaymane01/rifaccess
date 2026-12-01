@@ -68,10 +68,10 @@ Pooled out-of-fold results (`GroupKFold` by commune, 5 folds):
 
 | Metric | Value |
 |---|---:|
-| MAE | 13.97 min |
-| RMSE | 24.59 min |
-| R² | 0.56 |
-| Spearman | 0.71 |
+| MAE | 13.75 min |
+| RMSE | 24.38 min |
+| R² | 0.57 |
+| Spearman | 0.73 |
 | 80% calibrated coverage | 80.0% |
 
 Per-province transfer is in `output/tables/m1_cv_metrics_by_province_tth.csv`
@@ -135,15 +135,12 @@ M'diq-Fnideq, Fahs-Anjra, Ouezzane). The 27 plan rows are still exported.
   model cards and handoff manifest.
 - **M'diq-Fnideq:** only 4 / 13 health centres and 32 / 43 official schools are
   located. M2 spatial AUC is 0.375; the scored sites are a desk-screening prior.
-- **Al Hoceima — vulnerability:** `vulnerability_pct` is entirely missing in
-  the interim data. EARI, vulnerability quintiles and equity intersections stay
-  `NaN`; R2 uses neutral vulnerability weighting (not synthetic vulnerability).
-  Desk-validation equity and mean isolation score are reported as unavailable.
-- **Al Hoceima — school data:** `share_under_15` is missing for every located
-  douar, so HCP 7–12 demand cannot be allocated. School siting is explicitly
-  skipped (no synthetic demand, no school plans) and the handoff manifest says
-  so. HCP self-reported primary-school distance is also missing, so stage 16
-  writes an unavailable summary.
+- **Al Hoceima — HCP fix:** the HCP merge failed because Al Hoceima douar codes
+  lost their leading zero. Geo normalized the codes and regenerated the access
+  table. **462 / 559** douars now have HCP attributes (**355 / 429** located,
+  **107 / 130** unlocated); **74 / 429** located douars remain genuinely
+  missing and are not imputed. EARI, vulnerability, school siting and the HCP
+  school-distance validation now run for Al Hoceima.
 - **Unlocated facilities:** 220 TTH-wide, including 9 / 13 health centres in
   M'diq-Fnideq and 32 / 61 in Al Hoceima; they are excluded from M2 labels,
   never imputed, and recorded in each M2 `metrics.json`.
@@ -158,6 +155,8 @@ M'diq-Fnideq, Fahs-Anjra, Ouezzane). The 27 plan rows are still exported.
 - `ml_phase_c_interim.zip` — 61 ML-generated per-province interim files
   (`features_*`, `r1_m1_*`, candidate sites/scored, M2 health/school training and
   school scored), no Geo 04/05/05b/05c files and no Chefchaouen.
+- `ml_phase_c_al_hoceima_fix_interim.zip` — updated Al Hoceima features/school
+  interims and the refreshed per-province `r1_m1_*` tables.
 
 ## Verification
 

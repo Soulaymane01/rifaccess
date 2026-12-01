@@ -11,7 +11,7 @@ The pooled model is trained on 1939 located douars from 3017 total
 douars; 1078 unlocated douars are excluded because their access target
 is not defined. 1555 high-confidence,
 384 medium.
-38.2% of the HCP socio-economic and road-distance fields are missing (small douars).
+19.9% of the HCP socio-economic and road-distance fields are missing (small douars).
 **Coverage caveat.** Only 20 / 509 douars in Ouezzane have coordinates (3.9%); 489 douars remain unlocated and are excluded from training. The pooled model is not a substitute for field data in Ouezzane.
 
 
@@ -32,26 +32,26 @@ groups. Random KFold is reported only as a contrast to expose spatial leakage.
 | Model | MAE | RMSE | MedAE | R² | Spearman | Bias |
 |---|---:|---:|---:|---:|---:|---:|
 | Median baseline | 21.0 | 38.0 | 13.9 | -0.05 | -0.14 | -8.0 |
-| Full, spatial CV | 14.0 | 24.6 | 9.9 | 0.56 | 0.71 | -0.1 |
-| Strict, spatial CV | 19.1 | 33.7 | 13.8 | 0.17 | 0.48 | -0.1 |
-| Full, random CV | 13.4 | 23.7 | 9.5 | 0.59 | 0.73 | 0.0 |
+| Full, spatial CV | 13.8 | 24.4 | 9.6 | 0.57 | 0.73 | 0.0 |
+| Strict, spatial CV | 18.7 | 33.5 | 13.3 | 0.18 | 0.52 | 0.0 |
+| Full, random CV | 13.3 | 23.6 | 9.6 | 0.59 | 0.74 | 0.0 |
 
 **Per-province out-of-fold metrics (same model).**
 
 | Province | n | MAE (min) | R² | Spearman |
 |---|---:|---:|---:|---:|
-| Chefchaouen | 580 | 14.1 | 0.60 | 0.71 |
-| Tanger-Assilah | 149 | 9.0 | -0.70 | 0.46 |
-| M'diq-Fnideq | 16 | 13.9 | -1.17 | 0.16 |
-| Fahs-Anjra | 114 | 8.4 | 0.13 | 0.49 |
-| Al Hoceima | 429 | 18.2 | 0.60 | 0.75 |
-| Larache | 329 | 11.0 | 0.25 | 0.62 |
-| Tétouan | 302 | 15.7 | 0.51 | 0.80 |
-| Ouezzane | 20 | 10.0 | -0.56 | 0.26 |
+| Chefchaouen | 580 | 13.9 | 0.61 | 0.73 |
+| Tanger-Assilah | 149 | 8.1 | -0.48 | 0.56 |
+| M'diq-Fnideq | 16 | 13.3 | -1.02 | 0.17 |
+| Fahs-Anjra | 114 | 8.0 | 0.19 | 0.52 |
+| Al Hoceima | 429 | 18.0 | 0.62 | 0.77 |
+| Larache | 329 | 11.3 | 0.24 | 0.62 |
+| Tétouan | 302 | 15.4 | 0.51 | 0.80 |
+| Ouezzane | 20 | 9.8 | -0.25 | 0.09 |
 
 **80% interval.** The empirical 10–90% residual band covers
 80% of out-of-fold observations (mean width
-42.1 min). It is the interval used in R1.
+41.2 min). It is the interval used in R1.
 
 **Limitations.** The target is the GIS estimate, not a field observation. The
 model inherits the missing HCP fields and geolocation uncertainty. Unlocated

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.6.0",
-  "generated_at": "2026-12-01T13:11:35+00:00",
+  "generated_at": "2026-12-01T21:05:05+00:00",
   "province": "Tétouan",
   "crs": "EPSG:4326 for lat/lon; times in minutes; costs in MAD",
   "files": {
@@ -202,10 +202,10 @@
     "r1_population_unlocated": 46288,
     "r1_gap_winter_all_pp": 18.4,
     "r1_gap_winter_high_confidence_pp": 20.1,
-    "m1_mae_all_min": 15.7,
-    "m1_mae_high_min": 15.3,
+    "m1_mae_all_min": 15.4,
+    "m1_mae_high_min": 15.0,
     "m1_r2_all": 0.51,
-    "m1_interval_80_coverage": 0.841,
+    "m1_interval_80_coverage": 0.838,
     "r2_binding_threshold_min": 60,
     "r2_demand_confidence": "all",
     "r2_equity_group": "vulnerability_intersection_eari",
