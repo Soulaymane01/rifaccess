@@ -11,6 +11,7 @@ import MapDock from "./MapDock";
 import MapView from "./MapView";
 import MethodView from "./MethodView";
 import AssistantView from "./AssistantView";
+import GlobalAssistant from "./GlobalAssistant";
 import OverviewView from "./OverviewView";
 import ScenariosView from "./ScenariosView";
 import Sidebar from "./Sidebar";
@@ -80,6 +81,7 @@ export default function Dashboard({ page }: { page: View }) {
       {page === "brief" && <BriefView />}
       {page === "method" && <MethodView />}
       {data.warning && <div className="error glass-strong" onClick={() => setState({ data: { ...data, warning: undefined } })}>{data.warning}</div>}
+      <GlobalAssistant />
     </div>
   );
 }

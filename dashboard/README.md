@@ -29,6 +29,7 @@ npm run dev        # http://localhost:5175
 - `npm run typecheck` runs the TypeScript compiler.
 - An internet connection is needed for the basemap (Esri satellite imagery, AWS terrain tiles).
 - The **Assistant** page consumes the standalone local RAG API at `http://localhost:8001/api/v1` (override with `NEXT_PUBLIC_ASSISTANT_API_URL`). The RAG backend is not embedded or modified.
+- The **global copilot** is available on every page from the sidebar **Assistant IA** button (and a floating launcher on non-map pages, or `Ctrl/⌘ K`). It streams the same source-cited RAG answers with page-aware prompts, quick map actions and an **Explorer** progress panel stored locally (visited views + questions). It is hidden on `/assistant` to avoid duplicating the full workspace.
 - Port 5175 is in the API CORS allow-list (`api/main.py`); the API itself runs on 8000.
 
 Each sidebar item is a real route: `/` (dashboard), `/assistant` (RAG assistant), `/carte` (map), `/douars`, `/scenarios`, `/brief` and `/method`. The old single-page static version has been removed.
@@ -41,6 +42,7 @@ Each sidebar item is a real route: `/` (dashboard), `/assistant` (RAG assistant)
 |---|---|
 | **Dashboard** | Landing overview: province KPIs, seasonal exposure, service bundle, EARI mini-map, most affected communes, health and school access, investment snapshot and data confidence. |
 | **Assistant** | Streaming chat with the local RAG service: source-cited answers, deterministic/LLM mode, follow-up suggestions, conversation persistence, service health and a “Voir sur la carte” action when the answer has a map focus. |
+| **Global copilot** | A Notion-style assistant panel on every page: page-aware starter prompts, streaming answers, source chips, map actions, `Ctrl/⌘ K`, and a small **Explorer** mission tracker with a completion badge and confetti. |
 | **Isolation map** | 580 located douars on a 3D satellite basemap, coloured by isolation score or travel time (health centre, hospital, primary school, road). 212 unlocated douars are kept in the inventory but not drawn. Douar and commune cards, search with location pin, confidence filter, season switch (summer / winter / heavy snow), access-time surface, commune boundaries and facilities. |
 | **Priority douars** | Full-width, map-free data workspace: KPI strip, search, commune/level/confidence filters, sortable table with EARI, summer/winter health times, school EARI, services, vulnerability and confidence; clicking a row unfolds the full douar profile (access times by season, priority indices, nearest school, reasons) with CSV export. |
 | **Investment scenarios** | Health-centre and primary-school plans for each budget and threshold. The three objectives (efficient, balanced, equity-first) are shown side by side as a trade-off, with before/after figures and the selected sites on the map. Selected sites are clickable on the map (★) and in the Sites tab, opening a site sheet with plan, cost, coordinates, plan benefit, screening flags and raw constraint distances. Live solving when the API is available. |
