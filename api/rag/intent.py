@@ -75,7 +75,9 @@ CONCEPT_TERMS = (
 
 
 PROJECT_TERMS = (
-    "rifaccess", "projet", "project", "douar", "commune", "chefchaouen",
+    "rifaccess", "projet", "project", "douar", "commune", "province", "region", "région", "tth",
+    "chefchaouen", "al hoceima", "hoceima", "tetouan", "tétouan", "tanger", "assilah",
+    "larache", "ouezzane", "fahs", "anjra", "mdiq", "fnideq",
     "r1", "r2", "m1", "m2", "eori", "eari", "rai", "abi", "sig", "gis",
     "scenario", "budget", "equite", "equity", "vulnerabilite", "vulnerability",
     "acces", "access", "sante", "health", "ecole", "school", "college",
@@ -225,6 +227,43 @@ def parse_confidence(text: str) -> str:
     return "located"
 
 
+_PROVINCE_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("Tanger-Assilah", ("tanger assilah", "tanger", "assilah")),
+    ("M'diq-Fnideq", ("mdiq fnideq", "m diq fnideq", "mdiq", "m diq", "fnideq")),
+    ("Fahs-Anjra", ("fahs anjra", "fahs")),
+    ("Al Hoceima", ("al hoceima", "hoceima")),
+    ("Chefchaouen", ("chefchaouen",)),
+    ("Larache", ("larache",)),
+    ("Tétouan", ("tetouan",)),
+    ("Ouezzane", ("ouezzane",)),
+)
+
+
+def parse_province(text: str, entities: list[Entity] | None = None) -> str | None:
+    if entities:
+        for ent in entities:
+            if ent.kind == "province":
+                return ent.name
+    # Do not hijack explicit commune-level queries ("commune de Tétouan") as province.
+    if "commune" in text.split() and "province" not in text.split():
+        return None
+    for canonical, patterns in _PROVINCE_PATTERNS:
+        for pat in patterns:
+            if re.search(r"(?<!\w)" + re.escape(pat) + r"(?!\w)", text):
+                return canonical
+    return None
+
+
+def parse_scope(text: str, province: str | None) -> str | None:
+    if any(w in text for w in ("pilote", "pilot")):
+        return "pilot"
+    if any(w in text for w in ("region tth", "toute la region", "tanger tetouan al hoceima", "tth")):
+        return "tth"
+    if province:
+        return "province"
+    return None
+
+
 def _hydrate_entity(raw_entity: Any) -> Entity | None:
     if raw_entity is None:
         return None
@@ -242,6 +281,7 @@ def _hydrate_entity(raw_entity: Any) -> Entity | None:
             lat=raw_entity.get("lat"),
             lon=raw_entity.get("lon"),
             pilot=bool(raw_entity.get("pilot", False)),
+            in_r1=bool(raw_entity.get("in_r1", False)),
         )
     return None
 
@@ -266,6 +306,10 @@ def route(message: str, entities: list[Entity], history: list[dict[str, Any]] | 
     text = _norm(message)
     original = message.strip()
     service = parse_service(text)
+    province = parse_province(text, entities)
+    scope = parse_scope(text, province)
+    if scope == "pilot" and province is None:
+        province = "Chefchaouen"
     params: dict[str, Any] = {
         "service": service,
         "objective": parse_objective(text),
@@ -274,6 +318,8 @@ def route(message: str, entities: list[Entity], history: list[dict[str, Any]] | 
         "budget": parse_budget(original),
         "threshold": parse_threshold(original, service),
         "confidence": parse_confidence(text),
+        "province": province,
+        "scope": scope,
         "compare": any(w in text for w in ("difference", "différence", "compare", "comparer", "versus", "vs")),
     }
     explicit_threshold = re.search(r"\d{2,3}\s*(?:min|minutes)", original) is not None
@@ -291,6 +337,14 @@ def route(message: str, entities: list[Entity], history: list[dict[str, Any]] | 
                 entities = [last_entity]
         if not mentions_service(text) and last_params.get("service"):
             params["service"] = last_params["service"]
+        if params["province"] is None:
+            prov_ent = next((e for e in entities if e.kind == "province"), None)
+            if prov_ent is not None:
+                params["province"] = prov_ent.name
+            elif not entities and last_params.get("province"):
+                params["province"] = last_params["province"]
+        if params["scope"] is None and params["province"] is not None:
+            params["scope"] = last_params.get("scope") or "province"
         # Re-use a scenario's budget/threshold only when the service did not
         # change; school and health budgets are not interchangeable.
         if (
@@ -313,8 +367,11 @@ def route(message: str, entities: list[Entity], history: list[dict[str, Any]] | 
         return Intent("help", params, entities, original, "high")
 
     if _has(text, "compare"):
+        provinces = [entity for entity in entities if entity.kind == "province"]
         communes = [entity for entity in entities if entity.kind == "commune"]
         douars = [entity for entity in entities if entity.kind == "douar"]
+        if len(provinces) >= 2:
+            return Intent("compare", params, provinces[:2], original, "high")
         if len(communes) >= 2:
             return Intent("compare", params, communes[:2], original, "high")
         if len(douars) >= 2:
@@ -328,13 +385,16 @@ def route(message: str, entities: list[Entity], history: list[dict[str, Any]] | 
         return Intent("scenario", params, entities, original, "high")
 
     if _has(text, "ranking"):
-        if "commune" in text and entities and entities[0].kind == "commune":
-            params["scope"] = "commune_ranking"
+        if "commune" in text and (
+            (entities and entities[0].kind in {"commune", "province"}) or entities == []
+        ):
+            params["ranking_target"] = "commune"
         return Intent("ranking", params, entities, original, "high")
 
-    if _has(text, "general") and not entities and not _has_concept(text):
+    non_province_entities = [e for e in entities if e.kind != "province"]
+    if _has(text, "general") and not non_province_entities and not _has_concept(text):
         return Intent("general", params, entities, original, "high")
-    if _has(text, "definition") and not entities:
+    if _has(text, "definition") and not non_province_entities:
         return Intent("definition", params, entities, original, "high")
     if _has(text, "definition") and entities and any(w in text for w in ("eori", "eari", "difference", "différence", "limites", "method", "méthode")):
         return Intent("definition", params, entities, original, "high")
