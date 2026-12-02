@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from api.deps import get_db
+from api.deps import canonical_province_or_raw, get_db
 from api.schemas.douar import GeometryPoint
 from api.schemas.facility import (
     FacilityFeature,
@@ -40,7 +40,7 @@ def list_facilities(
         params["type"] = type
     if province:
         where_clauses.append("LOWER(f.province) = LOWER(:province)")
-        params["province"] = province
+        params["province"] = canonical_province_or_raw(province)
     if commune_code:
         where_clauses.append("f.commune_code = :commune_code")
         params["commune_code"] = commune_code

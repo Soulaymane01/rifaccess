@@ -36,6 +36,7 @@ class R2SiteFeature(BaseModel):
 class R2PlanSummary(BaseModel):
     """Overview metrics for an R2 investment scenario."""
     plan_id: str
+    base_plan_id: Optional[str] = None
     objective: str = Field(..., description="'efficient' | 'balanced' | 'equity_first'")
     demand_confidence: Optional[str] = Field(
         None, description="Demand universe used for primary siting: 'all' or 'high'"
@@ -92,3 +93,7 @@ class SolveRequest(BaseModel):
         False, description="D-015: restrict demand optimization to high-confidence douars"
     )
     time_limit_s: float = Field(15.0, ge=1.0, le=60.0, description="Solver time limit in seconds")
+    province: str = Field(
+        "Chefchaouen",
+        description="Target TTH province name or slug (e.g. 'Chefchaouen', 'Al Hoceima')",
+    )

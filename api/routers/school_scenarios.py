@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from api.deps import get_db
+from api.deps import build_plan_lookup, canonical_province_or_raw, get_db, table_has_column
 from api.schemas.douar import GeometryPoint
 from api.schemas.school_scenario import (
     SchoolPlanDetail,
@@ -54,6 +54,7 @@ _PLAN_COLUMNS = """
 def _plan_summary(row) -> SchoolPlanSummary:
     return SchoolPlanSummary(
         plan_id=row.plan_id,
+        base_plan_id=getattr(row, "base_plan_id", None) or row.plan_id,
         objective=row.objective,
         demand_confidence=getattr(row, "demand_confidence", None),
         equity_group=getattr(row, "equity_group", None),
@@ -106,17 +107,19 @@ def list_school_scenarios(
         params["objective"] = objective
     if province:
         where_clauses.append("LOWER(p.province) = LOWER(:province)")
-        params["province"] = province
+        params["province"] = canonical_province_or_raw(province)
     if demand_confidence:
         where_clauses.append("LOWER(p.demand_confidence) = LOWER(:demand_confidence)")
         params["demand_confidence"] = demand_confidence
 
     where_sql = " AND ".join(where_clauses)
+    has_base = table_has_column(db, "school_plans", "base_plan_id")
+    base_col = "p.base_plan_id," if has_base else ""
     query = text(f"""
-        SELECT {_PLAN_COLUMNS}
+        SELECT {base_col} {_PLAN_COLUMNS}
         FROM school_plans p
         WHERE {where_sql}
-        ORDER BY p.budget_mad, p.threshold_min, p.objective
+        ORDER BY p.province, p.budget_mad, p.threshold_min, p.objective
     """)
     rows = db.execute(query, params).fetchall()
     plans = [_plan_summary(r) for r in rows]
@@ -127,19 +130,28 @@ def list_school_scenarios(
 def get_school_scenario(
     plan_id: str,
     db: Session = Depends(get_db),
+    province: Optional[str] = Query(None, description="Optional province when looking up unprefixed base_plan_id"),
 ) -> SchoolPlanDetail:
     """Retrieve a primary-school scenario and its selected site coordinates."""
+    has_base = table_has_column(db, "school_plans", "base_plan_id")
+    where_sql, params = build_plan_lookup(plan_id, province, has_base_plan_id=has_base)
+    base_col = "p.base_plan_id," if has_base else ""
     plan_query = text(f"""
-        SELECT {_PLAN_COLUMNS}
+        SELECT {base_col} {_PLAN_COLUMNS}
         FROM school_plans p
-        WHERE p.plan_id = :plan_id
+        WHERE {where_sql}
         LIMIT 1
     """)
-    plan_row = db.execute(plan_query, {"plan_id": plan_id.strip()}).fetchone()
+    plan_row = db.execute(plan_query, params).fetchone()
     if not plan_row:
         raise HTTPException(status_code=404, detail=f"School scenario '{plan_id}' not found.")
 
-    sites_query = text("""
+    site_params: dict[str, str] = {"plan_id": str(plan_row.plan_id)}
+    site_where = "s.plan_id = :plan_id"
+    if getattr(plan_row, "province", None):
+        site_where += " AND LOWER(s.province) = LOWER(:province)"
+        site_params["province"] = str(plan_row.province)
+    sites_query = text(f"""
         SELECT
             s.plan_id,
             s.site_id,
@@ -159,10 +171,10 @@ def get_school_scenario(
             s.lat,
             ST_AsGeoJSON(s.geometry) AS geom_json
         FROM school_sites s
-        WHERE s.plan_id = :plan_id
+        WHERE {site_where}
         ORDER BY s.site_id
     """)
-    site_rows = db.execute(sites_query, {"plan_id": plan_id.strip()}).fetchall()
+    site_rows = db.execute(sites_query, site_params).fetchall()
 
     sites = []
     for s in site_rows:
