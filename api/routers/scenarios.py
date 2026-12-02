@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from api.deps import get_db
+from api.deps import build_plan_lookup, canonical_province_or_raw, get_db, resolve_tth_province, table_has_column
 from api.schemas.douar import GeometryPoint
 from api.schemas.scenario import (
     R2PlanDetail,
@@ -24,6 +24,7 @@ from api.schemas.scenario import (
 from rifaccess.config import INTERIM_DIR, OUTPUT_DIR, load_parameters
 from rifaccess.constraints import FLAG_COLUMNS, apply_constraint_policy
 from rifaccess.optimize import solve_mclp
+from rifaccess.scaling import PILOT_SLUG, province_slug, scoped_name
 
 router = APIRouter(prefix="/scenarios", tags=["Scenarios (R2 Optimization)"])
 
@@ -51,13 +52,14 @@ def list_scenarios(
         params["objective"] = objective
     if province:
         where_clauses.append("LOWER(p.province) = LOWER(:province)")
-        params["province"] = province
+        params["province"] = canonical_province_or_raw(province)
 
     where_sql = " AND ".join(where_clauses)
 
     query = text(f"""
         SELECT 
             p.plan_id,
+            p.base_plan_id,
             p.objective,
             p.demand_confidence,
             p.equity_group,
@@ -84,7 +86,7 @@ def list_scenarios(
             p.province
         FROM r2_plans p
         WHERE {where_sql}
-        ORDER BY p.budget_mad, p.threshold_min, p.objective
+        ORDER BY p.province, p.budget_mad, p.threshold_min, p.objective
     """)
 
     rows = db.execute(query, params).fetchall()
@@ -92,6 +94,7 @@ def list_scenarios(
     plans = [
         R2PlanSummary(
             plan_id=r.plan_id,
+            base_plan_id=getattr(r, "base_plan_id", None) or r.plan_id,
             objective=r.objective,
             demand_confidence=getattr(r, "demand_confidence", None),
             equity_group=getattr(r, "equity_group", None),
@@ -130,11 +133,16 @@ def list_scenarios(
 def get_scenario(
     plan_id: str,
     db: Session = Depends(get_db),
+    province: Optional[str] = Query(None, description="Optional province when looking up unprefixed base_plan_id"),
 ) -> R2PlanDetail:
     """Retrieve details and selected facility site coordinates for a specific plan."""
-    query_plan = text("""
+    has_base = table_has_column(db, "r2_plans", "base_plan_id")
+    where_sql, params = build_plan_lookup(plan_id, province, has_base_plan_id=has_base)
+    base_col = "p.base_plan_id," if has_base else ""
+    query_plan = text(f"""
         SELECT 
             p.plan_id,
+            {base_col}
             p.objective,
             p.demand_confidence,
             p.equity_group,
@@ -160,19 +168,24 @@ def get_scenario(
             p.status,
             p.province
         FROM r2_plans p
-        WHERE p.plan_id = :plan_id
+        WHERE {where_sql}
         LIMIT 1
     """)
 
-    plan_row = db.execute(query_plan, {"plan_id": plan_id.strip()}).fetchone()
+    plan_row = db.execute(query_plan, params).fetchone()
     if not plan_row:
         raise HTTPException(
             status_code=404,
             detail=f"Scenario '{plan_id}' not found.",
         )
 
-    # Fetch selected sites for this plan
-    query_sites = text("""
+    # Fetch selected sites for this exact plan and province
+    site_params: dict[str, str] = {"plan_id": str(plan_row.plan_id)}
+    site_where = "s.plan_id = :plan_id"
+    if getattr(plan_row, "province", None):
+        site_where += " AND LOWER(s.province) = LOWER(:province)"
+        site_params["province"] = str(plan_row.province)
+    query_sites = text(f"""
         SELECT 
             s.plan_id,
             s.site_id,
@@ -191,10 +204,10 @@ def get_scenario(
             s.lat,
             ST_AsGeoJSON(s.geometry) AS geom_json
         FROM r2_sites s
-        WHERE s.plan_id = :plan_id
+        WHERE {site_where}
         ORDER BY s.site_id
     """)
-    site_rows = db.execute(query_sites, {"plan_id": plan_id.strip()}).fetchall()
+    site_rows = db.execute(query_sites, site_params).fetchall()
 
     site_features = []
     for s in site_rows:
@@ -223,6 +236,7 @@ def get_scenario(
 
     return R2PlanDetail(
         plan_id=plan_row.plan_id,
+        base_plan_id=getattr(plan_row, "base_plan_id", None) or plan_row.plan_id,
         objective=plan_row.objective,
         demand_confidence=getattr(plan_row, "demand_confidence", None),
         equity_group=getattr(plan_row, "equity_group", None),
@@ -251,17 +265,19 @@ def get_scenario(
     )
 
 
-def _load_candidate_sites() -> pd.DataFrame:
-    """Load feasible candidate sites with the Stage 05c constraints applied."""
-    scored_pq = INTERIM_DIR / "candidate_sites_chefchaouen_scored.parquet"
+def _load_candidate_sites(province: str = "Chefchaouen") -> pd.DataFrame:
+    """Load feasible candidate sites with Stage 05c constraints applied for ``province``."""
+    canonical = resolve_tth_province(province, default="Chefchaouen")
+    slug = province_slug(canonical)
+    scored_pq = INTERIM_DIR / f"candidate_sites_{slug}_scored.parquet"
     if scored_pq.exists():
         sites = pd.read_parquet(scored_pq)
     else:
-        sites_csv = OUTPUT_DIR / "tables" / "m2_suitability_sites.csv"
+        sites_csv = OUTPUT_DIR / "tables" / f"{scoped_name('m2_suitability_sites', slug)}.csv"
         if not sites_csv.exists():
             raise HTTPException(
                 status_code=503,
-                detail="Candidate sites table not found (expected m2_suitability_sites.csv).",
+                detail=f"Candidate sites table not found for {canonical} (expected {sites_csv.name}).",
             )
         sites = pd.read_csv(sites_csv, dtype={"commune_code": str})
 
@@ -269,7 +285,7 @@ def _load_candidate_sites() -> pd.DataFrame:
         sites = sites[sites["near_existing_health"] == 0].copy()
 
     if "eligible_for_r2" not in sites.columns:
-        constraints_path = INTERIM_DIR / "candidate_sites_constraints_chefchaouen.csv"
+        constraints_path = INTERIM_DIR / f"candidate_sites_constraints_{slug}.csv"
         if constraints_path.exists():
             cons = pd.read_csv(constraints_path, dtype={"site_id": str})
             cons["site_id"] = cons["site_id"].astype(str)
@@ -285,7 +301,7 @@ def _load_candidate_sites() -> pd.DataFrame:
             except (KeyError, ValueError) as exc:
                 raise HTTPException(
                     status_code=503,
-                    detail=f"Stage 05c constraints are incomplete: {exc}",
+                    detail=f"Stage 05c constraints are incomplete for {canonical}: {exc}",
                 ) from exc
         else:
             # No per-site constraints CSV available. Keep the solver usable,
@@ -304,12 +320,14 @@ def run_mclp_solve(
     matrix_path: Optional[Path] = None,
 ) -> R2PlanDetail:
     """Execute on-demand MCLP optimization using exact Stage 05 matrix (D-017)."""
-    target_matrix = matrix_path or (INTERIM_DIR / "chefchaouen_site_douar_times.parquet")
+    province = resolve_tth_province(getattr(req, "province", None), default="Chefchaouen")
+    slug = province_slug(province)
+    target_matrix = matrix_path or (INTERIM_DIR / f"{slug}_site_douar_times.parquet")
     if not target_matrix.exists():
         raise HTTPException(
             status_code=503,
             detail=(
-                f"Stage 05 site x douar travel-time matrix not found at {target_matrix}. "
+                f"Stage 05 site x douar travel-time matrix not found for {province} at {target_matrix}. "
                 "Per D-017, Euclidean substitution is disallowed; run pipelines/05b_site_matrix.py "
                 "or use precomputed GET /api/v1/scenarios."
             ),
@@ -321,24 +339,36 @@ def run_mclp_solve(
     )
     beta_vuln = float(params.get("isolation", {}).get("beta_vulnerability", 0.5))
 
-    sites = _load_candidate_sites()
+    sites = _load_candidate_sites(province)
     sites["site_id"] = sites["site_id"].astype(str)
     sites["commune_code"] = sites["commune_code"].astype(str)
 
-    # Load demand from r1_villages table in PostGIS
+    # Load demand from r1_villages table in PostGIS, scoped strictly to target province.
     conf_filter = "AND LOWER(geolocation_confidence) = 'high'" if req.high_confidence_only else ""
+    has_province_col = table_has_column(db, "r1_villages", "province")
+    if not has_province_col and slug != PILOT_SLUG:
+        raise HTTPException(
+            status_code=503,
+            detail="r1_villages table lacks a province column; reload PostGIS before solving non-pilot provinces.",
+        )
+    prov_filter = "AND LOWER(province) = LOWER(:province)" if has_province_col else ""
+    demand_params = {"province": province} if has_province_col else {}
     demand_rows = db.execute(
         text(f"""
             SELECT douar_code, commune_code, population, vulnerability_pct,
                    time_health_winter_min, equity_intersection
             FROM r1_villages
-            WHERE time_health_winter_min IS NOT NULL {conf_filter}
+            WHERE time_health_winter_min IS NOT NULL {prov_filter} {conf_filter}
             ORDER BY douar_code
-        """)
+        """),
+        demand_params,
     ).fetchall()
 
     if not demand_rows:
-        raise HTTPException(status_code=503, detail="No demand points found in r1_villages table.")
+        raise HTTPException(
+            status_code=503,
+            detail=f"No demand points found in r1_villages table for {province}.",
+        )
 
     demand = pd.DataFrame(
         demand_rows,
@@ -349,7 +379,8 @@ def run_mclp_solve(
     )
     demand["douar_code"] = demand["douar_code"].astype(str)
     pop = demand["population"].fillna(0).to_numpy(dtype=float)
-    vuln_series = demand["vulnerability_pct"].fillna(demand["vulnerability_pct"].median())
+    vuln_median = demand["vulnerability_pct"].median()
+    vuln_series = demand["vulnerability_pct"].fillna(vuln_median if pd.notna(vuln_median) else 0.0).fillna(0.0)
     vuln = vuln_series.to_numpy(dtype=float)
     weights = pop * (1.0 + beta_vuln * vuln)
     existing = demand["time_health_winter_min"].to_numpy(dtype=float)
@@ -440,7 +471,8 @@ def run_mclp_solve(
     mv_after = float(100.0 * pop[after_cov & equity_mask].sum() / eq_denom) if eq_denom > 0 else None
     mv_newly = int(pop[after_cov & (~before_cov) & equity_mask].sum())
 
-    plan_id = f"custom_{req.objective}_{int(req.budget_mad / 1e6)}M_{req.threshold_min}min"
+    base_plan_id = f"custom_{req.objective}_{int(req.budget_mad / 1e6)}M_{req.threshold_min}min"
+    plan_id = base_plan_id if slug == PILOT_SLUG else f"{slug}__{base_plan_id}"
     display_map = {"efficient": "Efficient", "balanced": "Balanced", "equity_first": "Equity-first"}
 
     site_features = [
@@ -460,7 +492,7 @@ def run_mclp_solve(
                 flood_zone_100yr_jrc=getattr(s, "flood_zone_100yr_jrc", None),
                 flood_zone_500yr_jrc=getattr(s, "flood_zone_500yr_jrc", None),
                 dist_river_m=getattr(s, "dist_river_m", None),
-                province="Chefchaouen",
+                province=province,
             ),
         )
         for s in selected_sites.itertuples()
@@ -468,6 +500,7 @@ def run_mclp_solve(
 
     return R2PlanDetail(
         plan_id=plan_id,
+        base_plan_id=base_plan_id,
         objective=req.objective,
         demand_confidence="high" if req.high_confidence_only else "all",
         equity_group=equity_group,
@@ -491,7 +524,7 @@ def run_mclp_solve(
         selected_site_ids=";".join(selected_sites["site_id"].tolist()),
         selected_communes=";".join(selected_sites["commune_name_fr"].dropna().astype(str).tolist()),
         status=res.status,
-        province="Chefchaouen",
+        province=province,
         sites=site_features,
     )
 

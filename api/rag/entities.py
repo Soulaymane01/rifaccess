@@ -15,12 +15,14 @@ from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 
 from api.rag import db
+from rifaccess.scaling import PILOT_SLUG, TTH_PROVINCES, province_slug
 
 STOPWORDS = {
     "le", "la", "les", "de", "du", "des", "d", "l", "a", "au", "aux", "dans",
     "pour", "sur", "et", "ou", "the", "of", "to", "in", "on", "avec", "sans",
     "quel", "quelle", "quels", "quelles", "est", "sont", "un", "une", "des",
-    "douar", "commune", "village", "localite", "localité", "profil", "info",
+    "douar", "douars", "commune", "communes", "province", "provinces", "region",
+    "village", "localite", "localité", "profil", "info",
     "informations", "donne", "donner", "moi", "svp", "merci",
     "que", "ce", "qui", "quoi", "comment", "combien", "quel", "quelle",
     "quels", "quelles", "son", "sa", "ses", "leur", "leurs", "y",
@@ -61,6 +63,7 @@ def normalize(text: object) -> str:
     s = s.lower()
     s = s.replace("beni", "bni").replace("benî", "bni")
     s = s.replace("ait", "ait").replace("aït", "ait")
+    s = re.sub(r"\bm['’\s]+diq\b", "mdiq", s)
     s = re.sub(r"[^a-z0-9\u0600-\u06FF]+", " ", s)
     return " ".join(s.split())
 
@@ -88,6 +91,7 @@ class Entity:
     lat: float | None = None
     lon: float | None = None
     pilot: bool = False
+    in_r1: bool = False
     _name_norm: str = field(default="", repr=False)
     _ar_norm: str = field(default="", repr=False)
     _commune_norm: str = field(default="", repr=False)
@@ -112,14 +116,24 @@ class EntityIndex:
         self.by_code[entity.code] = entity
 
     def _load(self) -> None:
-        pilot_names = {
-            str(row["douar_code"]): row.get("douar_name_ar")
-            for row in db.fetch_all("select douar_code, douar_name_ar from r1_villages")
+        for prov in TTH_PROVINCES:
+            slug = province_slug(prov)
+            self._add(Entity(
+                kind="province",
+                code=slug,
+                name=prov,
+                province=prov,
+                pilot=(slug == PILOT_SLUG),
+                in_r1=True,
+            ))
+
+        r1_douars = {
+            str(row["douar_code"]): (row.get("douar_name_ar"), row.get("province"))
+            for row in db.fetch_all("select douar_code, douar_name_ar, province from r1_villages")
         }
-        pilot_codes = set(pilot_names)
-        pilot_communes = {
-            str(row["commune_code"])
-            for row in db.fetch_all("select commune_code from r1_communes")
+        r1_communes = {
+            str(row["commune_code"]): row.get("province")
+            for row in db.fetch_all("select commune_code, province from r1_communes")
         }
         for row in db.fetch_all(
             """
@@ -128,21 +142,29 @@ class EntityIndex:
             """
         ):
             code = str(row["douar_code"])
-            preferred_ar = pilot_names.get(code) or row.get("douar_ar")
+            r1_name, r1_prov = r1_douars.get(code, (None, None))
+            preferred_ar = r1_name or row.get("douar_ar")
+            prov = r1_prov or row.get("province_fr")
             self._add(Entity(
                 kind="douar", code=code, name=preferred_ar or code,
                 name_ar=preferred_ar, commune=row.get("commune_fr"),
-                province=row.get("province_fr"), confidence=row.get("confidence"),
-                lat=row.get("lat"), lon=row.get("lon"), pilot=code in pilot_codes,
+                province=prov, confidence=row.get("confidence"),
+                lat=row.get("lat"), lon=row.get("lon"),
+                pilot=(prov == "Chefchaouen"),
+                in_r1=(code in r1_douars),
             ))
         for row in db.fetch_all(
             "select commune_code, commune_name_fr, commune_name_ar, province from tth_communes"
         ):
+            code = str(row["commune_code"])
+            prov = r1_communes.get(code) or row.get("province")
+            in_r1 = code in r1_communes
             self._add(Entity(
-                kind="commune", code=str(row["commune_code"]),
-                name=row.get("commune_name_fr") or str(row["commune_code"]),
-                name_ar=row.get("commune_name_ar"), province=row.get("province"),
-                pilot=str(row["commune_code"]) in pilot_communes,
+                kind="commune", code=code,
+                name=row.get("commune_name_fr") or code,
+                name_ar=row.get("commune_name_ar"), province=prov,
+                pilot=(in_r1 and prov == "Chefchaouen"),
+                in_r1=in_r1,
             ))
         for row in db.fetch_all(
             "select facility_id, name, type, commune_code, province from facilities_tth"
@@ -157,11 +179,15 @@ class EntityIndex:
     def find(self, query: str, limit: int = 5) -> list[tuple[Entity, float]]:
         if not query or not str(query).strip():
             return []
+        raw_norm = normalize(query)
+        raw_words = raw_norm.split()
         q_norm = content_words(query)
         q_tokens = tokens(query)
         if not q_norm:
             return []
         mentions_facility = bool(q_tokens & FACILITY_MENTIONS)
+        mentions_commune = "commune" in raw_words
+        mentions_communes_plural = "communes" in raw_words
 
         # Exact code / identifier lookup.
         compact = re.sub(r"\s+", "", str(query))
@@ -197,15 +223,21 @@ class EntityIndex:
             # outrank a village name.
             if entity._commune_norm and entity._commune_norm in q_norm:
                 best += 0.03
-            if entity.kind == "douar" and "commune" in q_norm.split():
+            if entity.kind == "douar" and mentions_commune:
                 best -= 0.15
+            if entity.kind == "province":
+                if mentions_commune and "province" not in raw_words:
+                    best -= 0.15
+                elif q_norm == name or name in q_norm:
+                    best += 0.08 if ("province" in raw_words or mentions_communes_plural) else 0.05
             if entity.kind == "commune":
-                if "commune" not in q_norm.split():
-                    best -= 0.04
-                if not entity.pilot:
-                    # Prefer communes inside the pilot when a name is ambiguous;
-                    # exact matches still pass and are reported as outside pilot.
+                if not mentions_commune:
+                    best -= 0.10 if mentions_communes_plural else 0.06
+                if not entity.in_r1:
+                    # Prefer rural R1 communes over urban municipalities of the same name.
                     best -= 0.06
+                elif not entity.pilot:
+                    best -= 0.01
             if entity.kind == "facility":
                 if not mentions_facility:
                     continue
@@ -216,7 +248,9 @@ class EntityIndex:
         scored.sort(
             key=lambda item: (
                 -item[1],
+                item[0].kind not in {"province", "douar"},
                 item[0].kind != "douar",
+                not item[0].in_r1,
                 not item[0].pilot,
                 len(item[0].name),
                 item[0].code,

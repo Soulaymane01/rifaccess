@@ -45,6 +45,7 @@ class SchoolPlanSummary(BaseModel):
     """Overview metrics for a primary-school investment scenario."""
 
     plan_id: str
+    base_plan_id: Optional[str] = None
     objective: str = Field(..., description="'efficient' | 'balanced' | 'equity_first'")
     demand_confidence: Optional[str] = Field(
         None, description="Demand universe used for primary siting: 'all' or 'high'"

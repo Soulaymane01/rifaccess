@@ -41,7 +41,8 @@ class CommuneProperties(BaseModel):
     )
     school_equity_intersection_population: Optional[int] = None
     school_equity_intersection_children: Optional[float] = None
-    r1_priority_rank: Optional[int] = Field(None, description="1 = highest priority commune under R1 diagnosis")
+    r1_priority_rank: Optional[int] = Field(None, description="1 = highest priority commune within province under R1 diagnosis")
+    regional_priority_rank: Optional[int] = Field(None, description="1 = highest priority commune across TTH under R1 diagnosis")
 
 
 class CommuneFeature(BaseModel):

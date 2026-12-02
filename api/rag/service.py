@@ -78,6 +78,7 @@ def _serialize_entity(entity: Any) -> dict[str, Any] | None:
         "lat": entity.lat,
         "lon": entity.lon,
         "pilot": entity.pilot,
+        "in_r1": entity.in_r1,
     }
 
 
@@ -126,7 +127,9 @@ def _prepare(message: str, session_id: str | None = None) -> PreparedAnswer:
             close = [entity for entity, score in communes if score >= best_score - 0.001]
             if len(close) > 1:
                 names = [
-                    f"**{entity.name}**" + ("" if entity.pilot else " (hors pilote)")
+                    f"**{entity.name}**"
+                    + (f" ({entity.province})" if entity.province else "")
+                    + ("" if entity.in_r1 else " (commune urbaine)")
                     for entity in close[:5]
                 ]
                 intent.name = "clarify_commune"
@@ -149,8 +152,9 @@ def _prepare(message: str, session_id: str | None = None) -> PreparedAnswer:
             close = [entity for entity, score in douars if score >= best_score - 0.001]
             if len(close) > 1:
                 choices = [
-                    f"**{e.name}** ({e.commune or e.province}, code `{e.code}`)"
-                    + ("" if e.pilot else " (hors pilote)")
+                    f"**{e.name}** ({e.commune or e.province}, {e.province or ''}, code `{e.code}`)"
+                    if e.province and e.commune and e.province != e.commune
+                    else f"**{e.name}** ({e.commune or e.province}, code `{e.code}`)"
                     for e in close[:5]
                 ]
                 intent.name = "clarify_douar"

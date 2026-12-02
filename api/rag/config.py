@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 from rifaccess.config import MODELS_DIR, OUTPUT_DIR, ROOT, db_url, load_parameters
+from rifaccess.scaling import PILOT_SLUG, TTH_PROVINCES, province_slug, scoped_name
 
 RAG_MODEL = os.getenv("RAG_MODEL", "qwen2.5-coder:7b")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
@@ -37,6 +38,18 @@ HANDOFF_DIR = OUTPUT_DIR / "handoff"
 TABLES_DIR = OUTPUT_DIR / "tables"
 MODELS_ROOT = MODELS_DIR
 PARAMS = load_parameters()
+
+
+def handoff_dir(province: str | None = None) -> Path:
+    """Return handoff folder for a TTH province (Chefchaouen stays at root output/handoff/)."""
+    if not province:
+        return HANDOFF_DIR
+    slug = province_slug(province)
+    return HANDOFF_DIR if slug == PILOT_SLUG else HANDOFF_DIR / slug
+
+
+def manifest_path(province: str | None = None) -> Path:
+    return handoff_dir(province) / "manifest.json"
 
 SERVICE_LABELS = {
     "health": "centre de santé",

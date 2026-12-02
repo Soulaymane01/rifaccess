@@ -15,8 +15,9 @@ from pathlib import Path
 from typing import Any
 
 from api.rag import db
-from api.rag.config import HANDOFF_DIR, MODELS_ROOT
+from api.rag.config import HANDOFF_DIR, MODELS_ROOT, manifest_path
 from api.rag.entities import normalize, tokens
+from rifaccess.scaling import TTH_PROVINCES, province_slug, scoped_name
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +31,16 @@ _FALLBACK_SCOPE: dict[str, Any] = {
     "covered_60": 225297,
     "beyond_60": 38534,
     "communes": 27,
+    "tth_douars": 3017,
+    "tth_population": 1382463,
+    "tth_located": 1939,
+    "tth_located_population": 924160,
+    "tth_unlocated": 1078,
+    "tth_unlocated_population": 458303,
+    "tth_covered_60": 822350,
+    "tth_beyond_60": 101810,
+    "tth_rural_communes": 129,
+    "tth_communes": 146,
 }
 _SCOPE_TTL_S = 300.0
 _SCOPE_LOCK = threading.Lock()
@@ -51,19 +62,36 @@ def _json(path: Path) -> dict[str, Any]:
 
 def _scope_text(scope: dict[str, Any]) -> str:
     return (
-        f"Le pilote couvre Chefchaouen : {scope['douars']} douars, "
-        f"{scope['communes']} communes, {scope['population']:,} habitants. "
-        f"{scope['located']} douars sont localisés (lat/lon) et {scope['unlocated']} "
-        f"sont non localisés ({scope['unlocated_population']:,} habitants). "
+        f"RifAccess couvre toute la région Tanger-Tétouan-Al Hoceima (8 provinces) : "
+        f"{scope['tth_douars']:,} douars ({scope['tth_population']:,} habitants), "
+        f"{scope['tth_rural_communes']} communes rurales avec diagnostic R1 (sur {scope['tth_communes']} communes TTH). "
+        f"{scope['tth_located']:,} douars sont localisés (lat/lon) et {scope['tth_unlocated']:,} "
+        f"sont non localisés ({scope['tth_unlocated_population']:,} habitants). "
+        f"Le pilote historique de Chefchaouen compte {scope['douars']} douars, "
+        f"{scope['communes']} communes rurales, {scope['population']:,} habitants "
+        f"({scope['located']} localisés, {scope['unlocated']} non localisés). "
         "Les douars non localisés n'ont pas de temps de trajet Stage 05 : ils ne "
-        "doivent jamais être traités comme 0 min ni recevoir une coordonnée inventée. "
-        "À l'échelle TTH : 3 017 douars et 146 communes."
+        "doivent jamais être traités comme 0 min ni recevoir une coordonnée inventée."
     )
 
 
 def _fetch_scope_from_db() -> tuple[dict[str, Any], bool]:
     try:
-        row = db.fetch_one(
+        pilot_row = db.fetch_one(
+            """
+            select count(*) as douars,
+                   sum(population) as population,
+                   count(*) filter (where lat is not null) as located,
+                   sum(population) filter (where lat is not null) as located_population,
+                   count(*) filter (where lat is null) as unlocated,
+                   sum(population) filter (where lat is null) as unlocated_population,
+                   sum(population) filter (where time_health_winter_min <= 60) as covered_60,
+                   sum(population) filter (where time_health_winter_min > 60) as beyond_60
+            from r1_villages
+            where province = 'Chefchaouen'
+            """
+        ) or {}
+        tth_row = db.fetch_one(
             """
             select count(*) as douars,
                    sum(population) as population,
@@ -76,20 +104,34 @@ def _fetch_scope_from_db() -> tuple[dict[str, Any], bool]:
             from r1_villages
             """
         ) or {}
-        communes = db.fetch_one("select count(*) as n from r1_communes") or {}
-        if not row.get("douars"):
+        pilot_comm = db.fetch_one(
+            "select count(*) as n from r1_communes where province = 'Chefchaouen'"
+        ) or {}
+        rural_comm = db.fetch_one("select count(*) as n from r1_communes") or {}
+        all_comm = db.fetch_one("select count(*) as n from tth_communes") or {}
+        if not tth_row.get("douars"):
             return dict(_FALLBACK_SCOPE), False
         return (
             {
-                "douars": int(row["douars"]),
-                "population": int(row.get("population") or _FALLBACK_SCOPE["population"]),
-                "located": int(row.get("located") or 0),
-                "located_population": int(row.get("located_population") or 0),
-                "unlocated": int(row.get("unlocated") or 0),
-                "unlocated_population": int(row.get("unlocated_population") or 0),
-                "covered_60": int(row.get("covered_60") or 0),
-                "beyond_60": int(row.get("beyond_60") or 0),
-                "communes": int(communes.get("n") or _FALLBACK_SCOPE["communes"]),
+                "douars": int(pilot_row.get("douars") or _FALLBACK_SCOPE["douars"]),
+                "population": int(pilot_row.get("population") or _FALLBACK_SCOPE["population"]),
+                "located": int(pilot_row.get("located") or 0),
+                "located_population": int(pilot_row.get("located_population") or 0),
+                "unlocated": int(pilot_row.get("unlocated") or 0),
+                "unlocated_population": int(pilot_row.get("unlocated_population") or 0),
+                "covered_60": int(pilot_row.get("covered_60") or 0),
+                "beyond_60": int(pilot_row.get("beyond_60") or 0),
+                "communes": int(pilot_comm.get("n") or _FALLBACK_SCOPE["communes"]),
+                "tth_douars": int(tth_row["douars"]),
+                "tth_population": int(tth_row.get("population") or _FALLBACK_SCOPE["tth_population"]),
+                "tth_located": int(tth_row.get("located") or 0),
+                "tth_located_population": int(tth_row.get("located_population") or 0),
+                "tth_unlocated": int(tth_row.get("unlocated") or 0),
+                "tth_unlocated_population": int(tth_row.get("unlocated_population") or 0),
+                "tth_covered_60": int(tth_row.get("covered_60") or 0),
+                "tth_beyond_60": int(tth_row.get("beyond_60") or 0),
+                "tth_rural_communes": int(rural_comm.get("n") or _FALLBACK_SCOPE["tth_rural_communes"]),
+                "tth_communes": int(all_comm.get("n") or _FALLBACK_SCOPE["tth_communes"]),
             },
             True,
         )
@@ -136,8 +178,22 @@ SCOPE.update(get_scope())
 MANIFEST = _json(HANDOFF_DIR / "manifest.json")
 M1_METRICS = _json(MODELS_ROOT / "m1_village_access" / "metrics.json")
 M1_REGIONAL_METRICS = _json(MODELS_ROOT / "m1_village_access" / "regional_metrics.json")
+M1_TTH_METRICS = _json(MODELS_ROOT / "m1_village_access_tth" / "metrics.json")
+M1_TTH_REGIONAL_METRICS = _json(MODELS_ROOT / "m1_village_access_tth_regional" / "regional_metrics.json")
 M2_METRICS = _json(MODELS_ROOT / "m2_site_suitability" / "metrics.json")
 SCHOOL_METRICS = _json(MODELS_ROOT / "school_site_suitability" / "metrics.json")
+
+PROVINCE_MANIFESTS: dict[str, dict[str, Any]] = {
+    p: _json(manifest_path(p)) for p in TTH_PROVINCES
+}
+PROVINCE_M2_HEALTH: dict[str, dict[str, Any]] = {
+    p: _json(MODELS_ROOT / scoped_name("m2_site_suitability", province_slug(p)) / "metrics.json")
+    for p in TTH_PROVINCES
+}
+PROVINCE_M2_SCHOOL: dict[str, dict[str, Any]] = {
+    p: _json(MODELS_ROOT / scoped_name("school_site_suitability", province_slug(p)) / "metrics.json")
+    for p in TTH_PROVINCES
+}
 
 _M1_CV = (M1_METRICS.get("models", {}) or {}).get("m1_full_spatial_cv", {})
 _M1_INT = M1_METRICS.get("intervals", {}) or {}
@@ -145,6 +201,14 @@ _M1_MAE = _M1_CV.get("mae", 13.9)
 _M1_R2 = _M1_CV.get("r2", 0.58)
 _M1_COV = _M1_INT.get("calibrated_coverage_80", 0.80)
 _M1_WIDTH = _M1_INT.get("calibrated_width_min", 45.5)
+_M1_TTH_CV = (M1_TTH_METRICS.get("models", {}) or {}).get("m1_full_spatial_cv", {})
+_M1_TTH_MAE = _M1_TTH_CV.get("mae", 13.97)
+_M1_TTH_R2 = _M1_TTH_CV.get("r2", 0.56)
+_M1_TTH_REG_CV = (
+    M1_TTH_REGIONAL_METRICS.get("spatial_cv_metrics", {})
+    or M1_REGIONAL_METRICS.get("spatial_cv_metrics", {})
+    or {}
+)
 _M1_REG_CV = M1_REGIONAL_METRICS.get("spatial_cv_metrics", {}) or {}
 _M2_CV = M2_METRICS.get("spatial_cv", {}) or {}
 _SCHOOL_CV = SCHOOL_METRICS.get("spatial_cv", {}) or {}
@@ -154,33 +218,26 @@ _SCHOOL_POS = SCHOOL_METRICS.get("n_positives", 142)
 KNOWLEDGE: list[dict[str, Any]] = [
     {
         "id": "scope",
-        "title": "Périmètre du pilote",
-        "keywords": "périmètre données douars communes population chefchaouen tth",
-        "text": (
-            f"Le pilote couvre Chefchaouen : {SCOPE['douars']} douars, "
-            f"{SCOPE['communes']} communes, {SCOPE['population']:,} habitants. "
-            f"{SCOPE['located']} douars sont localisés (lat/lon) et {SCOPE['unlocated']} "
-            f"sont non localisés ({SCOPE['unlocated_population']:,} habitants). "
-            "Les douars non localisés n'ont pas de temps de trajet Stage 05 : ils ne "
-            "doivent jamais être traités comme 0 min ni recevoir une coordonnée inventée. "
-            "À l'échelle TTH : 3 017 douars et 146 communes."
-        ),
-        "source": "r1_villages / douars_geolocated / manifest",
+        "title": "Périmètre du système (TTH & pilote Chefchaouen)",
+        "keywords": "périmètre données douars communes population chefchaouen tth région provinces",
+        "text": _scope_text(SCOPE),
+        "source": "r1_villages / douars_geolocated / tth_communes / manifest",
     },
     {
         "id": "project",
         "title": "RifAccess — objectif du projet",
-        "keywords": "rifaccess projet project objectif but mission aide decision accès services ruraux maroc overview purpose",
+        "keywords": "rifaccess projet project objectif but mission aide decision accès services ruraux maroc tth overview purpose",
         "text": (
             "RifAccess est un outil d'aide à la décision pour l'accès aux services "
             "essentiels (santé, école primaire, collège, hôpital, route) en milieu "
-            "rural, à Chefchaouen. Il combine un moteur d'accès SIG, la table R1, "
-            "les modèles M1 et M2, l'optimisation R2 et une API. Son objectif est de "
+            "rural dans la région Tanger-Tétouan-Al Hoceima (8 provinces, avec Chefchaouen "
+            "comme pilote initial). Il combine un moteur d'accès SIG (Stage 05), la table R1, "
+            "les modèles M1 et M2, l'optimisation R2 par province et une API. Son objectif est de "
             "prioriser les douars et de comparer des scénarios d'implantation sous "
             "budget, seuil de temps et contrainte d'équité. La validation est faite "
             "sur données (desk), pas sur le terrain."
         ),
-        "source": "docs/system-report.md / README.md (synthèse curated)",
+        "source": "docs/system-report.md / docs/tth-ml-scaleup.md (synthèse curated)",
     },
     {
         "id": "architecture",
@@ -227,50 +284,63 @@ KNOWLEDGE: list[dict[str, Any]] = [
     {
         "id": "m1",
         "title": "M1 — modèle d'accès villageois",
-        "keywords": "m1 modèle mae r2 rmse intervalle 80 prédiction surrogate",
+        "keywords": "m1 modèle mae r2 rmse intervalle 80 prédiction surrogate tth pooled",
         "text": (
             "M1 est un modèle LightGBM qui estime le temps d'accès hivernal au centre "
-            "de santé lorsque le calcul SIG est incomplet. Validation spatiale par "
-            f"commune (GroupKFold) : MAE {_M1_MAE:.1f} min, R² {_M1_R2:.2f}, "
-            f"intervalle à 80 % couvert à {100*_M1_COV:.1f} %, largeur moyenne "
-            f"{_M1_WIDTH:.1f} min sur le pilote. "
-            f"Hors pilote (région TTH) : MAE {_M1_REG_CV.get('mae', 21.1):.1f} min, "
-            f"R² {_M1_REG_CV.get('r2', 0.035):.3f}, couverture 80 % "
-            f"{100*_M1_REG_CV.get('interval_80_coverage', 0.81):.1f} %. "
-            "C'est un substitut au SIG, pas une vérité terrain ; il sous-estime la queue très isolée. "
-            f"Metrics chargées : {json.dumps({k: v for k, v in M1_METRICS.items() if k in ('target','spatial_cv','models')}, ensure_ascii=False)[:900]}"
+            "de santé lorsque le calcul SIG est incomplet. "
+            f"Modèle pooled TTH (8 provinces, 1 939 douars localisés) : MAE {_M1_TTH_MAE:.2f} min, "
+            f"R² {_M1_TTH_R2:.2f}. Sur le pilote Chefchaouen : MAE {_M1_MAE:.1f} min, "
+            f"R² {_M1_R2:.2f}, intervalle à 80 % couvert à {100*_M1_COV:.1f} %, largeur moyenne {_M1_WIDTH:.1f} min. "
+            f"Diagnostic régional sans distance OSM (1 939 lignes) : MAE {_M1_TTH_REG_CV.get('mae', 20.15):.2f} min, "
+            f"R² {_M1_TTH_REG_CV.get('r2', 0.083):.3f}, couverture 80 % {100*_M1_TTH_REG_CV.get('interval_80_coverage', 0.804):.1f} %. "
+            "C'est un substitut au SIG, pas une vérité terrain ; il sous-estime la queue très isolée."
         ),
-        "source": "models/m1_village_access/CARD.md / metrics.json",
+        "source": "models/m1_village_access_tth/metrics.json / m1_village_access/metrics.json",
     },
     {
         "id": "m2",
         "title": "M2 — pertinence des sites",
-        "keywords": "m2 site suitability auc ap présence pseudo-absence santé école",
+        "keywords": "m2 site suitability auc ap présence pseudo-absence santé école provinces tth",
         "text": (
-            f"M2 est un modèle de présence : il apprend où des équipements existent "
-            f"déjà ({_M2_POS} centres de santé, {_SCHOOL_POS} écoles officielles) face "
-            "à des pseudo-absences. Validation spatiale par commune : "
+            f"M2 est un modèle de présence entraîné par province sur les équipements "
+            f"existants ({_M2_POS} centres de santé et {_SCHOOL_POS} écoles à Chefchaouen) face "
+            "à des pseudo-absences. À Chefchaouen : "
             f"AUC {_M2_CV.get('auc', 0.934):.3f} / AP {_M2_CV.get('average_precision', 0.650):.3f} "
             f"pour la santé ; AUC {_SCHOOL_CV.get('auc', 0.945):.3f} / "
             f"AP {_SCHOOL_CV.get('average_precision', 0.929):.3f} pour les écoles. "
-            "Le score est un a priori de faisabilité, pas une optimalité et pas un "
-            "filtre d'éligibilité."
+            "Sur les 7 autres provinces : santé AUC de 0,890 (Larache) à 0,999 (Tanger-Assilah), "
+            "sauf M'diq-Fnideq (4 centres localisés seulement, AUC 0,375). "
+            "Le score est un a priori de faisabilité, pas une optimalité."
         ),
-        "source": "models/m2_site_suitability/CARD.md / school_site_suitability/CARD.md",
+        "source": "models/m2_site_suitability*/metrics.json",
     },
     {
         "id": "r2",
         "title": "R2 — optimisation sous contraintes",
-        "keywords": "r2 optimisation mclp budget équité efficacité plan scénario site",
+        "keywords": "r2 optimisation mclp budget équité efficacité plan scénario site provinces",
         "text": (
-            "R2 choisit un portefeuille de sites parmi 523 sites candidats, avec un "
+            "R2 choisit un portefeuille de sites candidats par province, avec un "
             "budget, un seuil de temps et une contrainte d'équité. Trois objectifs : "
             "efficace (couvrir le plus de monde), équilibré (compromis), équité d'abord. "
-            "Un site par commune. Les plans sont des options sous un scénario, pas des "
-            "coordonnées définitives. Le coût de 4 M MAD par centre de santé et 2 M MAD "
-            "par école est une hypothèse de capital, hors personnel et foncier."
+            "Un site par commune. Dans 4 provinces déjà couvertes à 60 min (Tanger-Assilah, "
+            "M'diq-Fnideq, Fahs-Anjra, Ouezzane), 0 nouveau site santé est sélectionné. "
+            "Les plans sont des options sous un scénario, pas des coordonnées définitives. "
+            "Le coût de 4 M MAD par centre de santé et 2 M MAD par école est une hypothèse de capital."
         ),
         "source": "pipelines/11_optimize.py / r2_plans",
+    },
+    {
+        "id": "tth_caveats",
+        "title": "Spécificités et réserves de l'extension TTH",
+        "keywords": "tth ouezzane al hoceima mdiq fnideq couverture hcp non localisés réserves",
+        "text": (
+            "À l'échelle TTH (8 provinces), certaines provinces ont des limites de données : "
+            "Ouezzane n'a que 20/509 douars localisés (3,9 %) — EARI et R2 ne portent que sur ces 20 douars ; "
+            "M'diq-Fnideq ne compte que 16 douars localisés et 4/13 centres de santé localisés (AUC M2 0,375) ; "
+            "Al Hoceima dispose des attributs HCP sur 355/429 douars localisés ; "
+            "Tanger-Assilah, M'diq-Fnideq, Fahs-Anjra et Ouezzane sélectionnent 0 site R2 santé à 60 min."
+        ),
+        "source": "docs/tth-ml-scaleup.md / output/handoff/*/manifest.json",
     },
     {
         "id": "equity",
@@ -451,26 +521,43 @@ def snapshot() -> dict[str, Any]:
     }
 
 
-def metrics_summary() -> dict[str, Any]:
-    h = MANIFEST.get("headline", {})
+def metrics_summary(province: str | None = None) -> dict[str, Any]:
+    target_manifest = PROVINCE_MANIFESTS.get(province or "", MANIFEST) if province else MANIFEST
+    h = target_manifest.get("headline", {})
     m1 = (M1_METRICS.get("models", {}) or {}).get("m1_full_spatial_cv", {})
-    m2 = M2_METRICS.get("spatial_cv", {}) if isinstance(M2_METRICS.get("spatial_cv"), dict) else {}
-    m1_reg = M1_REGIONAL_METRICS.get("spatial_cv_metrics", {}) if isinstance(M1_REGIONAL_METRICS.get("spatial_cv_metrics"), dict) else {}
+    m1_tth = (M1_TTH_METRICS.get("models", {}) or {}).get("m1_full_spatial_cv", {})
+    m1_tth_int = M1_TTH_METRICS.get("intervals", {}) or {}
+    m1_reg_src = M1_TTH_REGIONAL_METRICS or M1_REGIONAL_METRICS
+    m1_reg = m1_reg_src.get("spatial_cv_metrics", {}) if isinstance(m1_reg_src.get("spatial_cv_metrics"), dict) else {}
+    m2_src = PROVINCE_M2_HEALTH.get(province or "", M2_METRICS) if province else M2_METRICS
+    school_src = PROVINCE_M2_SCHOOL.get(province or "", SCHOOL_METRICS) if province else SCHOOL_METRICS
+    m2 = m2_src.get("spatial_cv", {}) if isinstance(m2_src.get("spatial_cv"), dict) else {}
+    sc = school_src.get("spatial_cv", {}) if isinstance(school_src.get("spatial_cv"), dict) else {}
     return {
+        "province": province,
         "r1_gap_all_pp": h.get("r1_gap_winter_all_pp"),
         "r1_gap_high_pp": h.get("r1_gap_winter_high_confidence_pp"),
         "m1_mae": m1.get("mae"),
         "m1_r2": m1.get("r2"),
         "m1_coverage_80": (M1_METRICS.get("intervals", {}) or {}).get("calibrated_coverage_80"),
+        "m1_tth_mae": m1_tth.get("mae"),
+        "m1_tth_r2": m1_tth.get("r2"),
+        "m1_tth_spearman": m1_tth.get("spearman"),
+        "m1_tth_coverage_80": m1_tth_int.get("calibrated_coverage_80") or 0.80,
         "m1_regional_mae": m1_reg.get("mae"),
         "m1_regional_r2": m1_reg.get("r2"),
         "m1_regional_coverage_80": m1_reg.get("interval_80_coverage"),
-        "m1_regional_rows": M1_REGIONAL_METRICS.get("inference_rows"),
-        "m1_regional_located": M1_REGIONAL_METRICS.get("located_predictions"),
+        "m1_regional_rows": m1_reg_src.get("inference_rows"),
+        "m1_regional_located": m1_reg_src.get("located_predictions"),
         "m2_auc": m2.get("auc") if m2 else None,
         "m2_ap": m2.get("average_precision") if m2 else None,
-        "school_auc": (_SCHOOL_CV or {}).get("auc"),
-        "school_ap": (_SCHOOL_CV or {}).get("average_precision"),
+        "m2_positives": m2_src.get("n_positives"),
+        "school_auc": sc.get("auc") if sc else None,
+        "school_ap": sc.get("average_precision") if sc else None,
+        "school_positives": school_src.get("n_positives"),
         "eari": h.get("r1_eari"),
+        "province_m1_mae": h.get("m1_mae_all_min") if province else None,
+        "province_m1_r2": h.get("m1_r2_all") if province else None,
+        "province_m1_cov80": h.get("m1_interval_80_coverage") if province else None,
         "scope": get_scope(),
     }

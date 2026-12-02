@@ -87,10 +87,19 @@ def test_douars_geolocated_table(db_engine):
 
 
 def test_r1_m1_table(db_engine):
-    """r1_m1 table contains predictions for 792 Chefchaouen douars."""
+    """r1_m1 keeps 792 pilot predictions and r1_m1_tth covers all 3,017 TTH douars."""
     with db_engine.connect() as conn:
         count = conn.execute(text("SELECT COUNT(*) FROM r1_m1;")).scalar()
         assert count == 792
+
+        tth_count = conn.execute(text("SELECT COUNT(*) FROM r1_m1_tth;")).scalar()
+        assert tth_count == 3017
+
+        villages_count = conn.execute(text("SELECT COUNT(*) FROM r1_villages;")).scalar()
+        assert villages_count == 3017
+
+        communes_count = conn.execute(text("SELECT COUNT(*) FROM r1_communes;")).scalar()
+        assert communes_count == 129
 
         # Verify no NaN or negative prediction values
         stats = conn.execute(
@@ -123,16 +132,30 @@ def test_spatial_query_point_in_commune(db_engine):
 
 
 def test_school_tables(db_engine):
-    """School scenario tables are loaded with 27 plans and 54 selected sites."""
+    """School and R2 health scenario tables cover all 8 TTH provinces (27 plans each)."""
     with db_engine.connect() as conn:
         plans = conn.execute(text("SELECT COUNT(*) FROM school_plans;")).scalar()
         sites = conn.execute(text("SELECT COUNT(*) FROM school_sites;")).scalar()
-        assert plans == 27
-        assert sites == 54
+        assert plans == 216
+        assert sites == 376
+
+        pilot_plans = conn.execute(
+            text("SELECT COUNT(*) FROM school_plans WHERE province = 'Chefchaouen';")
+        ).scalar()
+        pilot_sites = conn.execute(
+            text("SELECT COUNT(*) FROM school_sites WHERE province = 'Chefchaouen';")
+        ).scalar()
+        assert pilot_plans == 27
+        assert pilot_sites == 54
+
+        r2_plans = conn.execute(text("SELECT COUNT(*) FROM r2_plans;")).scalar()
+        r2_sites = conn.execute(text("SELECT COUNT(*) FROM r2_sites;")).scalar()
+        assert r2_plans == 216
+        assert r2_sites == 189
 
 
 def test_handoff_schema_1_4_columns(db_engine):
-    """The PostGIS tables expose the 1.6.0 EARI, primary-age and constraint fields."""
+    """The PostGIS tables expose the 1.6.0 EARI, regional rank, and constraint fields."""
     with db_engine.connect() as conn:
         village_cols = {
             r[0]
@@ -143,7 +166,15 @@ def test_handoff_schema_1_4_columns(db_engine):
                 )
             ).fetchall()
         }
-        assert {"school_eari", "school_equity_intersection", "share_under_15", "primary_age_population"} <= village_cols
+        assert {
+            "school_eari",
+            "school_equity_intersection",
+            "share_under_15",
+            "primary_age_population",
+            "regional_isolation_rank",
+            "regional_eari_rank",
+            "regional_school_eari_rank",
+        } <= village_cols
 
         commune_cols = {
             r[0]
@@ -154,7 +185,14 @@ def test_handoff_schema_1_4_columns(db_engine):
                 )
             ).fetchall()
         }
-        assert {"mean_eari", "mean_school_eari", "school_equity_intersection_douars", "primary_age_population"} <= commune_cols
+        assert {
+            "province",
+            "regional_priority_rank",
+            "mean_eari",
+            "mean_school_eari",
+            "school_equity_intersection_douars",
+            "primary_age_population",
+        } <= commune_cols
 
         site_cols = {
             r[0]
@@ -167,11 +205,18 @@ def test_handoff_schema_1_4_columns(db_engine):
         }
         assert {"constraint_status", "flood_zone_100yr_jrc", "dist_river_m"} <= site_cols
 
-        # Selected sites must pass the hard constraints.
-        bad = conn.execute(
+        # Selected health and school sites must pass the hard constraints.
+        bad_health = conn.execute(
             text(
                 "SELECT COUNT(*) FROM r2_sites "
                 "WHERE in_protected_area_osm = 1 OR flood_zone_100yr_jrc = 1;"
             )
         ).scalar()
-        assert bad == 0
+        bad_school = conn.execute(
+            text(
+                "SELECT COUNT(*) FROM school_sites "
+                "WHERE in_protected_area_osm = 1 OR flood_zone_100yr_jrc = 1;"
+            )
+        ).scalar()
+        assert bad_health == 0
+        assert bad_school == 0

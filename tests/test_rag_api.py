@@ -24,7 +24,11 @@ def test_health_and_index():
     health = _health()
     if health["database"].get("status") != "ok" or not health["index"].get("loaded"):
         pytest.skip("PostGIS/RAG index not available")
-    assert health["database"]["tables"]["r1_villages"] == 792
+    assert health["database"]["tables"]["r1_villages"] == 3017
+    assert health["database"]["tables"]["r1_communes"] == 129
+    assert health["database"]["tables"]["r2_plans"] == 216
+    assert health["database"]["tables"]["school_plans"] == 216
+    assert health["index"]["entities"]["province"] == 8
     assert health["index"]["entities"]["douar"] == 3017
 
 
@@ -77,9 +81,13 @@ def _chat(message: str, session_id: str | None = None):
 
 def test_unlocated_population_is_not_the_total_population():
     data = _chat("Combien de personnes vivent dans les douars non localisés ?")
-    assert "85 688" in data["answer"]
-    assert "349 519" not in data["answer"]
+    assert "458 303" in data["answer"]
+    assert "1 382 463" not in data["answer"]
     assert data["facts"]["population_filter"] == "unlocated"
+
+    pilot = _chat("Combien de personnes vivent dans les douars non localisés du pilote ?")
+    assert "85 688" in pilot["answer"]
+    assert "349 519" not in pilot["answer"]
 
 
 def test_facility_count_question():
@@ -111,7 +119,7 @@ def test_ambiguous_commune_asks_for_precision():
 def test_english_numeric_questions_use_the_same_tools():
     population = _chat("How many people live in unlocated douars?")
     assert population["tool_calls"] == ["aggregate_population"]
-    assert "85 688" in population["answer"]
+    assert "458 303" in population["answer"]
 
     facilities = _chat("How many health centres are in the database?")
     assert facilities["tool_calls"] == ["count_facilities"]
@@ -217,8 +225,10 @@ def test_rag_reload_endpoint():
     assert response.status_code == 200
     data = response.json()
     assert data["reloaded"] is True
+    assert data["entities"]["province"] == 8
     assert data["entities"]["douar"] == 3017
     assert data["scope"]["douars"] == 792
+    assert data["scope"]["tth_douars"] == 3017
 
 
 def test_rag_health_alias_and_session_id_validation():
@@ -239,7 +249,11 @@ def test_commune_ranking_by_eari_orders_descending_most_isolated_first():
     rows = data["facts"]["rows"]
     earis = [float(r["mean_eari"]) for r in rows]
     assert earis == sorted(earis, reverse=True)
-    assert rows[0]["commune_name_fr"] == "Tassift"
+    assert rows[0]["commune_name_fr"] == "Bni Bouchibet"
+
+    pilot = _chat("Quelles sont les 5 communes les plus isolées par EARI du pilote ?")
+    assert pilot["tool_calls"] == ["ranking_communes"]
+    assert pilot["facts"]["rows"][0]["commune_name_fr"] == "Tassift"
 
 
 def test_commune_scoped_douar_and_facility_counts():
@@ -261,7 +275,11 @@ def test_commune_scoped_douar_and_facility_counts():
 def test_population_time_threshold_with_punctuation_uses_coverage():
     data = _chat("Combien de personnes à moins de 60 min?")
     assert data["tool_calls"] == ["aggregate_coverage"]
-    assert "225 297" in data["answer"]
+    assert "822 350" in data["answer"]
+
+    pilot = _chat("Combien de personnes à moins de 60 min dans le pilote ?")
+    assert pilot["tool_calls"] == ["aggregate_coverage"]
+    assert "225 297" in pilot["answer"]
 
 
 def test_scenario_discloses_budget_adjustment_and_clarifies_duplicate_douar():
@@ -305,27 +323,62 @@ def test_tth_regional_counts_and_non_pilot_m1_profile():
 
     row = db.fetch_one(
         """
-        select d.douar_code
-        from douars_geolocated d
-        join r1_m1_tth t on d.douar_code = t.douar_code
-        where d.province_fr != 'Chefchaouen'
-          and d.confidence != 'unlocated'
-          and t.m1_pred_cv is not null
+        select v.douar_code
+        from r1_villages v
+        where v.province != 'Chefchaouen'
+          and v.geolocation_confidence != 'unlocated'
+          and v.time_health_winter_min is not null
         limit 1
         """
     )
     if row:
         prof = _chat(f"Donne-moi le profil du douar {row['douar_code']}")
         assert prof["tool_calls"] == ["village_profile"]
-        assert prof["facts"].get("outside_pilot") is True
-        assert prof["facts"].get("m1_pred_cv") is not None
-        assert "M1 régional" in prof["answer"]
+        assert prof["facts"].get("province") != "Chefchaouen"
+        assert prof["facts"].get("health_winter_min") is not None
+        assert prof["facts"].get("regional_eari_rank") is not None
+        assert "Stage 05 / M1 TTH" in prof["answer"]
+
+
+def test_tth_province_profile_scenario_and_compare():
+    ouezzane = _chat("Donne-moi le profil de la province d'Ouezzane.")
+    assert ouezzane["tool_calls"] == ["province_profile"]
+    assert ouezzane["facts"]["beyond_60"] == 0
+    assert "0 personnes" in ouezzane["answer"]
+
+    mdiq = _chat("Donne-moi le profil de la province de M'diq-Fnideq")
+    assert mdiq["tool_calls"] == ["province_profile"]
+    assert mdiq["facts"]["province"] == "M'diq-Fnideq"
+
+    mdiq_rank = _chat("Quelles sont les 5 communes les plus isolées à M'diq-Fnideq ?")
+    assert mdiq_rank["tool_calls"] == ["ranking_communes"]
+    assert len(mdiq_rank["facts"]["rows"]) == 2
+
+    urban = _chat("Profil de la commune d'Al Hoceima")
+    assert urban["tool_calls"] == ["urban_commune_guard"]
+
+    first = _chat("Quel est le plan 8M/60 équilibré à Al Hoceima ?")
+    assert first["tool_calls"] == ["scenario_lookup"]
+    assert first["facts"]["province"] == "Al Hoceima"
+    assert "Al Hoceima" in first["answer"]
+
+    follow = _chat("Et en équité d'abord ?", first["session_id"])
+    assert follow["tool_calls"] == ["scenario_lookup"]
+    assert follow["facts"]["province"] == "Al Hoceima"
+    assert follow["facts"]["plans"][0]["objective"] == "equity_first"
+
+    comp = _chat("Compare Al Hoceima et Chefchaouen")
+    assert comp["tool_calls"] == ["compare_entities"]
+    assert "Al Hoceima" in comp["answer"]
+    assert "Chefchaouen" in comp["answer"]
 
 
 def test_metrics_includes_m1_regional_and_m2_school():
     m = _chat("Quelle est la performance de M1 et M2 ?")
     assert m["tool_calls"] == ["model_metrics"]
-    assert "21,1" in m["answer"]
-    assert "0,035" in m["answer"]
+    assert "13,75" in m["answer"]
+    assert "0,57" in m["answer"]
+    assert "20,15" in m["answer"]
+    assert "0,083" in m["answer"]
     assert "0,945" in m["answer"]
     assert "0,929" in m["answer"]

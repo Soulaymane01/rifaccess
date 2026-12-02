@@ -21,17 +21,26 @@ def suggestions_for(intent: Any, result: Any) -> list[str]:
     entity = getattr(intent, "entity", None)
 
     if name == "profile":
-        if entity is not None and entity.kind == "commune":
+        if entity is not None and entity.kind == "province":
+            other = "Chefchaouen" if entity.name != "Chefchaouen" else "Al Hoceima"
+            items = [
+                f"Quels sont les 5 douars les plus isolés à {entity.name} ?",
+                f"Quel est le plan 8M/60 équilibré à {entity.name} ?",
+                f"Compare {entity.name} et {other}",
+            ]
+        elif entity is not None and entity.kind == "commune":
+            prov = entity.province or "Chefchaouen"
             other = "Tassift" if entity.name != "Tassift" else "Bni Selmane"
             items = [
-                "Quels sont les 5 douars les plus isolés par EARI ?",
+                f"Quels sont les 5 douars les plus isolés à {entity.name} ?",
                 f"Compare {entity.name} et {other}",
-                "Quel est le plan 8M/60 équilibré ?",
+                f"Quel est le plan 8M/60 équilibré à {prov} ?",
             ]
         elif entity is not None and entity.kind == "douar":
+            prov = entity.province or "Chefchaouen"
             items = [
                 "Quels sont les 5 douars les plus isolés par EARI ?",
-                "Quel est le plan 8M/60 équilibré ?",
+                f"Quel est le plan 8M/60 équilibré à {prov} ?",
                 "Quelles sont les limites du système ?",
             ]
         else:

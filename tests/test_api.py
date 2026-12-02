@@ -125,7 +125,7 @@ def test_unlocated_douars_have_null_geometry():
 
 
 def test_douars_filter_by_province_and_confidence():
-    """Filter douars by province and confidence tier."""
+    """Filter douars by province (including slug/accent variants) and confidence tier."""
     response = client.get("/api/v1/douars?province=Chefchaouen&confidence=high&limit=5")
     assert response.status_code == 200
     data = response.json()
@@ -133,6 +133,17 @@ def test_douars_filter_by_province_and_confidence():
     for feat in data["features"]:
         assert feat["properties"]["province_fr"].lower() == "chefchaouen"
         assert feat["properties"]["confidence"] == "high"
+
+    for variant, expected in (
+        ("al-hoceima", "Al Hoceima"),
+        ("tetouan", "Tétouan"),
+        ("mdiq fnideq", "M'diq-Fnideq"),
+    ):
+        vresp = client.get(f"/api/v1/douars?province={variant}&limit=1")
+        assert vresp.status_code == 200
+        vdata = vresp.json()
+        assert vdata["total_count"] > 0
+        assert vdata["features"][0]["properties"]["province_fr"] == expected
 
 
 def test_douar_detail_and_r1_metrics():
@@ -276,20 +287,27 @@ def test_villages_alias():
 
 
 def test_scenarios_list():
-    """Verify /api/v1/scenarios returns precomputed investment plans."""
+    """Verify /api/v1/scenarios returns TTH precomputed investment plans across 8 provinces."""
     response = client.get("/api/v1/scenarios")
     assert response.status_code == 200
     data = response.json()
-    assert data["total_count"] == 27
-    assert len(data["plans"]) == 27
-    
-    # Filter by budget and threshold
-    filtered = client.get("/api/v1/scenarios?budget_mad=8000000&threshold_min=60")
+    assert data["total_count"] == 216
+    assert len(data["plans"]) == 216
+
+    # Filter by province, budget, and threshold
+    filtered = client.get(
+        "/api/v1/scenarios?province=Chefchaouen&budget_mad=8000000&threshold_min=60"
+    )
     assert filtered.status_code == 200
     fdata = filtered.json()
     assert fdata["total_count"] == 3  # efficient, balanced, equity_first
     objectives = {p["objective"] for p in fdata["plans"]}
     assert objectives == {"efficient", "balanced", "equity_first"}
+
+    # All-TTH filter returns 8 provinces * 3 objectives = 24 plans
+    tth_filtered = client.get("/api/v1/scenarios?budget_mad=8000000&threshold_min=60")
+    assert tth_filtered.status_code == 200
+    assert tth_filtered.json()["total_count"] == 24
 
 
 def test_scenario_detail_and_selected_sites():
@@ -298,12 +316,13 @@ def test_scenario_detail_and_selected_sites():
     assert response.status_code == 200
     data = response.json()
     assert data["plan_id"] == "balanced_8M_60min"
+    assert data["province"] == "Chefchaouen"
     assert data["budget_mad"] == 8_000_000
     assert data["threshold_min"] == 60
     assert data["coverage_gain_pp"] > 0
     assert data["equity_group"] == "vulnerability_intersection_eari"
     assert len(data["sites"]) == 2
-    
+
     # Check site GeoJSON point feature
     site = data["sites"][0]
     assert site["type"] == "Feature"
@@ -312,6 +331,17 @@ def test_scenario_detail_and_selected_sites():
     assert site["properties"]["cost_mad"] == 4_000_000
     assert site["properties"]["commune_name_fr"] is not None
     assert "constraint_status" in site["properties"]
+
+    # Non-pilot scoped lookup + ?province= lookup both resolve Al Hoceima
+    scoped = client.get("/api/v1/scenarios/al_hoceima__balanced_8M_60min")
+    assert scoped.status_code == 200
+    sdata = scoped.json()
+    assert sdata["province"] == "Al Hoceima"
+    assert len(sdata["sites"]) == 2
+
+    by_query = client.get("/api/v1/scenarios/balanced_8M_60min?province=Al Hoceima")
+    assert by_query.status_code == 200
+    assert by_query.json()["plan_id"] == "al_hoceima__balanced_8M_60min"
 
 
 def test_scenario_not_found():
@@ -325,23 +355,29 @@ def test_scenario_not_found():
 # ---------------------------------------------------------------------------
 
 def test_school_scenarios_list():
-    """School scenarios should return 27 plans with child/equity metrics."""
+    """School scenarios should return 216 plans (8 provinces * 27) with child/equity metrics."""
     response = client.get("/api/v1/school-scenarios")
     assert response.status_code == 200
     data = response.json()
-    assert data["total_count"] == 27
-    assert len(data["plans"]) == 27
+    assert data["total_count"] == 216
+    assert len(data["plans"]) == 216
     assert all(p["demand_confidence"] == "all" for p in data["plans"])
     assert all(p["equity_group"] == "primary_age_intersection_school_eari" for p in data["plans"])
 
 
 def test_school_scenarios_filter():
-    """Filter school plans by budget and threshold."""
-    response = client.get("/api/v1/school-scenarios?budget_mad=4000000&threshold_min=30")
+    """Filter school plans by province, budget, and threshold."""
+    response = client.get(
+        "/api/v1/school-scenarios?province=Chefchaouen&budget_mad=4000000&threshold_min=30"
+    )
     assert response.status_code == 200
     data = response.json()
     assert data["total_count"] == 3
     assert {p["objective"] for p in data["plans"]} == {"efficient", "balanced", "equity_first"}
+
+    all_tth = client.get("/api/v1/school-scenarios?budget_mad=4000000&threshold_min=30")
+    assert all_tth.status_code == 200
+    assert all_tth.json()["total_count"] == 24
 
 
 def test_school_scenario_detail():
@@ -355,6 +391,10 @@ def test_school_scenario_detail():
     assert data["children_reached"] > 0
     assert data["equity_group"] == "primary_age_intersection_school_eari"
     assert len(data["sites"]) == 2
+
+    scoped = client.get("/api/v1/school-scenarios/al_hoceima__balanced_4M_30min")
+    assert scoped.status_code == 200
+    assert scoped.json()["province"] == "Al Hoceima"
     site = data["sites"][0]
     assert site["type"] == "Feature"
     assert site["geometry"]["type"] == "Point"
@@ -432,6 +472,33 @@ def test_scenarios_solve_valid():
             "excluded_protected_area", "excluded_flood_100yr",
         )
 
+    # Non-pilot TTH province live solve (Al Hoceima) + unknown province 422
+    tth_resp = client.post(
+        "/api/v1/scenarios/solve",
+        json={
+            "budget_mad": 8_000_000,
+            "threshold_min": 60,
+            "objective": "balanced",
+            "province": "Al Hoceima",
+        },
+    )
+    assert tth_resp.status_code == 200, tth_resp.text
+    tdata = tth_resp.json()
+    assert tdata["province"] == "Al Hoceima"
+    assert tdata["plan_id"].startswith("al_hoceima__")
+    assert tdata["coverage_gain_pp"] > 0
+
+    bad_prov = client.post(
+        "/api/v1/scenarios/solve",
+        json={
+            "budget_mad": 8_000_000,
+            "threshold_min": 60,
+            "objective": "balanced",
+            "province": "UnknownProvince",
+        },
+    )
+    assert bad_prov.status_code == 422
+
 
 def test_scenarios_solve_invalid_budget():
     """POST /api/v1/scenarios/solve with zero budget should be rejected (422 or 503)."""
@@ -507,21 +574,22 @@ def test_douar_full_r1_fields():
 
 
 def test_non_chefchaouen_douar_regional_and_unlocated_fields():
-    """Non-pilot located douars get a regional M1 surrogate; unlocated ones stay null."""
-    # Located non-Chefchaouen douar: regional M1 prediction, no GIS handoff time.
+    """Non-pilot located douars now carry full Stage 05 GIS + TTH R1 fields; unlocated ones stay null."""
     resp = client.get("/api/v1/douars?province=Al Hoceima&confidence=high&limit=1")
     assert resp.status_code == 200
     data = resp.json()
     if data["total_count"] == 0:
-        pytest.skip("No located Al Hoceima douars in DB — skipping regional-M1 check.")
+        pytest.skip("No located Al Hoceima douars in DB — skipping Stage 05 TTH check.")
     props = data["features"][0]["properties"]
-    assert props.get("time_health_winter_min") is None
+    assert props.get("time_health_winter_min") is not None
+    assert props.get("eari") is not None
+    assert props.get("regional_eari_rank") is not None
     assert props.get("r1") is not None
     assert props["r1"]["m1_pred_cv"] is not None
     assert props["r1"]["m1_interval_width"] >= 0
-    assert props["r1"]["prediction_source"] == "regional_m1_surrogate"
+    assert props["r1"]["prediction_source"] == "stage05_gis"
 
-    # Unlocated non-pilot douar: no geometry, no regional prediction.
+    # Unlocated non-pilot douar: no geometry, no travel time, no M1 prediction.
     resp = client.get("/api/v1/douars?province=Al Hoceima&confidence=unlocated&limit=1")
     assert resp.status_code == 200
     data = resp.json()

@@ -14,7 +14,8 @@ import httpx
 from api.rag.config import LLM_TIMEOUT_S, OLLAMA_URL, RAG_MODEL
 
 SYSTEM_PROMPT = """Tu es l'assistant de RifAccess, un outil d'aide à la décision
-pour l'accès aux services en milieu rural (Chefchaouen, Maroc).
+pour l'accès aux services en milieu rural dans la région Tanger-Tétouan-Al Hoceima
+(TTH, Maroc — 8 provinces, avec Chefchaouen comme pilote historique).
 
 Règles strictes :
 - Réponds en français, de façon concise et professionnelle.

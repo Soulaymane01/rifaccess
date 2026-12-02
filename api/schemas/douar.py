@@ -35,8 +35,8 @@ class DouarR1Metrics(BaseModel):
     prediction_source: Optional[str] = Field(
         None,
         description=(
-            "Source of the access value: 'stage05_gis' (Chefchaouen pilot), "
-            "'regional_m1_surrogate' (outside pilot, screening only), or 'm1_cv'."
+            "Source of the access value: 'stage05_gis' (Stage 05 GIS access), "
+            "'regional_m1_surrogate' (M1 surrogate only), or 'm1_cv'."
         ),
     )
 
@@ -89,8 +89,10 @@ class DouarProperties(BaseModel):
     rai_time_winter: Optional[int] = None
     reasons_winter: Optional[str] = Field(None, description="Diagnostic reasons for isolation")
     isolation_rank: Optional[int] = None
+    regional_isolation_rank: Optional[int] = None
     eari: Optional[float] = Field(None, description="Effective Access & Resilience Index (0–100)")
-    eari_rank: Optional[int] = Field(None, description="EARI rank, 1 = most isolated")
+    eari_rank: Optional[int] = Field(None, description="Province EARI rank, 1 = most isolated")
+    regional_eari_rank: Optional[int] = Field(None, description="TTH-wide EARI rank, 1 = most isolated")
     eari_top20: Optional[int] = Field(None, description="1 if in the EARI top 20%")
     equity_intersection: Optional[int] = Field(
         None, description="1 if high vulnerability AND high EARI (R2 equity group)"
