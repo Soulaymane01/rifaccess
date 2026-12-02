@@ -8,7 +8,7 @@ import { CONFIG } from "@/lib/config";
 import { facilityIcon } from "@/lib/facilityIcon";
 import { fmt } from "@/lib/format";
 import { SITE_COLORS, siteClass, siteFlags } from "@/lib/sites";
-import { buildMeasureEstimate } from "@/lib/measure";
+import { buildMeasureEstimate, haversineKm } from "@/lib/measure";
 import { getRoute } from "@/lib/routes";
 import { getState, selectCommune, selectDouar, setState, useUI, type UIState } from "@/lib/store";
 import type { DataBundle, RouteKind, Row, Village } from "@/lib/types";
@@ -110,6 +110,7 @@ export default function MapView() {
   const siteRefs = useRef<Marker[]>([]);
   const routeRefs = useRef<Marker[]>([]);
   const routeKeyRef = useRef<string | null>(null);
+  const vehicleRef = useRef<{ marker: Marker; raf: number | null } | null>(null);
   const accessUrlRef = useRef<string | null>(null);
   const lastCursor = useRef(0);
   const [ready, setReady] = useState(false);
@@ -436,7 +437,60 @@ export default function MapView() {
     const m = mapRef.current, ml = mlRef.current;
     if (!ready || !m || !ml || !m.getSource("route-walk")) return;
     let stale = false;
+    const stopVehicle = () => {
+      const vehicle = vehicleRef.current;
+      if (!vehicle) return;
+      if (vehicle.raf != null) cancelAnimationFrame(vehicle.raf);
+      vehicle.marker.remove();
+      vehicleRef.current = null;
+    };
+    const startVehicle = (path: [number, number][], kind: RouteKind) => {
+      if (path.length < 2) return;
+      const cumulative = [0];
+      for (let i = 1; i < path.length; i++) cumulative.push(cumulative[i - 1] + haversineKm(path[i - 1], path[i]));
+      const total = cumulative[cumulative.length - 1];
+      if (!(total > 0)) return;
+
+      const el = document.createElement("div");
+      el.className = "route-vehicle-anchor";
+      const inner = document.createElement("div");
+      inner.className = `route-vehicle${kind === "school" ? " school" : ""}`;
+      inner.innerHTML = `<span class="route-vehicle-halo"></span><span class="route-vehicle-icon" aria-hidden="true">${kind === "school" ? "🚌" : "🚑"}</span>`;
+      el.appendChild(inner);
+      const marker = new ml.Marker({ element: el, anchor: "center", opacityWhenCovered: "1" }).setLngLat(path[0]).addTo(m);
+      vehicleRef.current = { marker, raf: null };
+
+      const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (reduced) {
+        marker.setLngLat(path[path.length - 1]);
+        inner.classList.add("arrived");
+        return;
+      }
+
+      const duration = Math.min(14000, Math.max(7000, 5500 + total * 180));
+      const started = performance.now();
+      const tick = (now: number) => {
+        const progress = Math.min(1, (now - started) / duration);
+        const eased = progress * progress * (3 - 2 * progress);
+        const target = total * eased;
+        let i = 1;
+        while (i < cumulative.length && cumulative[i] < target) i++;
+        if (i >= cumulative.length) i = cumulative.length - 1;
+        const a = path[i - 1], b = path[i];
+        const span = cumulative[i] - cumulative[i - 1];
+        const f = span > 0 ? (target - cumulative[i - 1]) / span : 0;
+        marker.setLngLat([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+        if (progress < 1) {
+          vehicleRef.current = { marker, raf: requestAnimationFrame(tick) };
+        } else {
+          inner.classList.add("arrived");
+          vehicleRef.current = { marker, raf: null };
+        }
+      };
+      vehicleRef.current = { marker, raf: requestAnimationFrame(tick) };
+    };
     const clear = () => {
+      stopVehicle();
       routeRefs.current.forEach((mk) => mk.remove());
       routeRefs.current = [];
       const empty = { type: "FeatureCollection", features: [] } as Expr;
@@ -486,13 +540,16 @@ export default function MapView() {
       const safeName = (r.name || kind.title).replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c] as string));
       tag(`${kind.icon} ${safeName}`, "dest", r.dest, `${kind.title} le plus proche · ${minutes(r.t)} au total`);
 
+      const vehiclePath = [...r.w1, ...r.d, ...r.w2].filter((p, i, all) => i === 0 || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1]);
+      startVehicle(vehiclePath, route.kind);
+
       const pts = [...r.w1, ...r.d, ...r.w2, r.dest];
       const lons = pts.map((p) => p[0]), lats = pts.map((p) => p[1]);
       m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], {
         padding: { top: 140, bottom: 120, left: 420, right: 440 }, pitch: 45, maxZoom: 14, duration: 1400,
       });
     });
-    return () => { stale = true; };
+    return () => { stale = true; stopVehicle(); };
   }, [ready, route, season, view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Basemap choice: satellite, shaded relief, or a plain light canvas.
