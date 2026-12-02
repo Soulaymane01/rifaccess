@@ -10,6 +10,7 @@ import { fmt } from "@/lib/format";
 import { SITE_COLORS, siteClass, siteFlags } from "@/lib/sites";
 import { buildMeasureEstimate, haversineKm } from "@/lib/measure";
 import { getRoute } from "@/lib/routes";
+import { vehicleSvg } from "@/lib/vehicleIcon";
 import { getState, selectCommune, selectDouar, setState, useUI, type UIState } from "@/lib/store";
 import type { DataBundle, RouteKind, Row, Village } from "@/lib/types";
 
@@ -453,17 +454,33 @@ export default function MapView() {
 
       const el = document.createElement("div");
       el.className = "route-vehicle-anchor";
+      el.setAttribute("aria-hidden", "true");
       const inner = document.createElement("div");
       inner.className = `route-vehicle${kind === "school" ? " school" : ""}`;
-      inner.innerHTML = `<span class="route-vehicle-halo"></span><span class="route-vehicle-icon" aria-hidden="true">${kind === "school" ? "🚌" : "🚑"}</span>`;
+      inner.innerHTML = `<span class="route-vehicle-icon">${vehicleSvg(kind)}</span>`;
       el.appendChild(inner);
+      const icon = inner.querySelector<HTMLElement>(".route-vehicle-icon");
       const marker = new ml.Marker({ element: el, anchor: "center", opacityWhenCovered: "1" }).setLngLat(path[0]).addTo(m);
       vehicleRef.current = { marker, raf: null };
 
+      // Top-down icons point north by default; rotate them smoothly toward the
+      // current segment so the vehicle really looks like it is driving the road.
+      let heading = 0;
+      const setHeading = (a: [number, number], b: [number, number], immediate = false) => {
+        const target = Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI;
+        if (immediate) heading = target;
+        else {
+          const delta = ((target - heading + 540) % 360) - 180;
+          heading += delta * 0.22;
+        }
+        if (icon) icon.style.transform = `rotate(${heading}deg)`;
+      };
+      setHeading(path[0], path[1], true);
+
       const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
       if (reduced) {
+        setHeading(path[path.length - 2], path[path.length - 1], true);
         marker.setLngLat(path[path.length - 1]);
-        inner.classList.add("arrived");
         return;
       }
 
@@ -480,10 +497,10 @@ export default function MapView() {
         const span = cumulative[i] - cumulative[i - 1];
         const f = span > 0 ? (target - cumulative[i - 1]) / span : 0;
         marker.setLngLat([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+        setHeading(a, b, progress >= 1);
         if (progress < 1) {
           vehicleRef.current = { marker, raf: requestAnimationFrame(tick) };
         } else {
-          inner.classList.add("arrived");
           vehicleRef.current = { marker, raf: null };
         }
       };
@@ -526,19 +543,19 @@ export default function MapView() {
       const kind = meta[route.kind];
       const minutes = (x: number) => (x < 60 ? `${fmt(x)} min` : `${Math.floor(Math.round(x) / 60)} h ${String(Math.round(x) % 60).padStart(2, "0")}`);
       const mid = (c: [number, number][]) => c[Math.floor((c.length - 1) / 2)].map((x, k) => (c.length === 2 ? (c[0][k] + c[1][k]) / 2 : x)) as [number, number];
-      const tag = (html: string, cls: string, at: [number, number], title = "") => {
+      const tag = (html: string, cls: string, at: [number, number], title = "", anchor: "bottom" | "right" = "bottom", offset: [number, number] = [0, 0]) => {
         const el = document.createElement("div");
         const inner = document.createElement("div");
         inner.className = `route-tag ${cls}`;
         inner.innerHTML = html;
         if (title) inner.title = title;
         el.appendChild(inner);
-        routeRefs.current.push(new ml.Marker({ element: el, anchor: "bottom", opacityWhenCovered: "1" }).setLngLat(at).addTo(m));
+        routeRefs.current.push(new ml.Marker({ element: el, anchor, offset, opacityWhenCovered: "1" }).setLngLat(at).addTo(m));
       };
       if (r.w1.length >= 2) tag(`🚶 <b>${minutes(r.walk)}</b>`, "walk", mid(r.w1), "Marche selon la pente et la saison, jusqu'à la piste ou la route la plus proche");
       if (r.d.length >= 2) tag(`🚗 <b>${minutes(r.drive)}</b>`, "drive", mid(r.d), "Trajet en véhicule sur le réseau routier OSM (vitesses de l'équipe)");
       const safeName = (r.name || kind.title).replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c] as string));
-      tag(`${kind.icon} ${safeName}`, "dest", r.dest, `${kind.title} le plus proche · ${minutes(r.t)} au total`);
+      tag(`${kind.icon} ${safeName}`, "dest", r.dest, `${kind.title} le plus proche · ${minutes(r.t)} au total`, "right", [-10, -2]);
 
       const vehiclePath = [...r.w1, ...r.d, ...r.w2].filter((p, i, all) => i === 0 || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1]);
       startVehicle(vehiclePath, route.kind);

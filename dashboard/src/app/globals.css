@@ -1725,16 +1725,9 @@ body.view-map .ga-panel, body.view-scen .ga-panel { top: 70px; }
 .route-tag.drive { border-color: #1d4ed8; }
 .route-tag.dest { border-color: #0f172a; font-weight: 600; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
 
-/* Animated ambulance / school bus that follows the displayed itinerary */
+/* Animated ambulance / school bus: transparent top-down SVG, no badge or background */
 .route-vehicle-anchor { pointer-events: none; }
-.route-vehicle { position: relative; width: 38px; height: 38px; display: grid; place-items: center; }
-.route-vehicle-halo { position: absolute; width: 34px; height: 34px; border-radius: 50%; background: rgba(29, 78, 216, .20);
-  animation: route-vehicle-pulse 1.7s ease-out infinite; }
-.route-vehicle-icon { position: relative; width: 30px; height: 30px; display: grid; place-items: center; font-size: 19px; line-height: 1;
-  background: #fff; border: 2px solid #1d4ed8; border-radius: 50%; box-shadow: 0 3px 10px rgba(15, 23, 42, .30); }
-.route-vehicle.school .route-vehicle-icon { border-color: #7c3aed; }
-.route-vehicle.school .route-vehicle-halo { background: rgba(124, 58, 237, .18); }
-.route-vehicle.arrived .route-vehicle-halo { background: rgba(22, 163, 74, .22); animation-duration: 2.4s; }
-.route-vehicle.arrived .route-vehicle-icon { border-color: #16a34a; }
-@keyframes route-vehicle-pulse { 0% { transform: scale(.6); opacity: .8; } 70% { transform: scale(1.35); opacity: 0; } 100% { transform: scale(1.35); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .route-vehicle-halo { animation: none; } }
+.route-vehicle { width: 28px; height: 46px; display: grid; place-items: center;
+  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, .55)); }
+.route-vehicle-icon { display: block; width: 28px; height: 46px; transform-origin: 50% 50%; will-change: transform; }
+.route-vehicle-icon svg { display: block; width: 100%; height: 100%; overflow: visible; }
