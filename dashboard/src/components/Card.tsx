@@ -4,8 +4,9 @@ import { useEffect } from "react";
 import { CONFIG, type Season } from "@/lib/config";
 import { CONF_COLOR, fmt, reasonCodes, reasons, SEASON_NAME } from "@/lib/format";
 import { useRouter } from "next/navigation";
-import { closeCard, selectCommune, setState, useUI } from "@/lib/store";
-import type { Commune, DataBundle, Village } from "@/lib/types";
+import { prefetchRoute } from "@/lib/routes";
+import { closeCard, selectCommune, setState, showRoute, useUI } from "@/lib/store";
+import type { Commune, DataBundle, RouteKind, Village } from "@/lib/types";
 import { I } from "./icons";
 
 const num = (x: unknown): number | null => (x == null ? null : Number(x));
@@ -155,6 +156,12 @@ function VillageCard({ v, season, data }: { v: Village; season: Season; data: Da
   const L = data.legs.get(v.douar_code);
   const walk = num(summer ? L?.walk_summer_min : L?.walk_winter_min), drive = num(summer ? L?.drive_summer_min : L?.drive_winter_min);
   const showLegs = !severe && walk != null && drive != null;
+  const route = useUI((s) => s.route);
+  const routeActive = (kind: RouteKind) => route?.douar === v.douar_code && route.kind === kind;
+  const routeHover = (kind: RouteKind) => ({
+    onMouseEnter: () => prefetchRoute(kind),
+    onFocus: () => prefetchRoute(kind),
+  });
 
   // Reasons that the tiles do not already show.
   const extra = reasons(codes.filter((c) => c.startsWith("no_paved_road")).join(";"));
@@ -189,6 +196,30 @@ function VillageCard({ v, season, data }: { v: Village; season: Season; data: Da
         {services.map((x, i) => (
           <Tile key={x.field} x={x} season={season} m1={i === 0 && winter ? `${fmt(p10)}–${fmt(v.m1_q90_winter_min)}` : undefined} />
         ))}
+      </div>
+      <div className="trajet">
+        <div className="trajet-head">
+          <span className="trajet-l">Trajet réel</span>
+          <span className="trajet-sub">marche + véhicule · {SEASON_NAME[season]}</span>
+        </div>
+        <div className="trajet-btns">
+          <button type="button" className={`trajet-btn${routeActive("hospital") ? " on" : ""}`}
+            aria-pressed={routeActive("hospital")} onClick={() => showRoute(v.douar_code, "hospital")} {...routeHover("hospital")}
+            title="Tracer sur la carte l'itinéraire vers l'hôpital le plus proche (marche jusqu'à la route, puis véhicule)">
+            {I.hosp}Hôpital
+          </button>
+          <button type="button" className={`trajet-btn${routeActive("health") ? " on" : ""}`}
+            aria-pressed={routeActive("health")} onClick={() => showRoute(v.douar_code, "health")} {...routeHover("health")}
+            title="Tracer sur la carte l'itinéraire vers le centre de santé le plus proche (marche jusqu'à la route, puis véhicule)">
+            {I.health}Santé
+          </button>
+          <button type="button" className={`trajet-btn${routeActive("school") ? " on" : ""}`}
+            aria-pressed={routeActive("school")} onClick={() => showRoute(v.douar_code, "school")} {...routeHover("school")}
+            title="Tracer sur la carte l'itinéraire vers l'école primaire officielle la plus proche (marche jusqu'à la route, puis véhicule)">
+            {I.school}École
+          </button>
+        </div>
+        <p className="trajet-hint">Cliquez pour tracer l&apos;itinéraire sur la carte. Les temps suivent la saison choisie.</p>
       </div>
       {showLegs && (
         <div className="legs1" title="Trajet vers le centre de santé : marche selon la pente jusqu'au réseau routier, puis véhicule">

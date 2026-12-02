@@ -1701,3 +1701,26 @@ body.view-map .ga-panel, body.view-scen .ga-panel { top: 70px; }
 .measure-profile-axis { display: flex; justify-content: space-between; color: #a16207; font-size: 7.5px; font-weight: 650; }
 .measure-note { margin-top: 6px !important; color: #a16207; font-size: 7.8px !important; line-height: 1.4; }
 .measure-pending { color: #a16207; font-size: 9px; font-style: italic; }
+
+/* ---- Douar card « Trajet »: buttons that draw the two-leg itinerary on the map ---- */
+.trajet { margin-top: 11px; padding-top: 9px; border-top: 1px solid var(--line); }
+.trajet-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.trajet-l { font-size: 11.5px; font-weight: 750; color: #334155; }
+.trajet-sub { color: #94a3b8; font-size: 9.5px; font-weight: 600; }
+.trajet-btns { display: flex; gap: 5px; }
+.trajet-btn { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 6px 4px; border-radius: 9px; border: 1.5px solid #cbd5e1; background: #fff; color: #1e3a8a;
+  font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.trajet-btn svg { width: 14px; height: 14px; flex: none; }
+.trajet-btn:hover { border-color: #1d4ed8; background: #eff6ff; }
+.trajet-btn.on { border-color: #1d4ed8; background: #1d4ed8; color: #fff; }
+.trajet-btn.on svg { stroke: #fff; }
+.trajet-hint { margin: 5px 0 0; color: #94a3b8; font-size: 8.5px; line-height: 1.35; }
+
+/* Map labels of the itinerary (positioned by MapLibre: no position/transform on the marker element itself) */
+.route-tag { padding: 3px 8px; border-radius: 999px; background: #fff; color: #0f172a; font-size: 11.5px; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .25); border: 2px solid #1d4ed8; transform: translateY(-4px); }
+.route-tag b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.route-tag.walk { border-color: #ea580c; }
+.route-tag.drive { border-color: #1d4ed8; }
+.route-tag.dest { border-color: #0f172a; font-weight: 600; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }

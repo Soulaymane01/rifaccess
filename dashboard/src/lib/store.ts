@@ -2,7 +2,8 @@
 import { useSyncExternalStore } from "react";
 import { CONFIG, type IndicatorKey, type Objective, type ScenType, type Season } from "./config";
 import type { AssistantMapFocus } from "./assistant";
-import type { Confidence, DataBundle, MeasureEstimate, ScenData, Site } from "./types";
+import { prefetchRoute } from "./routes";
+import type { Confidence, DataBundle, MeasureEstimate, RouteKind, ScenData, Site } from "./types";
 
 export type View = "dash" | "assistant" | "map" | "list" | "scen" | "brief" | "method";
 export type DockTab = "place" | "legend" | "dist" | "display" | "assistant";
@@ -25,6 +26,7 @@ export interface UIState {
   selected: string | null;        // douar_code
   commune: string | null;         // commune_code
   pin: string | null;             // douar_code with a search pin
+  route: { douar: string; kind: RouteKind } | null; // itinerary drawn on the map (douar card « Trajet »)
   fly: { center?: [number, number]; bounds?: [[number, number], [number, number]]; zoom?: number; padding?: number | { top: number; bottom: number; left: number; right: number }; pitch?: number; maxZoom?: number; n: number } | null;
   list: { commune: string; level: string; conf: Confidence[]; q: string; sort: string; dir: 1 | -1; equity: boolean };
   scen: {
@@ -46,7 +48,7 @@ const ALL_CONF: Confidence[] = ["high", "medium"];
 
 let state: UIState = {
   data: null, loadError: null, view: "dash", season: "winter", indicator: "eari", conf: ALL_CONF, scope: "pilot",
-  layers: { ...CONFIG.layers }, basemap: "satellite", cursor: null, measure: { active: false, points: [], estimate: null }, dock: { open: false, tab: "place" }, cardOpen: false, selected: null, commune: null, pin: null, fly: null,
+  layers: { ...CONFIG.layers }, basemap: "satellite", cursor: null, measure: { active: false, points: [], estimate: null }, dock: { open: false, tab: "place" }, cardOpen: false, selected: null, commune: null, pin: null, route: null, fly: null,
   list: { commune: "", level: "", conf: ALL_CONF, q: "", sort: "eari_rank", dir: 1, equity: false },
   scen: { type: "health", ...CONFIG.scenarios.health.defaults, objective: "balanced", data: {}, mode: "pre", live: null, liveOpen: false, liveMsg: "", loading: false, planOpen: true, showCandidates: false, selectedSite: null },
   sites: [], brief: { commune: "" }, copilotOpen: false, copilotPrompt: null,
@@ -83,6 +85,7 @@ export function selectDouar(code: string, opts: { fly?: boolean; pin?: boolean; 
   const openCard = opts.open ?? true;
   setState({
     selected: code, commune: null, pin: opts.pin && hasPoint ? code : null, cardOpen: openCard,
+    route: state.route?.douar === code ? state.route : null,
     ...(openCard ? { dock: { open: true, tab: "place" as const } } : {}),
     fly: opts.fly && hasPoint ? nextFly({ center: [v.lon as number, v.lat as number], zoom: 13, pitch: 55 }) : state.fly,
   });
@@ -92,12 +95,28 @@ export function selectCommune(code: string, fly = true): void {
   const d = state.data; if (!d || !d.communeByCode.get(code)) return;
   const pts = d.villages.filter((v) => v.commune_code === code);
   setState({
-    commune: code, selected: null, pin: null, cardOpen: true, dock: { open: true, tab: "place" },
+    commune: code, selected: null, pin: null, route: null, cardOpen: true, dock: { open: true, tab: "place" },
     fly: fly && pts.length ? nextFly({ bounds: bounds(pts), padding: { top: 120, bottom: 260, left: 520, right: 400 }, pitch: 50, maxZoom: 12.5 }) : state.fly,
   });
 }
 
-export function closeCard(): void { setState({ selected: null, commune: null, pin: null }); }
+export function closeCard(): void { setState({ selected: null, commune: null, pin: null, route: null }); }
+
+/**
+ * « Trajet » buttons of the douar card: show the access map and draw the
+ * itinerary. A second click on the same button hides it. MapView frames the
+ * route once its geometry is loaded.
+ */
+export function showRoute(douar: string, kind: RouteKind): void {
+  const same = state.route?.douar === douar && state.route.kind === kind;
+  if (!same) prefetchRoute(kind);
+  setState({
+    view: "map", selected: douar, commune: null, cardOpen: true,
+    dock: { open: true, tab: "place" },
+    route: same ? null : { douar, kind },
+    fly: null,
+  });
+}
 
 export function flyHome(): void { setState({ fly: nextFly({ center: CONFIG.view.center, zoom: CONFIG.view.zoom, pitch: CONFIG.view.pitch }) }); }
 

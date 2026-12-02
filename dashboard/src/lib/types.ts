@@ -3,6 +3,9 @@
 
 export type Confidence = "high" | "medium" | "unlocated";
 
+/** « Trajet » destination drawn on the map from the douar card. */
+export type RouteKind = "hospital" | "health" | "school";
+
 export interface Level {
   id: "very" | "iso" | "watch" | "ok";
   label: string;
