@@ -109,7 +109,7 @@ def test_llm_refusal_detection():
 
 
 def test_questions_are_present():
-    assert len(QUESTIONS) == 32
+    assert len(QUESTIONS) == 36
     assert all({"id", "question", "intent", "check"} <= set(q) for q in QUESTIONS)
 
 
