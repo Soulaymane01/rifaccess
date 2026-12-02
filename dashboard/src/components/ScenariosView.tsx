@@ -10,6 +10,7 @@ import { flyTo, flyToSites, setState, useUI, type UIState } from "@/lib/store";
 import { SITE_COLORS, siteFlags } from "@/lib/sites";
 import type { Plan, Row, ScenData } from "@/lib/types";
 import { DockIcon, type DockIconName } from "./icons";
+import DockAssistant from "./DockAssistant";
 import MapTools from "./MapTools";
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -72,12 +73,13 @@ function LiveForm({ scen }: { scen: UIState["scen"] }) {
   );
 }
 
-type ScenarioTab = "scenario" | "sites" | "hypotheses" | "map";
+type ScenarioTab = "scenario" | "sites" | "hypotheses" | "map" | "assistant";
 const SCEN_TABS: Array<{ id: ScenarioTab; label: string; icon: DockIconName }> = [
   { id: "scenario", label: "Scénario", icon: "scenario" },
   { id: "sites", label: "Sites", icon: "sites" },
   { id: "hypotheses", label: "Hypothèses", icon: "info" },
   { id: "map", label: "Carte", icon: "display" },
+  { id: "assistant", label: "Assistant", icon: "assistant" },
 ];
 
 export default function ScenariosView() {
@@ -204,8 +206,8 @@ export default function ScenariosView() {
         <section className="dock-panel" id="scen-dock-panel" role="tabpanel" aria-labelledby={`scen-tab-${dockTab}`}>
           <header className="dock-head">
             <div className="dock-head-text">
-              <h2>Scénarios</h2>
-              <p>{cfg.label} · {fmtMAD(shownBudget)} · seuil {shownThreshold} min{live ? " · calcul direct" : ""}</p>
+              <h2>{dockTab === "assistant" ? "Assistant" : "Scénarios"}</h2>
+              <p>{dockTab === "assistant" ? "Copilote, missions et raccourcis" : `${cfg.label} · ${fmtMAD(shownBudget)} · seuil ${shownThreshold} min${live ? " · calcul direct" : ""}`}</p>
             </div>
             <div className="dock-head-btns">
               <button type="button" className="dock-collapse" title="Réduire le panneau" aria-label="Réduire le panneau" onClick={() => setDockOpen(false)}>›</button>
@@ -362,6 +364,12 @@ export default function ScenariosView() {
             )}
 
             {dockTab === "map" && <MapTools />}
+            {dockTab === "assistant" && (
+              <DockAssistant onOpen={(prompt) => {
+                setDockOpen(false);
+                setState({ copilotOpen: true, copilotPrompt: prompt ?? null });
+              }} />
+            )}
 
             {dockTab === "hypotheses" && (
               <div className="sd-hypotheses">

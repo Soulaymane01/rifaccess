@@ -8,8 +8,11 @@ import { CONFIG } from "@/lib/config";
 import { facilityIcon } from "@/lib/facilityIcon";
 import { fmt } from "@/lib/format";
 import { SITE_COLORS, siteClass, siteFlags } from "@/lib/sites";
+import { buildMeasureEstimate, haversineKm } from "@/lib/measure";
+import { getRoute } from "@/lib/routes";
+import { vehicleSvg } from "@/lib/vehicleIcon";
 import { getState, selectCommune, selectDouar, setState, useUI, type UIState } from "@/lib/store";
-import type { DataBundle, Row, Village } from "@/lib/types";
+import type { DataBundle, RouteKind, Row, Village } from "@/lib/types";
 
 type ML = typeof import("maplibre-gl");
 type Expr = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- MapLibre style expressions
@@ -106,6 +109,9 @@ export default function MapView() {
   const mlRef = useRef<ML | null>(null);
   const pinRef = useRef<Marker | null>(null);
   const siteRefs = useRef<Marker[]>([]);
+  const routeRefs = useRef<Marker[]>([]);
+  const routeKeyRef = useRef<string | null>(null);
+  const vehicleRef = useRef<{ marker: Marker; raf: number | null } | null>(null);
   const accessUrlRef = useRef<string | null>(null);
   const lastCursor = useRef(0);
   const [ready, setReady] = useState(false);
@@ -129,6 +135,7 @@ export default function MapView() {
   const selectedSite = useUI((s) => s.scen.selectedSite);
   const pin = useUI((s) => s.pin);
   const sites = useUI((s) => s.sites);
+  const route = useUI((s) => s.route);
   const fly = useUI((s) => s.fly);
 
   // ---- Create the map once ----
@@ -286,6 +293,31 @@ export default function MapView() {
       paint: { "circle-radius": 5, "circle-color": "#f59e0b", "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 },
     });
 
+    // « Trajet » (douar card): walk legs dashed, drive leg solid — itinerary from the team's two-leg access engine.
+    const emptyRoutes = { type: "FeatureCollection", features: [] } as Expr;
+    map.addSource("route-walk", { type: "geojson", data: emptyRoutes });
+    map.addSource("route-drive", { type: "geojson", data: emptyRoutes });
+    map.addLayer({
+      id: "route-drive-case", type: "line", source: "route-drive",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 5, 13, 9] as Expr, "line-opacity": 0.9 },
+    });
+    map.addLayer({
+      id: "route-drive", type: "line", source: "route-drive",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#1d4ed8", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 2.6, 13, 5] as Expr },
+    });
+    map.addLayer({
+      id: "route-walk-case", type: "line", source: "route-walk",
+      layout: { "line-cap": "round" },
+      paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 4.5, 13, 7.5] as Expr, "line-opacity": 0.8 },
+    });
+    map.addLayer({
+      id: "route-walk", type: "line", source: "route-walk",
+      layout: { "line-cap": "butt" },
+      paint: { "line-color": "#ea580c", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 2.4, 13, 4] as Expr, "line-dasharray": [1.4, 1.2] },
+    });
+
     // Nearest visible douar within 12 px: fallback when the 3D terrain makes queryRenderedFeatures miss the circles.
     const nearest = (pt: { x: number; y: number }) => {
       const st = getState();
@@ -375,6 +407,167 @@ export default function MapView() {
     if (m.getLayer("measure-points")) m.setLayoutProperty("measure-points", "visibility", hasPoints ? "visible" : "none");
     m.triggerRepaint();
   }, [ready, measure.points]);
+
+  // Terrain-aware travel estimate for the direct measure line.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!ready || !m) return;
+    if (measure.points.length !== 2) {
+      if (measure.estimate) setState((s) => ({ measure: { ...s.measure, estimate: null } }));
+      return;
+    }
+    const estimate = buildMeasureEstimate(
+      measure.points,
+      (point) => {
+        try {
+          const elevation = m.queryTerrainElevation(point);
+          return typeof elevation === "number" && Number.isFinite(elevation) ? elevation : null;
+        } catch {
+          return null;
+        }
+      },
+      season,
+      data,
+    );
+    setState((s) => ({ measure: { ...s.measure, estimate } }));
+  }, [ready, measure.points, season, data]);
+
+  // « Trajet » of the douar card: draw the two-leg itinerary (walk dashed with 🚶,
+  // drive solid with 🚗), label each leg, and frame the route.
+  useEffect(() => {
+    const m = mapRef.current, ml = mlRef.current;
+    if (!ready || !m || !ml || !m.getSource("route-walk")) return;
+    let stale = false;
+    const stopVehicle = () => {
+      const vehicle = vehicleRef.current;
+      if (!vehicle) return;
+      if (vehicle.raf != null) cancelAnimationFrame(vehicle.raf);
+      vehicle.marker.remove();
+      vehicleRef.current = null;
+    };
+    const startVehicle = (path: [number, number][], kind: RouteKind) => {
+      if (path.length < 2) return;
+      const cumulative = [0];
+      for (let i = 1; i < path.length; i++) cumulative.push(cumulative[i - 1] + haversineKm(path[i - 1], path[i]));
+      const total = cumulative[cumulative.length - 1];
+      if (!(total > 0)) return;
+
+      const el = document.createElement("div");
+      el.className = "route-vehicle-anchor";
+      el.setAttribute("aria-hidden", "true");
+      const inner = document.createElement("div");
+      inner.className = `route-vehicle${kind === "school" ? " school" : ""}`;
+      inner.innerHTML = `<span class="route-vehicle-icon">${vehicleSvg(kind)}</span>`;
+      el.appendChild(inner);
+      const icon = inner.querySelector<HTMLElement>(".route-vehicle-icon");
+      const marker = new ml.Marker({ element: el, anchor: "center", opacityWhenCovered: "1" }).setLngLat(path[0]).addTo(m);
+      vehicleRef.current = { marker, raf: null };
+
+      // Top-down icons point north by default; rotate them smoothly toward the
+      // current segment so the vehicle really looks like it is driving the road.
+      let heading = 0;
+      const setHeading = (a: [number, number], b: [number, number], immediate = false) => {
+        const target = Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI;
+        if (immediate) heading = target;
+        else {
+          const delta = ((target - heading + 540) % 360) - 180;
+          heading += delta * 0.22;
+        }
+        if (icon) icon.style.transform = `rotate(${heading}deg)`;
+      };
+      setHeading(path[0], path[1], true);
+
+      const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (reduced) {
+        setHeading(path[path.length - 2], path[path.length - 1], true);
+        marker.setLngLat(path[path.length - 1]);
+        return;
+      }
+
+      const duration = Math.min(14000, Math.max(7000, 5500 + total * 180));
+      const started = performance.now();
+      const tick = (now: number) => {
+        const progress = Math.min(1, (now - started) / duration);
+        const eased = progress * progress * (3 - 2 * progress);
+        const target = total * eased;
+        let i = 1;
+        while (i < cumulative.length && cumulative[i] < target) i++;
+        if (i >= cumulative.length) i = cumulative.length - 1;
+        const a = path[i - 1], b = path[i];
+        const span = cumulative[i] - cumulative[i - 1];
+        const f = span > 0 ? (target - cumulative[i - 1]) / span : 0;
+        marker.setLngLat([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+        setHeading(a, b, progress >= 1);
+        if (progress < 1) {
+          vehicleRef.current = { marker, raf: requestAnimationFrame(tick) };
+        } else {
+          vehicleRef.current = { marker, raf: null };
+        }
+      };
+      vehicleRef.current = { marker, raf: requestAnimationFrame(tick) };
+    };
+    const clear = () => {
+      stopVehicle();
+      routeRefs.current.forEach((mk) => mk.remove());
+      routeRefs.current = [];
+      const empty = { type: "FeatureCollection", features: [] } as Expr;
+      (m.getSource("route-walk") as GeoJSONSource).setData(empty);
+      (m.getSource("route-drive") as GeoJSONSource).setData(empty);
+    };
+    if (!route || view !== "map") { routeKeyRef.current = null; clear(); return; }
+    const key = `${route.douar}:${route.kind}`;
+    if (routeKeyRef.current !== key) { routeKeyRef.current = key; clear(); }
+    getRoute(route.douar, route.kind, season).then((r) => {
+      if (stale) return;
+      clear();
+      if (!r) {
+        const d = getState().data;
+        setState({ route: null, data: d ? { ...d, warning: "Itinéraire non disponible pour ce douar : fichier de trajet absent ou douar non localisé." } : d });
+        return;
+      }
+      const walks = [r.w1, r.w2].filter((line) => line.length >= 2 && (line[0][0] !== line[1][0] || line[0][1] !== line[1][1]));
+      (m.getSource("route-walk") as GeoJSONSource).setData({
+        type: "FeatureCollection",
+        features: walks.map((coordinates) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } })),
+      } as Expr);
+      (m.getSource("route-drive") as GeoJSONSource).setData({
+        type: "FeatureCollection",
+        features: r.d.length >= 2 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: r.d } }] : [],
+      } as Expr);
+
+      const meta: Record<RouteKind, { icon: string; title: string }> = {
+        hospital: { icon: "🏥", title: "Hôpital" },
+        health: { icon: "🩺", title: "Centre de santé" },
+        school: { icon: "🏫", title: "École primaire" },
+      };
+      const kind = meta[route.kind];
+      const minutes = (x: number) => (x < 60 ? `${fmt(x)} min` : `${Math.floor(Math.round(x) / 60)} h ${String(Math.round(x) % 60).padStart(2, "0")}`);
+      const mid = (c: [number, number][]) => c[Math.floor((c.length - 1) / 2)].map((x, k) => (c.length === 2 ? (c[0][k] + c[1][k]) / 2 : x)) as [number, number];
+      const tag = (html: string, cls: string, at: [number, number], title = "", anchor: "bottom" | "right" = "bottom", offset: [number, number] = [0, 0]) => {
+        const el = document.createElement("div");
+        const inner = document.createElement("div");
+        inner.className = `route-tag ${cls}`;
+        inner.innerHTML = html;
+        if (title) inner.title = title;
+        el.appendChild(inner);
+        routeRefs.current.push(new ml.Marker({ element: el, anchor, offset, opacityWhenCovered: "1" }).setLngLat(at).addTo(m));
+      };
+      if (r.w1.length >= 2) tag(`🚶 <b>${minutes(r.walk)}</b>`, "walk", mid(r.w1), "Marche selon la pente et la saison, jusqu'à la piste ou la route la plus proche");
+      if (r.d.length >= 2) tag(`🚗 <b>${minutes(r.drive)}</b>`, "drive", mid(r.d), "Trajet en véhicule sur le réseau routier OSM (vitesses de l'équipe)");
+      const safeName = (r.name || kind.title).replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c] as string));
+      tag(`${kind.icon} ${safeName}`, "dest", r.dest, `${kind.title} le plus proche · ${minutes(r.t)} au total`, "right", [-10, -2]);
+
+      const vehiclePath = [...r.w1, ...r.d, ...r.w2].filter((p, i, all) => i === 0 || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1]);
+      startVehicle(vehiclePath, route.kind);
+
+      const pts = [...r.w1, ...r.d, ...r.w2, r.dest];
+      const lons = pts.map((p) => p[0]), lats = pts.map((p) => p[1]);
+      m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], {
+        padding: { top: 140, bottom: 120, left: 420, right: 440 }, pitch: 45, maxZoom: 14, duration: 1400,
+      });
+    });
+    return () => { stale = true; stopVehicle(); };
+  }, [ready, route, season, view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Basemap choice: satellite, shaded relief, or a plain light canvas.
   useEffect(() => {

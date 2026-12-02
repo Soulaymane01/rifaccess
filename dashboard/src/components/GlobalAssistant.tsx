@@ -15,6 +15,7 @@ import {
   type AssistantSource,
 } from "@/lib/assistant";
 import { focusAssistantMap, setState, useUI } from "@/lib/store";
+import { AiOrb, AiStatus } from "./AiOrb";
 import Markdown from "./Markdown";
 
 type Tab = "chat" | "quests";
@@ -40,7 +41,7 @@ interface Progress {
 }
 
 const CHAT_KEY = "rifaccess-copilot-v1";
-const PROGRESS_KEY = "rifaccess-copilot-progress-v1";
+export const PROGRESS_KEY = "rifaccess-copilot-progress-v1";
 
 const PAGE_META: Record<string, { label: string; prompts: string[] }> = {
   "/": {
@@ -93,7 +94,7 @@ const PAGE_META: Record<string, { label: string; prompts: string[] }> = {
   },
 };
 
-const MISSIONS = [
+export const MISSIONS = [
   { id: "dashboard", label: "Voir le tableau de bord", href: "/", detail: "La vue d'ensemble du pilote" },
   { id: "carte", label: "Explorer la carte", href: "/carte", detail: "Repérer les douars isolés" },
   { id: "douars", label: "Ouvrir les douars", href: "/douars", detail: "Lire une fiche détaillée" },
@@ -123,6 +124,7 @@ export default function GlobalAssistant() {
   const router = useRouter();
   const pathname = usePathname();
   const open = useUI((s) => s.copilotOpen);
+  const pendingPrompt = useUI((s) => s.copilotPrompt);
 
   const [tab, setTab] = useState<Tab>("chat");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -326,6 +328,13 @@ export default function GlobalAssistant() {
     }
   }, [input, busy, sessionId]);
 
+  // A prompt can be queued from the map dock; open the panel and send it.
+  useEffect(() => {
+    if (!open || !pendingPrompt) return;
+    setState({ copilotPrompt: null });
+    void send(pendingPrompt);
+  }, [open, pendingPrompt, send]);
+
   const stop = () => abortRef.current?.abort();
 
   const newConversation = () => {
@@ -372,10 +381,10 @@ export default function GlobalAssistant() {
         <section className="ga-panel" role="dialog" aria-modal="false" aria-label="Assistant RifAccess">
           <header className="ga-head">
             <div className="ga-brand">
-              <span className="ga-avatar" aria-hidden="true">✦</span>
+              <AiOrb size={38} busy={busy} />
               <div>
-                <b>Assistant RifAccess</b>
-                <span>{page.label} · {online ? "en ligne" : degraded ? "dégradé" : healthLoading ? "connexion…" : "hors ligne"}</span>
+                <b>Assistant RifAccess <i className={`ga-live-dot${online ? " on" : degraded ? " deg" : ""}`} aria-hidden="true" /></b>
+                <span className="ga-brand-sub"><AiStatus busy={busy} /> <em>· {page.label}</em></span>
               </div>
             </div>
             <div className="ga-head-actions">
@@ -397,7 +406,7 @@ export default function GlobalAssistant() {
               <div className="ga-scroll" ref={scrollRef}>
                 {messages.length === 0 ? (
                   <div className="ga-welcome">
-                    <span className="ga-welcome-orb" aria-hidden="true">✦</span>
+                    <AiOrb size={46} className="ga-welcome-orb" />
                     <h3>Que cherchez-vous ?</h3>
                     <p>Je réponds avec les données du pilote et de la région TTH. Chaque réponse indique ses sources.</p>
                     <div className="ga-prompts">
@@ -411,7 +420,7 @@ export default function GlobalAssistant() {
                 ) : (
                   messages.map((m) => (
                     <article key={m.id} className={`ga-msg ${m.role}`}>
-                      {m.role === "assistant" && <span className="ga-msg-avatar" aria-hidden="true">✦</span>}
+                      {m.role === "assistant" && <span className="ga-msg-avatar"><AiOrb size={24} /></span>}
                       <div className="ga-msg-body">
                         <div className="ga-bubble">
                           {m.role === "user" ? (

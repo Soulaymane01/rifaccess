@@ -7,6 +7,7 @@ import { closeCard, setState, useUI, type DockTab } from "@/lib/store";
 import { PlaceDetails } from "./Card";
 import DisplaySettings from "./DisplaySettings";
 import DistContent from "./DistPanel";
+import DockAssistant from "./DockAssistant";
 import LegendContent from "./Legend";
 import { DockIcon, type DockIconName } from "./icons";
 
@@ -15,6 +16,7 @@ const TABS: Array<{ id: DockTab; label: string; hint: string; icon: DockIconName
   { id: "legend", label: "Légende", hint: "Couleurs, fonds et couches", icon: "legend" },
   { id: "dist", label: "Répartition", hint: "Qui est isolé ?", icon: "distribution" },
   { id: "display", label: "Affichage", hint: "Indicateur et confiance", icon: "display" },
+  { id: "assistant", label: "Assistant", hint: "Copilote, missions et raccourcis", icon: "assistant" },
 ];
 
 export default function MapDock() {
@@ -89,6 +91,7 @@ export default function MapDock() {
             {dock.tab === "legend" && <LegendContent />}
             {dock.tab === "dist" && <DistContent />}
             {dock.tab === "display" && <DisplaySettings />}
+            {dock.tab === "assistant" && <DockAssistant />}
           </div>
         </section>
       )}

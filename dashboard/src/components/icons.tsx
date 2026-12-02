@@ -40,7 +40,7 @@ export function SidebarIcon({ name, size = 21 }: { name: SidebarIconName; size?:
   return <svg {...common}><path d="m14 6-6 6 6 6" /><path d="m19 6-6 6 6 6" /></svg>;
 }
 
-export type DockIconName = "place" | "legend" | "distribution" | "display" | "scenario" | "sites" | "info";
+export type DockIconName = "place" | "legend" | "distribution" | "display" | "scenario" | "sites" | "info" | "assistant";
 
 /** Icons for the right-side map dock. */
 export function DockIcon({ name, size = 20 }: { name: DockIconName; size?: number }) {
@@ -54,6 +54,7 @@ export function DockIcon({ name, size = 20 }: { name: DockIconName; size?: numbe
   if (name === "scenario") return <svg {...common}><path d="M4 19V5M4 19h16" /><path d="m7 15 3.5-4.5 3 2 4.5-6" /><circle cx="18" cy="6.5" r="1.4" fill="currentColor" stroke="none" /></svg>;
   if (name === "sites") return <svg {...common}><path d="M12 21s6.5-5.7 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.3 12 21 12 21Z" /><path d="m12 12.6 1.1-2.2 2.4-.3-1.8-1.7.4-2.4-2.1 1.1-2.1-1.1.4 2.4-1.8 1.7 2.4.3Z" /></svg>;
   if (name === "info") return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>;
+  if (name === "assistant") return <svg {...common}><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.9 8.9 0 0 1-4.2-1.1L3 21l2.1-4.6A8.5 8.5 0 1 1 21 11.5Z" /><path d="m12 7 1 2.6L16 11l-3 1.4L12 15l-1-2.6L8 11l3-1.4Z" fill="currentColor" stroke="none" /></svg>;
   return <svg {...common}><path d="M4 7h5M13 7h7M4 17h8M16 17h4" /><circle cx="11" cy="7" r="2" /><circle cx="14" cy="17" r="2" /></svg>;
 }
 

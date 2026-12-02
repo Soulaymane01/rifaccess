@@ -3,6 +3,9 @@
 
 export type Confidence = "high" | "medium" | "unlocated";
 
+/** « Trajet » destination drawn on the map from the douar card. */
+export type RouteKind = "hospital" | "health" | "school";
+
 export interface Level {
   id: "very" | "iso" | "watch" | "ok";
   label: string;
@@ -56,6 +59,19 @@ export interface Village {
   [key: string]: unknown;
   level: Level;
   regional?: boolean;
+}
+
+export interface MeasureEstimate {
+  distanceKm: number;
+  walkMinutes: number;
+  seasonFactor: number;
+  ascentM: number;
+  descentM: number;
+  minElevationM: number | null;
+  maxElevationM: number | null;
+  terrainAvailable: boolean;
+  samples: number;
+  profile: Array<{ distanceKm: number; elevationM: number | null }>;
 }
 
 export interface Commune {
