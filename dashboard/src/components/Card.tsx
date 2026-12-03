@@ -158,10 +158,9 @@ function VillageCard({ v, season, data }: { v: Village; season: Season; data: Da
   const showLegs = !severe && walk != null && drive != null;
   const route = useUI((s) => s.route);
   const routeActive = (kind: RouteKind) => route?.douar === v.douar_code && route.kind === kind;
-  const routeAvailable = !v.province || v.province === "Chefchaouen";
   const routeHover = (kind: RouteKind) => ({
-    onMouseEnter: () => { if (routeAvailable) prefetchRoute(kind); },
-    onFocus: () => { if (routeAvailable) prefetchRoute(kind); },
+    onMouseEnter: () => prefetchRoute(kind, v.province ?? "Chefchaouen"),
+    onFocus: () => prefetchRoute(kind, v.province ?? "Chefchaouen"),
   });
 
   // Reasons that the tiles do not already show.
@@ -207,22 +206,22 @@ function VillageCard({ v, season, data }: { v: Village; season: Season; data: Da
         </div>
         <div className="trajet-btns">
           <button type="button" className={`trajet-btn${routeActive("hospital") ? " on" : ""}`}
-            aria-pressed={routeActive("hospital")} disabled={!routeAvailable} onClick={() => showRoute(v.douar_code, "hospital")} {...routeHover("hospital")}
-            title={routeAvailable ? "Tracer sur la carte l'itinéraire vers l'hôpital le plus proche (marche jusqu'à la route, puis véhicule)" : "Itinéraire détaillé disponible sur le pilote Chefchaouen"}>
+            aria-pressed={routeActive("hospital")} onClick={() => showRoute(v.douar_code, "hospital")} {...routeHover("hospital")}
+            title="Tracer sur la carte l'itinéraire vers l'hôpital le plus proche (marche jusqu'à la route, puis véhicule)">
             {I.hosp}Hôpital
           </button>
           <button type="button" className={`trajet-btn${routeActive("health") ? " on" : ""}`}
-            aria-pressed={routeActive("health")} disabled={!routeAvailable} onClick={() => showRoute(v.douar_code, "health")} {...routeHover("health")}
-            title={routeAvailable ? "Tracer sur la carte l'itinéraire vers le centre de santé le plus proche (marche jusqu'à la route, puis véhicule)" : "Itinéraire détaillé disponible sur le pilote Chefchaouen"}>
+            aria-pressed={routeActive("health")} onClick={() => showRoute(v.douar_code, "health")} {...routeHover("health")}
+            title="Tracer sur la carte l'itinéraire vers le centre de santé le plus proche (marche jusqu'à la route, puis véhicule)">
             {I.health}Santé
           </button>
           <button type="button" className={`trajet-btn${routeActive("school") ? " on" : ""}`}
-            aria-pressed={routeActive("school")} disabled={!routeAvailable} onClick={() => showRoute(v.douar_code, "school")} {...routeHover("school")}
-            title={routeAvailable ? "Tracer sur la carte l'itinéraire vers l'école primaire officielle la plus proche (marche jusqu'à la route, puis véhicule)" : "Itinéraire détaillé disponible sur le pilote Chefchaouen"}>
+            aria-pressed={routeActive("school")} onClick={() => showRoute(v.douar_code, "school")} {...routeHover("school")}
+            title="Tracer sur la carte l'itinéraire vers l'école primaire officielle la plus proche (marche jusqu'à la route, puis véhicule)">
             {I.school}École
           </button>
         </div>
-        <p className="trajet-hint">{routeAvailable ? "Cliquez pour tracer l'itinéraire sur la carte. Les temps suivent la saison choisie." : "Itinéraire détaillé disponible sur le pilote Chefchaouen ; la mesure de distance reste disponible partout."}</p>
+        <p className="trajet-hint">Cliquez pour tracer l&apos;itinéraire sur la carte. Les temps suivent la saison choisie.</p>
       </div>
       {showLegs && (
         <div className="legs1" title="Trajet vers le centre de santé : marche selon la pente jusqu'au réseau routier, puis véhicule">

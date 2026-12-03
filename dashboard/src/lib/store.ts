@@ -108,11 +108,9 @@ export function closeCard(): void { setState({ selected: null, commune: null, pi
  * route once its geometry is loaded.
  */
 export function showRoute(douar: string, kind: RouteKind): void {
-  // Detailed itinerary geometries are currently a Chefchaouen pilot layer.
   const v = state.data?.byCode.get(douar);
-  if (v?.province && v.province !== "Chefchaouen") return;
   const same = state.route?.douar === douar && state.route.kind === kind;
-  if (!same) prefetchRoute(kind);
+  if (!same) prefetchRoute(kind, v?.province ?? "Chefchaouen");
   setState({
     view: "map", selected: douar, commune: null, cardOpen: true,
     dock: { open: true, tab: "place" },

@@ -205,7 +205,7 @@ export default function MapView() {
     if (data.access) {
       accessUrlRef.current = accessUrl(s.season);
       map.addSource("access", { type: "image", url: accessUrlRef.current, coordinates: data.access.coordinates });
-      map.addLayer({ id: "access", type: "raster", source: "access", paint: { "raster-opacity": 0.55, "raster-fade-duration": 0 } });
+      map.addLayer({ id: "access", type: "raster", source: "access", paint: { "raster-opacity": 0.42, "raster-fade-duration": 0 } });
     }
     if (data.communeGeo) {
       map.addSource("communes", { type: "geojson", data: data.communeGeo as Expr });
@@ -527,7 +527,8 @@ export default function MapView() {
     if (!route || view !== "map") { routeKeyRef.current = null; clear(); return; }
     const key = `${route.douar}:${route.kind}`;
     if (routeKeyRef.current !== key) { routeKeyRef.current = key; clear(); }
-    getRoute(route.douar, route.kind, season).then((r) => {
+    const province = getState().data?.byCode.get(route.douar)?.province ?? "Chefchaouen";
+    getRoute(route.douar, route.kind, season, province).then((r) => {
       if (stale) return;
       clear();
       if (!r) {

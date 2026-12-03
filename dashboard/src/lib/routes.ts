@@ -1,6 +1,6 @@
-// « Trajet » itineraries of the douar card, built from the team's Stage 05 two-leg
-// access engine and served as static JSON layers. Each destination has its own
-// file, loaded once and only when needed.
+// « Trajet » itineraries of the douar card, built from the team's Stage 05
+// two-leg access engine. One file per province and destination, loaded once and
+// only when needed.
 import { CONFIG, type Season } from "./config";
 import type { RouteKind } from "./types";
 
@@ -32,33 +32,47 @@ interface RouteDoc {
 
 export type Route = RouteGeom & RouteSeason;
 
-const FILES: Record<RouteKind, string> = {
-  hospital: "routes-hospital.json",
-  health: "routes-health.json",
-  school: "routes-school.json",
+const PROVINCE_SLUG: Record<string, string> = {
+  "Chefchaouen": "chefchaouen",
+  "Tanger-Assilah": "tanger-assilah",
+  "M'diq-Fnideq": "mdiq-fnideq",
+  "Fahs-Anjra": "fahs-anjra",
+  "Al Hoceima": "al_hoceima",
+  "Larache": "larache",
+  "Tétouan": "tétouan",
+  "Ouezzane": "ouezzane",
 };
 
-const docs = new Map<RouteKind, Promise<RouteDoc | null>>();
+const docs = new Map<string, Promise<RouteDoc | null>>();
 
-/** Start loading one destination in the background (hover/focus/click). */
-export function prefetchRoute(kind: RouteKind): void {
-  void loadRoutes(kind);
+function slug(province: string): string {
+  return PROVINCE_SLUG[province] ?? "chefchaouen";
 }
 
-export function loadRoutes(kind: RouteKind): Promise<RouteDoc | null> {
-  let doc = docs.get(kind);
+function file(province: string, kind: RouteKind): string {
+  return `routes/${slug(province)}/${kind}.json`;
+}
+
+/** Start loading one province/destination in the background (hover/focus/click). */
+export function prefetchRoute(kind: RouteKind, province: string): void {
+  void loadRoutes(kind, province);
+}
+
+export function loadRoutes(kind: RouteKind, province: string): Promise<RouteDoc | null> {
+  const key = `${slug(province)}:${kind}`;
+  let doc = docs.get(key);
   if (!doc) {
-    doc = fetch(CONFIG.layersBase + FILES[kind])
+    doc = fetch(CONFIG.layersBase + file(province, kind))
       .then((r) => (r.ok ? (r.json() as Promise<RouteDoc>) : null))
       .catch(() => null);
-    docs.set(kind, doc);
+    docs.set(key, doc);
   }
   return doc;
 }
 
 /** Route of one douar to its nearest hospital, health centre or school for a season. */
-export async function getRoute(douar: string, kind: RouteKind, season: Season): Promise<Route | null> {
-  const d = await loadRoutes(kind);
+export async function getRoute(douar: string, kind: RouteKind, season: Season, province: string): Promise<Route | null> {
+  const d = await loadRoutes(kind, province);
   const e = d?.douars[douar];
   if (!e) return null;
   const s = e.seasons[season] ?? e.seasons.winter;

@@ -87,9 +87,8 @@ export const CONFIG = {
   } as Record<IndicatorKey, Indicator>,
   rampColors: ["#2ea078", "#f0b429", "#e8692e", "#c81e32"],
 
-  // The access-time raster is a Chefchaouen pilot layer; it stays off by default
-  // because the rest of the dashboard now covers all eight TTH provinces.
-  layers: { access: false, communes: true, health: true, hospital: true, schools: false, park: false, forest: false, rivers: false, flood: false },
+  // TTH-wide access-time raster, mosaicked from the 8 provincial Stage 05 rasters.
+  layers: { access: true, communes: true, health: true, hospital: true, schools: false, park: false, forest: false, rivers: false, flood: false },
   // Stage 05c constraint layers, loaded on first use. Protected areas and the 100-year flood zone exclude sites (D-027).
   constraintLayers: {
     park: { label: "Parc national Talassemtane", file: "constraints_protected_areas.geojson", color: "#15803d", source: "OSM" },

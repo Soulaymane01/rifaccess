@@ -45,9 +45,9 @@ Each sidebar item is a real route: `/` (dashboard), `/assistant` (RAG assistant)
 | **Dashboard** | Landing overview for the 8 TTH provinces: douar/population KPIs, seasonal exposure, service bundle, EARI mini-map, most affected communes, health and school access, investment snapshot and data confidence. |
 | **Assistant** | Streaming chat with the local RAG service: source-cited answers, deterministic/LLM mode, follow-up suggestions, conversation persistence, service health and a “Voir sur la carte” action when the answer has a map focus. |
 | **Global copilot** | A Notion-style assistant panel on every page: page-aware starter prompts, streaming answers, source chips, map actions, `Ctrl/⌘ K`, and a small **Explorer** mission tracker with a completion badge and confetti. |
-| **Isolation map** | 1,939 located douars across the 8 TTH provinces on a 3D satellite basemap, coloured by isolation score or travel time (health centre, hospital, primary school, road). 1,078 unlocated douars are kept in the inventory but not drawn. Douar and commune cards, search with location pin, confidence filter, season switch (summer / winter / heavy snow), commune boundaries and facilities. The Chefchaouen raster access surface remains available as a pilot layer (off by default). |
-| **Map measure** | Direct distance plus a terrain-aware walking estimate: samples the Copernicus DEM along the line, applies Tobler slope speed, reports D+/D−, altitude range and profile, and multiplies by a season factor calibrated from the 580 walk legs (summer ×1.00, winter ×1.50, heavy snow ×1.89 in the current data). Clearly labelled off-road; switching the dashboard season updates the estimate. |
-| **Itineraries (Trajet)** | The douar card draws the real walking + driving route to the nearest **hospital**, **health centre** or **official primary school** for the Chefchaouen pilot, where the drawable geometries are available. Walking legs are dashed orange, the driving leg is solid blue, and map labels show each leg's time and the destination. An **ambulance** (hospital/health) or **school bus** (school) follows the route and stops at the destination. For the seven other provinces, the same access times are shown and the route buttons explain that the detailed geometry is pilot-only. |
+| **Isolation map** | 1,939 located douars across the 8 TTH provinces on a 3D satellite basemap, coloured by isolation score or travel time (health centre, hospital, primary school, road). 1,078 unlocated douars are kept in the inventory but not drawn. Douar and commune cards, search with location pin, confidence filter, season switch (summer / winter / heavy snow), TTH access-time raster, commune boundaries and facilities. |
+| **Map measure** | Direct distance plus a terrain-aware walking estimate: samples the Copernicus DEM along the line, applies Tobler slope speed, reports D+/D−, altitude range and profile, and multiplies by a season factor calibrated from the TTH walk legs (summer ×1.00, winter ≈×1.50, heavy snow from the TTH service ratios). Clearly labelled off-road; switching the dashboard season updates the estimate. |
+| **Itineraries (Trajet)** | The douar card draws the real walking + driving route to the nearest **hospital**, **health centre** or **official primary school** for the 8 TTH provinces. Walking legs are dashed orange, the driving leg is solid blue, and map labels show each leg's time and the destination. An **ambulance** (hospital/health) or **school bus** (school) follows the route and stops at the destination. Route data is one file per province and destination; times match the access tables (max difference < 1.1 min in the generation gate). |
 | **Priority douars** | Full-width, map-free data workspace for all TTH douars: KPI strip, search, province/commune/level/confidence filters, sortable table with regional rank, EARI, summer/winter health times, school EARI, services, vulnerability and confidence; clicking a row unfolds the full douar profile with CSV export. |
 | **Investment scenarios** | Health-centre and primary-school plans for each TTH province, budget and threshold. The province selector scopes the 27 precomputed plans; the three objectives (efficient, balanced, equity-first) are shown as a trade-off, with before/after figures and the selected sites on the map. Selected sites are clickable on the map (★) and in the Sites tab, opening a site sheet with plan, cost, coordinates, plan benefit, screening flags and raw constraint distances. Live solving when the API is available. |
 | **Synthesis report** | Full-width decision report for the whole TTH region, one province or one commune: six headline KPIs, EARI mini-map, priority communes, three health plans with coverage and site screening (province scope), school access, assumptions, limits and sources. Print/PDF keeps a compact A4 layout. |
@@ -87,7 +87,7 @@ Built from the province handoff packages and Stage 05 working files. Values are 
 |---|---|---|
 | `communes.geojson` | `data/interim/osm/tth_communes.gpkg` (146 TTH polygons, simplified) | 129 rural communes in R1; 17 urban polygons kept as context, not analysed |
 | `facilities.geojson` | `data/interim/facilities_tth.parquet` (all located facilities) | 1,282 located facilities across the 8 provinces |
-| `access_health_winter.png`, `access_health_summer.png`, `access_health.json` | `data/interim/rasters/chefchaouen_access_health_{winter_moderate,summer}.tif` | Chefchaouen pilot raster only; off by default, labelled in the legend |
+| `access_health_winter.png`, `access_health_summer.png`, `access_health.json` | mosaic of the 8 `data/interim/rasters/<province>_access_health_{winter_moderate,summer}.tif` (EPSG:32630, 90 m) | TTH-wide access surface, same 0/15/30/60/120/240 min palette |
 | `season_times.csv` | `douars_access_<province>.parquet` — summer and severe-winter times per service | 3,017 TTH douars, 8 provinces |
 | `health_legs.csv` | `douars_access_<province>.parquet` — walk and drive legs to the health centre | 3,017 TTH douars; legs sum to the total |
 | `severe_summary.json` | Same files — population beyond 60 min per season | 924,160 located people; 34,400 summer / 101,810 winter / 165,201 severe |
@@ -95,13 +95,15 @@ Built from the province handoff packages and Stage 05 working files. Values are 
 | `tth/r1_villages.csv`, `tth/r1_communes.csv` | Concatenation of the 8 province handoffs, with regional ranks | 3,017 douars, 129 rural communes |
 | `tth/r2_plans.csv`, `tth/r2_sites.csv`, `tth/school_plans.csv`, `tth/school_sites.csv` | Concatenation of the 8 province scenario packages | 216 health plans, 189 health sites, 216 school plans, 376 school sites |
 | `tth/manifest.json` | Aggregated TTH headline (coverage, EARI, pooled M1, 8M/60 health and 4M/30 school snapshots) | 8 provinces, 3,017 douars |
-| `routes-hospital.json`, `routes-health.json`, `routes-school.json` | Stage 05 two-leg engine — drawable `w1` walk / `d` drive / `w2` walk geometries | **Chefchaouen pilot only** (580 located douars × 3 destinations); buttons are disabled elsewhere |
+| `routes/<province>/<kind>.json` | Stage 05 two-leg engine — drawable `w1` walk / `d` drive / `w2` walk geometries, one file per province and destination | 24 files, 1,939 located douars × 3 destinations; generation gate matches the access tables (max < 1.1 min) |
 | `constraints_protected_areas.geojson`, `constraints_forest.geojson`, `constraints_rivers.geojson`, `flood_zones.png/json` | `data/interim/chefchaouen_constraints.gpkg`, JRC flood crop | Chefchaouen pilot map overlays (off by default) |
 
 Rebuild the TTH layers from the repository root with:
 
 ```bash
-.venv/bin/python scripts/build_tth_frontend_layers.py
+.venv/bin/python scripts/build_tth_frontend_layers.py   # handoff, communes, facilities, seasonal tables, constraints
+.venv/bin/python scripts/build_tth_routes.py            # 24 route files, one per province and destination
+.venv/bin/python scripts/build_tth_access_rasters.py    # TTH access mosaic (summer / winter)
 ```
 
 The long-term fix is still to add the summer, severe-winter and walk/drive columns to the handoff
@@ -210,11 +212,12 @@ The map mounts on the map and scenario routes; the priority-douars page is a ded
 ## Known limitations
 
 - The isolation score exists for winter only; the season switch changes travel times, not the score.
-- No access surface for severe winter (only summer and winter rasters exist).
+- The access surface exists for summer and moderate winter only; the severe-snow toggle shows the moderate-winter surface, labelled as such.
 - Some douars lack summer / severe-winter values for health, school or college (version differences in the working files).
 - The map needs internet access; prepare screenshots or a recording as an offline fallback for demos.
 - R3 (mobile convoy) is not implemented — optional, outside the critical path.
-- 212 Chefchaouen douars (85,688 people) and 1,078 region-wide douars have no coordinates. They are excluded from the map and access indicators and reported separately; they are never imputed.
+- The protected-area, forest, river and flood polygon overlays remain Chefchaouen pilot layers; the candidate-site flags used by scenarios are TTH-wide.
+- 1,078 TTH douars (458,303 people; including the 212 Chefchaouen douars) have no coordinates. They are excluded from the map and access indicators and reported separately; they are never imputed.
 
 ## Open questions
 
