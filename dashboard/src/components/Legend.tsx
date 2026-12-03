@@ -33,7 +33,7 @@ export default function LegendContent() {
 
   const indSeason = ind.winterOnly ? "hiver" : SEASON_NAME[season];
   const note = `Ronds : un rond par douar, coloré selon « ${ind.label.toLowerCase()} » (${indSeason}), taille selon la population ; rond pâle = position peu fiable.`
-    + (access ? ` Fond : temps de trajet jusqu'au centre de santé le plus proche, calculé tous les 90 m par le moteur d'accès (étape 05), ${season === "summer" ? "en été" : "en hiver modéré"}${season === "severe" ? " (il n'existe pas de carte pour la neige forte)" : ""}.` : "")
+    + (access ? ` Fond raster : couche pilote Chefchaouen uniquement, temps jusqu'au centre de santé le plus proche calculé tous les 90 m par le moteur d'accès (étape 05), ${season === "summer" ? "en été" : "en hiver modéré"}${season === "severe" ? " (pas de carte neige forte)" : ""}.` : "")
     + ` Seuil de politique : ${CONFIG.thresholdMin} min en hiver jusqu'au centre de santé.`;
 
   const rows: Array<{ k: LayerKey; label: string; icon: ReactNode; show: boolean }> = [
@@ -63,7 +63,7 @@ export default function LegendContent() {
       {access && (
         <div className="lg-sec">
           <div className="lg-row first">
-            <span className="n">Fond : temps au centre de santé</span>
+            <span className="n">Fond raster · pilote Chefchaouen</span>
             <Switch on={layers.access} label="Afficher le fond des temps d'accès" onChange={(on) => setLayer("access", on)} />
           </div>
           {layers.access && (

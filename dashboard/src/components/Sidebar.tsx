@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { setState, useUI } from "@/lib/store";
 import { Logo, SidebarIcon, type SidebarIconName } from "./icons";
 
 type NavItem = { href: string; label: string; icon: SidebarIconName };
@@ -20,7 +19,6 @@ const STORAGE_KEY = "rifaccess-sidebar-collapsed";
 
 export default function Sidebar() {
   const pathname = usePathname();
-  const copilotOpen = useUI((s) => s.copilotOpen);
   const [collapsed, setCollapsed] = useState(false);
 
   // Restore the preference once. The inline script in layout.tsx applies the
@@ -64,19 +62,6 @@ export default function Sidebar() {
       </nav>
 
       <div className="side-bottom">
-        {currentPath !== "/assistant" && (
-          <button
-            type="button"
-            className={`side-ai${copilotOpen ? " on" : ""}`}
-            onClick={() => setState({ copilotOpen: true })}
-            aria-label="Ouvrir l'assistant RifAccess"
-            title="Assistant RifAccess (⌘K)"
-          >
-            <span className="nav-ico"><SidebarIcon name="assistant" /></span>
-            <span className="side-ai-label">Assistant IA</span>
-            <span className="side-ai-kbd">⌘K</span>
-          </button>
-        )}
         <Link href="/method" className={`side-help${active("/method") ? " on" : ""}`} aria-current={active("/method") ? "page" : undefined} title="Méthode, sources, limites et hypothèses">
           <span className="nav-ico"><SidebarIcon name="help" /></span>
           <span className="help-label">Aide &amp; méthodologie</span>

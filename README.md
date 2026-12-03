@@ -114,10 +114,10 @@ make db-check       # verify table row counts
 | Capacity diagnostic | No beds/staff/classrooms; relative health pressure table + selected-site pressure (`docs/capacity.md`) |
 | Engineering evidence | Model-family comparisons, MCLP vs greedy/p-median/M2 ranking, executed notebooks (`docs/engineering-evidence.md`) |
 | Handoff package | Stable CSV/JSON contract for the dashboard/API in `output/handoff/` (schema v1.6.0, health + school, primary-age demand, EARI/equity/constraints, explicit unlocated counts) |
-| Platform API | PostGIS + FastAPI, 15 endpoints, 27 health + 27 school plans, regional M1; Docker stack documented in `docs/platform-handoff.md` |
+| Platform API | PostGIS + FastAPI, TTH-wide douars/communes, **216 health + 216 school plans** (27 per province), pooled TTH M1; Docker stack documented in `docs/platform-handoff.md` |
 | Final report draft | `docs/final-report.md`: findings, trade-off, limits and 10-minute pitch outline |
 | System report | `docs/system-report.md`: data flow, both ML models, decision layer, validation and improvement roadmap |
-| TTH ML Phase B + C | 7 new provinces, **3,395 candidate sites**, pooled TTH M1, per-province R1/M2/R2/schools/EARI/capacity and **7 complete handoff packages** in `output/handoff/<slug>/`. Al Hoceima HCP attributes were repaired for 355/429 located douars; the remaining 74 keep genuine NaN. See [`docs/tth-ml-scaleup.md`](docs/tth-ml-scaleup.md) |
+| TTH ML Phase B + C | 8 provinces, **3,906 candidate sites**, pooled TTH M1, per-province R1/M2/R2/schools/EARI/capacity and **8 handoff packages** (Chefchaouen at the root, 7 in `output/handoff/<slug>/`). Al Hoceima HCP attributes were repaired for 355/429 located douars; the remaining 74 keep genuine NaN. See [`docs/tth-ml-scaleup.md`](docs/tth-ml-scaleup.md) |
 
 The two data facts that matter most:
 
@@ -184,6 +184,6 @@ See **`docs/plan/rifaccess-plan.md`** and **`docs/visuals/rifaccess-plan.png`**.
 
 ## Status
 
-**Data foundation:** done. **Access engine:** Chefchaouen pilot done. **M1:** baseline + desk validation done. **M2 + R2:** done for Chefchaouen. **Sensitivity + handoff:** done. **School siting:** done with the official 151 schools, HCP 7–12 demand and school EARI (same tier-agnostic matrix). **Constraints:** protected area + JRC 100-year flood excluded; forest/river/500-year flood flagged. **Capacity:** relative pressure diagnostic added; real beds/staff/classrooms are still missing. **PostGIS/API:** verified end-to-end (73 passed, 1 skipped). **Engineering evidence:** model/algorithm comparisons + executed notebooks. **Next:** dashboard alignment to 1.5 (Rim), HCP data response, final pitch.
+**Data foundation:** done. **Access engine:** all 8 TTH provinces done (3,017 douars, 1,939 located). **M1:** pooled TTH model + per-province desk validation done. **M2 + R2:** done for the 8 provinces. **Sensitivity + handoff:** done. **School siting:** done with the official schools, HCP 7–12 demand and school EARI per province (same tier-agnostic matrix). **Constraints:** protected area + JRC 100-year flood excluded; forest/river/500-year flood flagged. **Capacity:** relative pressure diagnostic added; real beds/staff/classrooms are still missing. **PostGIS/API:** TTH-wide, verified end-to-end. **Dashboard:** TTH-wide region, province/commune scopes, 3,017 douars. **Next:** HCP data response, field validation and final pitch.
 
-The research core and PostGIS/API stack are complete for the pilot. What remains is dashboard alignment, capacity/tenure data and field validation — not more model tuning.
+The research core and PostGIS/API stack are complete for the TTH region. What remains is capacity/tenure data, field validation and the final pitch — not more model tuning.

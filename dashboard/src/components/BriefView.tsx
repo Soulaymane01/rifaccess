@@ -23,8 +23,10 @@ function primaryAge(v: Village): number {
 /** Screening of a plan's proposed sites against the Stage 05c constraints (flood, protected area, forest, river). */
 function SiteCheck({ plan, d, data }: { plan: Plan; d: ScenData; data: DataBundle }) {
   const sites = d.sites.filter((s) => s.plan_id === plan.plan_id);
-  if (!sites.length || !data.siteConstraints.size) return <span className="muted">–</span>;
-  const flags = sites.map((s) => siteFlags(data.siteConstraints.get(String(s.site_id))));
+  if (!sites.length) return <span className="muted">–</span>;
+  const flags = sites.map((s) => siteFlags(
+    data.siteConstraints.get(`${s.province}:${s.site_id}`) ?? data.siteConstraints.get(String(s.site_id)) ?? s,
+  ));
   const warn = flags.filter((f) => f.some((x) => x.level === "warn"));
   const info = [...new Set(flags.flat().filter((x) => x.level === "info").map((x) => x.text.split(" à ")[0]))];
   const clean = sites.length - warn.length;
@@ -40,9 +42,9 @@ function SiteCheck({ plan, d, data }: { plan: Plan; d: ScenData; data: DataBundl
 }
 
 /**
- * "Et l'école ?" — primary-school access (official 151 MENPS schools, contract 1.4.0) and the school scenarios.
- * Province figures come straight from school_plans.csv; the fallback for a single commune uses the
- * routed official-school times in the contract. The current 30-min baseline is 62.6 % / 13,383 children.
+ * "Et l'école ?" — primary-school access from the official MENPS schools of each province
+ * (contract 1.4.0) and the school scenarios. Province figures come from school_plans.csv;
+ * the fallback for a commune uses the routed official-school times in the contract.
  */
 function SchoolBlock({ data, vs, commune, sd }: { data: DataBundle; vs: Village[]; commune?: string; sd?: ScenData }) {
   const sc = CONFIG.scenarios.school, thr = sc.defaults.threshold, bud = sc.defaults.budget;
@@ -70,8 +72,10 @@ function SchoolBlock({ data, vs, commune, sd }: { data: DataBundle; vs: Village[
           <div><b>{here.length ? "Oui" : "Non"}</b><span>{here.length
             ? `site d'école proposé ici à ${fmtMAD(bud)} (plan ${here.map((p) => CONFIG.objectives[p.objective].label.toLowerCase()).join(", ")})`
             : `aucun des trois plans école ne propose de site ici à ${fmtMAD(bud)}`}</span></div>
-        ) : (
+        ) : plans.length ? (
           <div><b>+{fmt(eff?.children_reached)} / +{fmt(eq?.vulnerable_children_newly_covered)}</b><span>enfants rapprochés à {fmtMAD(bud)} : plan efficace / dont double désavantage, plan équité</span></div>
+        ) : (
+          <div><b>–</b><span>Choisissez une province pour afficher les scénarios école.</span></div>
         )}
       </div>
       {!commune && left != null && <p className="bn">Même à {fmtMAD(maxB)}, <b>{fmt(left)} enfants</b> restent au-delà de {thr} min : il faut aussi du transport scolaire.</p>}
@@ -81,27 +85,34 @@ function SchoolBlock({ data, vs, commune, sd }: { data: DataBundle; vs: Village[
 
 export default function BriefView() {
   const data = useUI((s) => s.data)!;
-  const focus = useUI((s) => s.brief.commune);
+  const brief = useUI((s) => s.brief);
+  const province = brief.province;
+  const focus = brief.commune;
   const scen = useUI((s) => s.scen);
   const t = CONFIG.thresholdMin;
 
   // The "what to do" block uses the health scenarios; "Et l'école ?" uses the school scenarios.
+  // Plans are per province, so the TTH-wide brief only loads them after a province is chosen.
   useEffect(() => {
+    if (!province) return;
     for (const type of ["health", "school"] as const) {
-      if (scen.data[type]) continue;
-      loadScenarios(type, data.source)
+      if (scen.data[type]?.province === province) continue;
+      loadScenarios(type, data.source, province)
         .then((d) => setState((s) => ({ scen: { ...s.scen, data: { ...s.scen.data, [type]: d } } })))
         .catch((err) => console.warn("Scénarios introuvables :", err));
     }
-  }, [scen.data.health, scen.data.school, data.source]);
+  }, [province, data.source, scen.data.health, scen.data.school]);
 
   const commune = focus ? data.communeByCode.get(focus) : undefined;
-  const vs = data.villages.filter((v) => !focus || v.commune_code === focus);
+  const provinceSummary = province ? data.provinces.find((p) => p.province === province) : undefined;
+  const vs = data.villages.filter((v) => (!province || v.province === province) && (!focus || v.commune_code === focus));
   const pop = sum(vs.map((v) => v.population)) || 1;
   const beyondW = sum(vs.filter((v) => (v.time_health_winter_min as number) > t).map((v) => v.population));
   const beyondS = sum(vs.filter((v) => (v.time_health_summer_min as number) > t).map((v) => v.population));
   const sev = data.severeSummary;
-  const severe = !focus && sev ? sev.pop_beyond_60.severe : null;
+  const severe = sev ? (province || focus
+    ? sum(vs.filter((v) => Number(v.time_health_severe_min) > t).map((v) => v.population))
+    : sev.pop_beyond_60.severe) : null;
   const abi = sum(vs.map((v) => v.abi_total));
   const top20 = vs.filter((v) => v.eari_top20 === 1).length;
   const hi = vs.filter((v) => v.geolocation_confidence === "high").length;
@@ -112,9 +123,19 @@ export default function BriefView() {
   const generated = data.manifest.generated_at ? new Date(data.manifest.generated_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : null;
   const sourceLabel = data.source === "api" ? "API PostGIS" : "Fichiers handoff";
   const headline = (data.manifest.headline ?? {}) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-  const unlocated = Number(headline.r1_douars_unlocated ?? 212);
-  const communes = useMemo(() => [...data.communes].sort((a, b) => a.commune_name_fr.localeCompare(b.commune_name_fr, "fr")), [data]);
-  const topCommunes = useMemo(() => [...data.communes].sort((a, b) => a.r1_priority_rank - b.r1_priority_rank).slice(0, 6), [data.communes]);
+  const unlocated = focus
+    ? [...data.byCode.values()].filter((v) => v.commune_code === focus && (v.lat == null || v.lon == null)).length
+    : province ? (provinceSummary?.unlocated ?? 0)
+      : Number(headline.r1_douars_unlocated ?? data.provinces.reduce((s, p) => s + p.unlocated, 0));
+  const communes = useMemo(() => [...data.communes]
+    .filter((c) => !province || c.province === province)
+    .sort((a, b) => a.commune_name_fr.localeCompare(b.commune_name_fr, "fr")), [data.communes, province]);
+  const topCommunes = useMemo(() => {
+    const list = [...data.communes].filter((c) => !province || c.province === province);
+    return list
+      .sort((a, b) => (Number(b.population_beyond_60_winter) || 0) - (Number(a.population_beyond_60_winter) || 0))
+      .slice(0, 6);
+  }, [data.communes, province]);
   const topBeyond = sum(topCommunes.map((c) => c.population_beyond_60_winter));
 
   // School KPI / card, using primary-age children so the province figures match the contract.
@@ -128,27 +149,39 @@ export default function BriefView() {
   const hc = CONFIG.scenarios.health;
   const budget = scen.type === "health" ? scen.budget : hc.defaults.budget;
   const thr = scen.type === "health" ? scen.threshold : hc.defaults.threshold;
-  const d = scen.data.health;
-  const plans = plansFor(d, budget, thr);
+  const d = province && scen.data.health?.province === province ? scen.data.health : undefined;
+  const schoolData = province && scen.data.school?.province === province ? scen.data.school : undefined;
+  const plans = d ? plansFor(d, budget, thr) : [];
   const inCommune = commune && d ? plans.filter((p) => d.sites.some((s) => s.plan_id === p.plan_id && s.commune_code === commune.commune_code)) : [];
   const maxBudget = Math.max(...hc.budgets);
   const atMax = d ? plansFor(d, maxBudget, thr) : [];
   const maxLeft = atMax.length ? Math.min(...atMax.map((p) => Number(p.uncovered_pop_after))) : null;
-  const scopeTitle = commune ? `Commune de ${commune.commune_name_fr}` : "Province de Chefchaouen";
+  const scopeTitle = commune ? `Commune de ${commune.commune_name_fr}` : province ? `Province de ${province}` : "Région Tanger-Tétouan-Al Hoceima";
   const scopeSub = commune
-    ? `${fmt(commune.douars)} douars · ${fmt(pop)} habitants${commune.r1_priority_rank ? ` · priorité R1 ${commune.r1_priority_rank}/${data.communes.length}` : ""}`
-    : `${fmt(data.communes.length)} communes rurales · ${fmt(pop)} habitants localisés`;
+    ? `${fmt(commune.douars)} douars · ${fmt(pop)} habitants${commune.regional_priority_rank ? ` · priorité TTH ${fmt(commune.regional_priority_rank)}/${data.communes.length}` : ""}`
+    : province
+      ? `${fmt(provinceSummary?.douars ?? vs.length)} douars · ${fmt(provinceSummary?.located ?? vs.length)} localisés · ${fmt(provinceSummary?.unlocated ?? 0)} sans coordonnées`
+      : `${data.provinces.length} provinces · ${fmt(data.communes.length)} communes rurales · ${fmt(pop)} habitants localisés`;
+  const regionHealthBase = (headline.r2_base_8m_60min ?? null) as Record<string, any> | null; // eslint-disable-line @typescript-eslint/no-explicit-any
 
   return (
     <section className="brief brief-only" id="brief">
       <div className="brief-inner">
         <div className="brief-tools no-print">
           <label>Périmètre
-            <select value={focus} onChange={(e) => setState({ brief: { commune: e.target.value } })}>
-              <option value="">Toute la province (pilote)</option>
-              {communes.map((c) => <option key={c.commune_code} value={c.commune_code}>{c.commune_name_fr}</option>)}
+            <select value={province} onChange={(e) => setState({ brief: { province: e.target.value, commune: "" } })}>
+              <option value="">Toute la région TTH</option>
+              {data.provinces.map((p) => <option key={p.province} value={p.province}>{p.province}</option>)}
             </select>
           </label>
+          {province && (
+            <label>Commune
+              <select value={focus} onChange={(e) => setState({ brief: { province, commune: e.target.value } })}>
+                <option value="">Toute la province</option>
+                {communes.map((c) => <option key={c.commune_code} value={c.commune_code}>{c.commune_name_fr}</option>)}
+              </select>
+            </label>
+          )}
           <div className="brief-tools-actions">
             <Link href="/douars" className="dash-btn ghost">Douars prioritaires →</Link>
             <button type="button" className="dash-btn" onClick={() => window.print()}>🖨 Imprimer / PDF</button>
@@ -179,7 +212,7 @@ export default function BriefView() {
             <article className="dash-kpi">
               <span className="dash-kpi-l">Population rurale</span>
               <b>{fmt(pop)}</b>
-              <small>{commune ? `${fmt(commune.douars)} douars de la commune` : `${fmt(data.communes.length)} communes · population localisée`}</small>
+              <small>{commune ? `${fmt(commune.douars)} douars de la commune` : province ? `${fmt(provinceSummary?.douars ?? vs.length)} douars de la province · population localisée` : `${data.provinces.length} provinces · ${fmt(data.communes.length)} communes rurales · population localisée`}</small>
             </article>
             <article className="dash-kpi hot">
               <span className="dash-kpi-l">Plus de {t} min · santé</span>
@@ -214,17 +247,17 @@ export default function BriefView() {
                 <div><h2>Où se trouve l&apos;enclavement</h2><p>Indice EARI · {fmt(vs.length)} douars {commune ? "de la commune" : "localisés"}</p></div>
                 <span className="brief-chip">Carte</span>
               </div>
-              <MiniMap data={data} focus={focus} onPick={(c) => setState({ brief: { commune: c } })} />
+              <MiniMap data={data} province={province || undefined} focus={focus} onPick={(c) => setState({ brief: { province, commune: c } })} />
               <div className="mlg">
                 <span>EARI 0</span><span className="mlg-grad" /><span>100</span>
                 {top20 > 0 && <span><i className="mlg-ring" />{fmt(top20)} douar{top20 > 1 ? "s" : ""} prioritaire{top20 > 1 ? "s" : ""} (top 20 %)</span>}
               </div>
-              <p className="brief-map-note">{fmt(unlocated)} douars de la province sans coordonnées ne sont pas cartographiés.</p>
+              <p className="brief-map-note">{fmt(unlocated)} douars {commune ? "de la commune" : province ? "de la province" : "de la région"} sans coordonnées ne sont pas cartographiés.</p>
             </section>
 
             <section className="brief-card brief-prio">
               <div className="brief-card-head">
-                <div><h2>{commune ? "Douars les plus isolés" : "Communes prioritaires (R1)"}</h2><p>{commune ? `Rang EARI · ${fmt(vs.length)} douars` : `Classement R1 · ${fmt(data.communes.length)} communes`}</p></div>
+                <div><h2>{commune ? "Douars les plus isolés" : province ? "Communes prioritaires (province)" : "Communes prioritaires (TTH)"}</h2><p>{commune ? `Rang EARI · ${fmt(vs.length)} douars` : `Top 6 · ${fmt(communes.length)} communes`}</p></div>
                 <span className="brief-chip">Priorité</span>
               </div>
               <div className="brief-table-wrap">
@@ -248,13 +281,13 @@ export default function BriefView() {
                   <table className="bt brief-table">
                     <thead><tr><th>#</th><th>Commune</th><th className="num">Douars</th><th className="num">Hab. &gt; {t} min</th><th className="num">Couv. ❄</th><th className="num">EARI moy.</th><th className="num">◆</th></tr></thead>
                     <tbody>
-                      {topCommunes.map((c) => (
+                      {topCommunes.map((c, i) => (
                         <tr key={c.commune_code} className="brief-commune-row" tabIndex={0}
-                          onClick={() => setState({ brief: { commune: c.commune_code } })}
-                          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setState({ brief: { commune: c.commune_code } }); } }}
+                          onClick={() => setState({ brief: { province: c.province ?? province, commune: c.commune_code } })}
+                          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setState({ brief: { province: c.province ?? province, commune: c.commune_code } }); } }}
                           title={`Afficher la fiche de ${c.commune_name_fr}`}>
-                          <td>{c.r1_priority_rank}</td>
-                          <td>{c.commune_name_fr} <span className="brief-row-arrow">→</span></td>
+                          <td>{i + 1}</td>
+                          <td><b>{c.commune_name_fr}</b><small>{c.province}</small> <span className="brief-row-arrow">→</span></td>
                           <td className="num">{fmt(c.douars)}</td>
                           <td className="num">{fmt(c.population_beyond_60_winter)}</td>
                           <td className="num">{fmt(c.pct_covered_60_winter)} %</td>
@@ -270,7 +303,7 @@ export default function BriefView() {
               <Services vs={vs} />
               {dd.n > 0 && <p className="bn">◆ <b>{fmt(dd.n)} douar{dd.n > 1 ? "s" : ""} ({fmt(dd.pop)} hab.)</b> cumulent forte vulnérabilité et fort isolement (EARI) : le groupe « double désavantage » des scénarios santé.</p>}
               {commune ? (
-                <p className="bn">Priorité R1 : {commune.r1_priority_rank}/{data.communes.length} · {fmt(commune.pct_covered_60_winter)} % de la population à moins de {t} min en hiver.</p>
+                <p className="bn">Priorité TTH : {commune.regional_priority_rank ?? commune.r1_priority_rank}/{data.communes.length} · priorité provinciale {commune.r1_priority_rank}/{data.communes.filter((x) => x.province === commune.province).length} · {fmt(commune.pct_covered_60_winter)} % de la population à moins de {t} min en hiver.</p>
               ) : (
                 <p className="bn muted">Cliquez sur une commune pour ouvrir sa fiche.</p>
               )}
@@ -279,10 +312,40 @@ export default function BriefView() {
 
           <section className="brief-card brief-invest">
             <div className="brief-card-head">
-              <div><h2>Que faire : trois options d&apos;investissement</h2><p>{fmtMAD(budget)} · seuil {thr} min · centres de santé</p></div>
+              <div><h2>Que faire : trois options d&apos;investissement</h2><p>{province ? `${fmtMAD(budget)} · seuil ${thr} min · centres de santé` : `Agrégat 8 provinces · ${fmtMAD(budget)} · seuil ${thr} min · centres de santé`}</p></div>
               <span className="brief-chip">Scénarios</span>
             </div>
-            {plans.length ? (
+            {!province ? (
+              regionHealthBase ? (
+                <>
+                  <div className="brief-table-wrap">
+                    <table className="bt brief-table brief-invest-table">
+                      <thead>
+                        <tr><th>Plan</th><th className="num">Atteintes</th><th className="num">dont ◆</th><th className="num">Gain couv.</th><th className="num">Sites</th><th>Périmètre</th></tr>
+                      </thead>
+                      <tbody>
+                        {(["efficient", "balanced", "equity_first"] as const).map((o) => {
+                          const p = regionHealthBase[o] || {};
+                          return (
+                            <tr key={o}>
+                              <td><b>{CONFIG.objectives[o].label}</b><small className="brief-plan-hint">{CONFIG.objectives[o].hint}</small></td>
+                              <td className="num">+{fmt(p.people_reached)}</td>
+                              <td className="num">{p.vulnerable_newly_covered ? `+${fmt(p.vulnerable_newly_covered)}` : "0"}</td>
+                              <td className="num">+{fmt(p.coverage_gain_pp, 1)} pts</td>
+                              <td className="num">{fmt(p.sites)}</td>
+                              <td><span className="muted">8 provinces</span></td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="bn">
+                    Agrégat des 8 provinces au budget 8 M MAD et au seuil 60 min. Choisissez une province pour afficher les sites, les communes concernées et le contrôle terrain.
+                  </p>
+                </>
+              ) : <p className="bn">Agrégat régional indisponible.</p>
+            ) : plans.length ? (
               <>
                 <div className="brief-table-wrap">
                   <table className="bt brief-table brief-invest-table">
@@ -318,7 +381,7 @@ export default function BriefView() {
           </section>
 
           <div className="brief-stack">
-            <SchoolBlock data={data} vs={vs} commune={commune?.commune_code} sd={scen.data.school} />
+            <SchoolBlock data={data} vs={vs} commune={commune?.commune_code} sd={schoolData} />
             <section className="brief-card brief-notes">
               <div className="brief-card-head">
                 <div><h2>Hypothèses &amp; limites</h2><p>Ce que l&apos;outil dit et ne dit pas</p></div>
@@ -333,7 +396,7 @@ export default function BriefView() {
           </div>
 
           <footer className="brief-footer">
-            <span>Sources : HCP RGPH 2024 · écoles officielles MENPS (151) · OpenStreetMap · Copernicus DEM 30 m · WorldPop 2024 · ERA5.</span>
+            <span>Sources : HCP RGPH 2024 · écoles officielles MENPS (par province) · OpenStreetMap · Copernicus DEM 30 m · WorldPop 2024 · ERA5.</span>
             <span>{fmt(hiPct, 1)} % des douars de ce périmètre ont une géolocalisation de confiance haute · contrat v{data.manifest.schema_version}{generated ? ` · ${generated}` : ""}.</span>
             <span>Outil d&apos;aide à la décision : il explique, le décideur choisit.</span>
           </footer>

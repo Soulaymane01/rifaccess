@@ -5,7 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "RifAccess — Dashboard",
-  description: "Indice d'accès rural : mesurer l'enclavement des douars et comparer les options d'investissement (pilote Chefchaouen).",
+  description: "Indice d'accès rural : mesurer l'enclavement des douars et comparer les options d'investissement dans les 8 provinces TTH.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -14,7 +14,7 @@ interface Progress {
 }
 
 const MAP_PROMPTS = [
-  "Quels douars sont prioritaires autour de Chefchaouen ?",
+  "Quels douars sont prioritaires dans la région TTH ?",
   "Combien de douars sont non localisés ?",
   "Quelles contraintes ont les sites R2 ?",
 ];
