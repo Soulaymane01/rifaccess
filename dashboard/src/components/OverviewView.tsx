@@ -101,11 +101,11 @@ export default function OverviewView() {
       <main className="dash-wrap">
         <header className="dash-head">
           <div>
-            <div className="dash-kicker">RifAccess · Pilote Chefchaouen</div>
+            <div className="dash-kicker">RifAccess · Région TTH</div>
             <h1>Dashboard</h1>
             <p>
-              Vue d&apos;ensemble de l&apos;enclavement rural : {fmt(totalDouars)} douars, {fmt(data.communes.length)} communes,
-              et ce que l&apos;éloignement coûte aux habitants pour atteindre les services essentiels.
+              Vue d&apos;ensemble de l&apos;enclavement rural : {fmt(totalDouars)} douars, {fmt(data.communes.length)} communes rurales
+              dans {fmt(data.provinces.length)} provinces, et ce que l&apos;éloignement coûte aux habitants pour atteindre les services essentiels.
             </p>
           </div>
           <div className="dash-head-side">
@@ -123,7 +123,7 @@ export default function OverviewView() {
 
         <section className="dash-kpis" aria-label="Indicateurs clés">
           <article className="dash-kpi">
-            <span className="dash-kpi-l">Douars du pilote</span>
+            <span className="dash-kpi-l">Douars TTH</span>
             <b>{fmt(totalDouars)}</b>
             <small><strong>{fmt(locatedDouars)}</strong> localisés · <strong>{fmt(unlocatedDouars)}</strong> sans coordonnées</small>
           </article>
@@ -249,7 +249,7 @@ export default function OverviewView() {
                 <tbody>
                   {topCommunes.map((c) => (
                     <tr key={c.commune_code}>
-                      <td><b>{c.commune_name_fr}</b></td>
+                      <td><b>{c.commune_name_fr}</b><small>{c.province}</small></td>
                       <td className="num">{fmt(c.population_beyond_60_winter)}</td>
                       <td className="num">{fmt(c.pct_covered_60_winter == null ? null : 100 - c.pct_covered_60_winter, 1)} %</td>
                       <td className="num">{fmt(c.mean_eari, 1)}</td>

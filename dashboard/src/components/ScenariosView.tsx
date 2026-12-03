@@ -49,13 +49,13 @@ function LiveForm({ scen }: { scen: UIState["scen"] }) {
     if (!(b > 0) || !(t >= 15 && t <= 240)) { setScen({ liveMsg: "Budget > 0 et seuil entre 15 et 240 min." }); return; }
     setScen({ liveMsg: "⏳ Calcul en cours (jusqu'à ~15 s par plan)…", loading: true });
     try {
-      const res = await solveLive(b, t, hc);
+      const res = await solveLive(b, t, hc, scen.province);
       setScen({ live: { ...res, budget: b, threshold: t, hc }, mode: "live", loading: false,
         liveMsg: `✓ Calculé en direct : ${fmtMAD(b)}, seuil ${t} min${hc ? ", douars haute confiance" : ""}.` });
     } catch (err) {
       const status = err instanceof HttpError ? err.status : 0;
       setScen({ mode: "pre", loading: false, liveMsg: status === 503
-        ? "⚠ Le serveur ne peut pas calculer en direct : il lui manque la matrice des temps site → douar (data/interim/chefchaouen_site_douar_times.parquet). Les plans précalculés restent affichés."
+        ? `⚠ Le serveur ne peut pas calculer en direct pour ${scen.province} : la matrice des temps site → douar de cette province est absente. Les plans précalculés restent affichés.`
         : `⚠ Calcul impossible (${(err as Error).message}). Les plans précalculés restent affichés.` });
     }
   };
@@ -92,15 +92,16 @@ export default function ScenariosView() {
   const setScen = (p: Partial<UIState["scen"]>) => setState((s) => ({ scen: { ...s.scen, ...p } }));
   const canLive = data.source === "api" && scen.type === "health";
 
-  // Load the plans of the selected equipment type.
+  // Load the plans of the selected equipment type and province.
   useEffect(() => {
-    if (scen.data[scen.type]) return;
+    if (scen.data[scen.type]?.province === scen.province) return;
     let alive = true;
-    loadScenarios(scen.type, data.source)
+    setError(null);
+    loadScenarios(scen.type, data.source, scen.province)
       .then((d) => { if (alive) setState((s) => ({ scen: { ...s.scen, data: { ...s.scen.data, [scen.type]: d } } })); })
       .catch((err: Error) => alive && setError(`Scénarios introuvables : ${err.message}`));
     return () => { alive = false; };
-  }, [scen.type, data.source]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [scen.type, scen.province, data.source]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Let the map controls step aside when the sidebar is open.
   useEffect(() => {
@@ -108,13 +109,28 @@ export default function ScenariosView() {
     return () => document.body.classList.remove("dock-open");
   }, [dockOpen]);
 
-  const live = scen.mode === "live" && scen.live && scen.type === "health" ? scen.live : null;
-  const plans = live ? live.plans : plansFor(scen.data[scen.type], scen.budget, scen.threshold);
+  const live = scen.mode === "live" && scen.live && scen.type === "health" && scen.live.province === scen.province ? scen.live : null;
+  const scenData = scen.data[scen.type]?.province === scen.province ? scen.data[scen.type] : undefined;
+  const plans = live ? live.plans : plansFor(scenData, scen.budget, scen.threshold);
   const sel = plans.find((p) => p.objective === scen.objective) || plans[1] || plans[0];
-  const siteList = live ? live.sites : scen.data[scen.type]?.sites ?? [];
+  const siteList = live ? live.sites : scenData?.sites ?? [];
   const sites = sel ? siteList.filter((s) => s.plan_id === sel.plan_id) : [];
   const selectedSite = sites.find((s) => s.site_id === scen.selectedSite);
-  const selectedConstraint = selectedSite ? data.siteConstraints.get(String(selectedSite.site_id)) : undefined;
+  const selectedConstraint = selectedSite
+    ? (data.siteConstraints.get(`${selectedSite.province}:${selectedSite.site_id}`) ?? data.siteConstraints.get(String(selectedSite.site_id)) ?? selectedSite)
+    : undefined;
+  const provinceCandidates = (() => {
+    const seen = new Set<string>();
+    const rows: Row[] = [];
+    for (const k of data.siteConstraints.values()) {
+      if (k.province && k.province !== scen.province) continue;
+      const key = `${k.province ?? ""}:${k.site_id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rows.push(k);
+    }
+    return rows;
+  })();
   const selectedIndex = selectedSite ? sites.findIndex((s) => s.site_id === selectedSite.site_id) : -1;
   const siteKey = sites.map((s) => s.site_id).join("|") + (sel?.plan_id ?? "");
 
@@ -207,7 +223,7 @@ export default function ScenariosView() {
           <header className="dock-head">
             <div className="dock-head-text">
               <h2>{dockTab === "assistant" ? "Assistant" : "Scénarios"}</h2>
-              <p>{dockTab === "assistant" ? "Copilote, missions et raccourcis" : `${cfg.label} · ${fmtMAD(shownBudget)} · seuil ${shownThreshold} min${live ? " · calcul direct" : ""}`}</p>
+              <p>{dockTab === "assistant" ? "Copilote, missions et raccourcis" : `${scen.province} · ${cfg.label} · ${fmtMAD(shownBudget)} · seuil ${shownThreshold} min${live ? " · calcul direct" : ""}`}</p>
             </div>
             <div className="dock-head-btns">
               <button type="button" className="dock-collapse" title="Réduire le panneau" aria-label="Réduire le panneau" onClick={() => setDockOpen(false)}>›</button>
@@ -217,6 +233,12 @@ export default function ScenariosView() {
           <div className="dock-body">
             {dockTab === "scenario" && (
               <div className="sd-scenario">
+                <div className="sd-field">
+                  <span className="sd-lbl">Province</span>
+                  <select className="sd-select" value={scen.province} onChange={(e) => setScen({ province: e.target.value, data: {}, mode: "pre", live: null, selectedSite: null })} aria-label="Province du scénario">
+                    {data.provinces.map((p) => <option key={p.province} value={p.province}>{p.province}</option>)}
+                  </select>
+                </div>
                 <div className="sd-field">
                   <span className="sd-lbl">Équipement</span>
                   <div className="sd-seg" role="group" aria-label="Équipement">
@@ -239,7 +261,7 @@ export default function ScenariosView() {
                 <p className="sd-hyp">⚠ Hypothèse : {cfg.costPerSite}</p>
 
                 {error ? <div className="sd-error">{error}</div> : !sel ? (
-                  <div className="sd-empty">{scen.data[scen.type] ? "Aucun scénario pour ces réglages." : "Chargement des scénarios…"}</div>
+                  <div className="sd-empty">{scenData ? "Aucun scénario pour ces réglages." : "Chargement des scénarios…"}</div>
                 ) : (
                   <>
                     <div className={`sd-hint${twins.length ? " twins" : ""}`}>{hint}</div>
@@ -327,12 +349,12 @@ export default function ScenariosView() {
                     <button type="button" className="sd-linkbtn" onClick={() => flyTo([selectedSite.lon, selectedSite.lat])}>Centrer sur la carte →</button>
                   </section>
                 )}
-                {data.siteConstraints.size > 0 && (
+                {provinceCandidates.length > 0 && (
                   <>
                     <div className="sd-cand-head">
                       <div>
-                        <b>Sites candidats</b>
-                        <span>{fmt(data.siteConstraints.size)} endroits possibles · pente ≤ 15 %, route à moins de 2 km, 1 000 hab. à 5 km</span>
+                        <b>Sites candidats · {scen.province}</b>
+                        <span>{fmt(provinceCandidates.length)} endroits possibles · pente ≤ 15 %, route à moins de 2 km, 1 000 hab. à 5 km</span>
                       </div>
                       <button type="button" role="switch" aria-checked={scen.showCandidates} className={`sw${scen.showCandidates ? "" : " off"}`}
                         aria-label="Afficher les sites candidats" onClick={() => setScen({ showCandidates: !scen.showCandidates })} />
@@ -341,7 +363,7 @@ export default function ScenariosView() {
                       <div className="sd-cand-legend">
                         <div><i style={{ background: SITE_COLORS.g }} />Aucune contrainte repérée</div>
                         <div><i style={{ background: SITE_COLORS.o }} />À vérifier : forêt, rivière à moins de 100 m ou crue de 500 ans</div>
-                        <div><i style={{ background: SITE_COLORS.r }} />Exclu : parc national ou crue de 100 ans (37 sites)</div>
+                        <div><i style={{ background: SITE_COLORS.r }} />Exclu : aire protégée ou crue de 100 ans</div>
                         <div className="muted">★ = sites choisis par le plan affiché · survol d&apos;un point = détail</div>
                       </div>
                     )}
@@ -356,7 +378,7 @@ export default function ScenariosView() {
                     <span className="sd-site-main">
                       {st.commune_name_fr}
                       <small>site {st.site_id} · {fmtMAD(st.cost_mad)}</small>
-                      <SiteFlags k={data.siteConstraints.get(String(st.site_id))} />
+                      <SiteFlags k={data.siteConstraints.get(`${st.province}:${st.site_id}`) ?? data.siteConstraints.get(String(st.site_id)) ?? st} />
                     </span>
                   </button>
                 )) : <p className="sd-empty">Aucun site pour ce plan.</p>}

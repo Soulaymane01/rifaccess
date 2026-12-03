@@ -10,7 +10,7 @@ import { selectDouar, setState, useUI, type UIState } from "@/lib/store";
 import type { Confidence, Village } from "@/lib/types";
 
 const COLS: Array<{ k: string; label: string; num?: boolean; sortKey?: string }> = [
-  { k: "eari_rank", label: "Rang", num: true },
+  { k: "regional_eari_rank", label: "Rang TTH", num: true, sortKey: "regional_eari_rank" },
   { k: "douar_name_ar", label: "Douar" },
   { k: "commune_name_fr", label: "Commune" },
   { k: "population", label: "Hab.", num: true },
@@ -29,7 +29,7 @@ const CONF_ORDER: Record<string, number> = { high: 0, medium: 1, unlocated: 2 };
 export function listRows(villages: Village[], L: UIState["list"]): Village[] {
   const q = norm(L.q);
   const rows = villages.filter((v) =>
-    (!L.commune || v.commune_code === L.commune) && (!L.level || v.level.id === L.level) && L.conf.includes(v.geolocation_confidence) &&
+    (!L.province || v.province === L.province) && (!L.commune || v.commune_code === L.commune) && (!L.level || v.level.id === L.level) && L.conf.includes(v.geolocation_confidence) &&
     (!L.equity || v.equity_intersection === 1) &&
     (!q || norm(v.douar_name_ar).includes(q) || v.douar_code.includes(q) || norm(v.commune_name_fr).includes(q)));
   const k = L.sort, d = L.dir;
@@ -93,7 +93,7 @@ function DouarDetail({ v, total, onClose }: { v: Village; total: number; onClose
       <div className="list-detail-head">
         <div>
           <b dir="rtl" lang="ar">{v.douar_name_ar || v.douar_code}</b>
-          <span>{v.commune_name_fr} · code {v.douar_code}</span>
+          <span>{v.commune_name_fr} · {v.province} · code {v.douar_code}</span>
         </div>
         <div className="list-detail-actions">
           <Link href="/carte" className="list-detail-map" onClick={() => selectDouar(v.douar_code, { fly: true, pin: true })}>Ouvrir sur la carte →</Link>
@@ -140,9 +140,10 @@ function DouarDetail({ v, total, onClose }: { v: Village; total: number; onClose
 
         <section className="list-detail-col">
           <h4>Priorité</h4>
-          <div className="detail-kv"><span>EARI santé</span><b style={{ color: v.level.color }}>{fmt(v.eari ?? v.isolation_score_winter)} / 100 · rang {fmt(v.eari_rank ?? v.isolation_rank)} / {fmt(total)}</b></div>
+          <div className="detail-kv"><span>EARI santé</span><b style={{ color: v.level.color }}>{fmt(v.eari ?? v.isolation_score_winter)} / 100 · rang TTH {fmt(v.regional_eari_rank ?? v.eari_rank ?? v.isolation_rank)} / {fmt(total)}</b></div>
+          <div className="detail-kv"><span>Rang provincial</span><b>{fmt(v.eari_rank ?? v.isolation_rank)}</b></div>
           <div className="detail-kv"><span>Top 20 % EARI</span><b>{v.eari_top20 === 1 ? "Oui" : "Non"}</b></div>
-          <div className="detail-kv"><span>EARI école</span><b>{fmt(v.school_eari)} / 100{v.school_eari_rank != null ? ` · rang ${fmt(v.school_eari_rank)}` : ""}</b></div>
+          <div className="detail-kv"><span>EARI école</span><b>{fmt(v.school_eari)} / 100{v.regional_school_eari_rank != null ? ` · rang TTH ${fmt(v.regional_school_eari_rank)}` : v.school_eari_rank != null ? ` · rang ${fmt(v.school_eari_rank)}` : ""}</b></div>
           <div className="detail-kv"><span>Top 20 % école</span><b>{v.school_eari_top20 === 1 ? "Oui" : "Non"}</b></div>
           <div className="detail-kv"><span>Services à portée</span><b>{v.service_bundle == null ? "–" : `${fmt(v.service_bundle)} / 5`}</b></div>
           <div className="detail-kv"><span>Double désavantage</span><b className={v.equity_intersection === 1 ? "dd" : ""}>{v.equity_intersection === 1 ? "◆ Oui" : "Non"}</b></div>
@@ -176,8 +177,9 @@ export default function ListView() {
   const overRows = rows.filter((v) => Number(v.time_health_winter_min) > CONFIG.thresholdMin);
   const schoolRows = rows.filter((v) => Number(v.time_primary_school_winter_min) > CONFIG.scenarios.school.defaults.threshold);
   const communes = useMemo(() => [...data.communes].sort((a, b) => a.commune_name_fr.localeCompare(b.commune_name_fr, "fr")), [data]);
+  const communeOptions = useMemo(() => communes.filter((c) => !L.province || c.province === L.province), [communes, L.province]);
   const h = (data.manifest.headline ?? {}) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-  const unlocated = Number(h.r1_douars_unlocated ?? 212);
+  const unlocated = Number(h.r1_douars_unlocated ?? data.provinces.reduce((s, p) => s + p.unlocated, 0));
   const totalDouars = Number(h.r1_douars_total ?? data.villages.length + unlocated);
   const source = data.source === "api" ? "API PostGIS" : "Fichiers handoff";
   const generated = dateLabel(data.manifest.generated_at);
@@ -191,11 +193,11 @@ export default function ListView() {
     if (L.conf.includes(c) && L.conf.length === 1) return;
     setList({ conf: L.conf.includes(c) ? L.conf.filter((x) => x !== c) : [...L.conf, c] });
   };
-  const firstDir = (k: string): 1 | -1 => (["eari_rank", "douar_name_ar", "commune_name_fr", "service_bundle", "geolocation_confidence"].includes(k) ? 1 : -1);
+  const firstDir = (k: string): 1 | -1 => (["regional_eari_rank", "eari_rank", "douar_name_ar", "commune_name_fr", "service_bundle", "geolocation_confidence"].includes(k) ? 1 : -1);
   const sortBy = (k: string) => setList({ dir: L.sort === k ? (-L.dir as 1 | -1) : firstDir(k), sort: k });
   const reset = () => {
     setQ("");
-    setList({ commune: "", level: "", q: "", conf: ["high", "medium"], equity: false, sort: "eari_rank", dir: 1 });
+    setList({ province: "", commune: "", level: "", q: "", conf: ["high", "medium"], equity: false, sort: "regional_eari_rank", dir: 1 });
   };
   const openRow = (code: string) => setExpanded((x) => (x === code ? null : code));
   const onRowKey = (e: KeyboardEvent<HTMLTableRowElement>, code: string) => {
@@ -207,9 +209,9 @@ export default function ListView() {
       <main className="dash-wrap list-wrap">
         <header className="dash-head">
           <div>
-            <div className="dash-kicker">RifAccess · Pilote Chefchaouen</div>
+            <div className="dash-kicker">RifAccess · Région TTH</div>
             <h1>Douars prioritaires</h1>
-            <p>Classement des douars localisés par indice EARI, avec accès aux soins, à l&apos;école, aux services et qualité de position.</p>
+            <p>Classement des douars localisés des 8 provinces par indice EARI, avec accès aux soins, à l&apos;école, aux services et qualité de position.</p>
           </div>
           <div className="dash-head-side">
             <div className="dash-meta">
@@ -265,9 +267,13 @@ export default function ListView() {
                 <span aria-hidden="true">🔍</span>
                 <input type="search" placeholder="Nom, code ou commune…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher un douar" />
               </label>
+              <select value={L.province} onChange={(e) => setList({ province: e.target.value, commune: "" })} aria-label="Filtrer par province">
+                <option value="">Toutes les provinces</option>
+                {data.provinces.map((p) => <option key={p.province} value={p.province}>{p.province}</option>)}
+              </select>
               <select value={L.commune} onChange={(e) => setList({ commune: e.target.value })} aria-label="Filtrer par commune">
                 <option value="">Toutes les communes</option>
-                {communes.map((c) => <option key={c.commune_code} value={c.commune_code}>{c.commune_name_fr}</option>)}
+                {communeOptions.map((c) => <option key={c.commune_code} value={c.commune_code}>{c.commune_name_fr}</option>)}
               </select>
               <select value={L.level} onChange={(e) => setList({ level: e.target.value })} aria-label="Filtrer par niveau">
                 <option value="">Tous les niveaux</option>
@@ -286,7 +292,7 @@ export default function ListView() {
               <span><b>{fmt(rows.length)}</b> douars</span>
               <span><b>{fmt(pop)}</b> habitants</span>
               <span><b>{fmt(isoRows.length)}</b> isolés ou très isolés</span>
-              <span className="muted">{fmt(totalDouars)} douars au contrat · 212 sans coordonnées non classables</span>
+              <span className="muted">{fmt(totalDouars)} douars au contrat · {fmt(unlocated)} sans coordonnées non classables</span>
             </div>
           </div>
 
@@ -314,12 +320,12 @@ export default function ListView() {
                     <Fragment key={v.douar_code}>
                       <tr className={`list-row${open ? " open" : ""}`} tabIndex={0} aria-expanded={open} data-code={v.douar_code}
                         onClick={() => openRow(v.douar_code)} onKeyDown={(e) => onRowKey(e, v.douar_code)}>
-                        <td className="num">{fmt(v.eari_rank ?? v.isolation_rank)}</td>
+                        <td className="num">{fmt(v.regional_eari_rank ?? v.eari_rank ?? v.isolation_rank)}</td>
                         <td dir="rtl" lang="ar" className="ar">
                           {v.equity_intersection === 1 && <span className="dd-mark" title="Double désavantage santé">◆ </span>}
                           {v.douar_name_ar || v.douar_code}
                         </td>
-                        <td>{v.commune_name_fr}</td>
+                        <td><b>{v.commune_name_fr}</b><small>{v.province}</small></td>
                         <td className="num">{fmt(v.population)}</td>
                         <td className="num"><span className="lv" style={{ background: v.level.color }}>{fmt(v.eari ?? v.isolation_score_winter)}</span></td>
                         <td><span className="list-level"><i style={{ background: v.level.color }} />{v.level.label}</span></td>
@@ -344,7 +350,7 @@ export default function ListView() {
             </table>
           </div>
           <div className="list-foot">
-            <span>Rang et EARI = priorité de l&apos;équipe (hiver). Services = services essentiels dans leur seuil. Vuln. = indice de vulnérabilité /100. ◆ = double désavantage. Rouge = au-delà du seuil.</span>
+            <span>Rang TTH et EARI = priorité régionale de l&apos;équipe (hiver). Services = services essentiels dans leur seuil. Vuln. = indice de vulnérabilité /100. ◆ = double désavantage. Rouge = au-delà du seuil.</span>
             <span>Cliquez sur une ligne pour ouvrir le détail complet.</span>
           </div>
         </section>

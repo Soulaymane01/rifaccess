@@ -1,16 +1,28 @@
 {
- "source": "data/interim/douars_access_chefchaouen.parquet (zero-fallback revision)",
+ "source": "data/interim/douars_access_<province>.parquet — 8 TTH provinces",
  "pop_beyond_60": {
-  "summer": 8525,
-  "winter": 38534,
-  "severe": 67129
+  "summer": 34400,
+  "winter": 101810,
+  "severe": 165201
  },
- "pop_total": 263831,
+ "pop_total": 924160,
  "hospital_beyond_120": {
-  "winter": 58433,
-  "severe": 111336
+  "winter": 109621,
+  "severe": 195708
  },
  "top_communes_extra": [
+  [
+   "Abdelghaya Souahel",
+   12557
+  ],
+  [
+   "Zaitoune",
+   7133
+  ],
+  [
+   "Bni Bouchibet",
+   5570
+  ],
   [
    "Mansoura",
    5497
@@ -18,18 +30,6 @@
   [
    "Tamorot",
    5063
-  ],
-  [
-   "Ouaouzgane",
-   4851
-  ],
-  [
-   "Bni Mansour",
-   3495
-  ],
-  [
-   "Tizgane",
-   3172
   ]
  ]
 }

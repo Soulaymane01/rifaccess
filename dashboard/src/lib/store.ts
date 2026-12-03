@@ -28,9 +28,9 @@ export interface UIState {
   pin: string | null;             // douar_code with a search pin
   route: { douar: string; kind: RouteKind } | null; // itinerary drawn on the map (douar card « Trajet »)
   fly: { center?: [number, number]; bounds?: [[number, number], [number, number]]; zoom?: number; padding?: number | { top: number; bottom: number; left: number; right: number }; pitch?: number; maxZoom?: number; n: number } | null;
-  list: { commune: string; level: string; conf: Confidence[]; q: string; sort: string; dir: 1 | -1; equity: boolean };
+  list: { province: string; commune: string; level: string; conf: Confidence[]; q: string; sort: string; dir: 1 | -1; equity: boolean };
   scen: {
-    type: ScenType; budget: number; threshold: number; objective: Objective;
+    type: ScenType; province: string; budget: number; threshold: number; objective: Objective;
     data: Partial<Record<ScenType, ScenData>>;
     mode: "pre" | "live"; live: (ScenData & { budget: number; threshold: number; hc: boolean }) | null;
     liveOpen: boolean; liveMsg: string; loading: boolean;
@@ -39,7 +39,7 @@ export interface UIState {
     selectedSite: string | null;    // selected plan site, shown in the Sites tab
   };
   sites: Site[];                  // sites currently drawn on the map (scenarios view)
-  brief: { commune: string };
+  brief: { province: string; commune: string };
   copilotOpen: boolean;           // global assistant panel open on any page
   copilotPrompt: string | null;   // question queued by the map dock assistant
 }
@@ -49,9 +49,9 @@ const ALL_CONF: Confidence[] = ["high", "medium"];
 let state: UIState = {
   data: null, loadError: null, view: "dash", season: "winter", indicator: "eari", conf: ALL_CONF, scope: "pilot",
   layers: { ...CONFIG.layers }, basemap: "satellite", cursor: null, measure: { active: false, points: [], estimate: null }, dock: { open: false, tab: "place" }, cardOpen: false, selected: null, commune: null, pin: null, route: null, fly: null,
-  list: { commune: "", level: "", conf: ALL_CONF, q: "", sort: "eari_rank", dir: 1, equity: false },
-  scen: { type: "health", ...CONFIG.scenarios.health.defaults, objective: "balanced", data: {}, mode: "pre", live: null, liveOpen: false, liveMsg: "", loading: false, planOpen: true, showCandidates: false, selectedSite: null },
-  sites: [], brief: { commune: "" }, copilotOpen: false, copilotPrompt: null,
+  list: { province: "", commune: "", level: "", conf: ALL_CONF, q: "", sort: "regional_eari_rank", dir: 1, equity: false },
+  scen: { type: "health", province: "Chefchaouen", ...CONFIG.scenarios.health.defaults, objective: "balanced", data: {}, mode: "pre", live: null, liveOpen: false, liveMsg: "", loading: false, planOpen: true, showCandidates: false, selectedSite: null },
+  sites: [], brief: { province: "", commune: "" }, copilotOpen: false, copilotPrompt: null,
 };
 
 const listeners = new Set<() => void>();
@@ -108,8 +108,9 @@ export function closeCard(): void { setState({ selected: null, commune: null, pi
  * route once its geometry is loaded.
  */
 export function showRoute(douar: string, kind: RouteKind): void {
+  const v = state.data?.byCode.get(douar);
   const same = state.route?.douar === douar && state.route.kind === kind;
-  if (!same) prefetchRoute(kind);
+  if (!same) prefetchRoute(kind, v?.province ?? "Chefchaouen");
   setState({
     view: "map", selected: douar, commune: null, cardOpen: true,
     dock: { open: true, tab: "place" },

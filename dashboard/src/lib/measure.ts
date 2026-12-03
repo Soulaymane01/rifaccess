@@ -43,7 +43,7 @@ export function seasonWalkFactor(data: DataBundle, season: Season): number {
       const winter = Number(leg.walk_winter_min);
       if (summer > 0 && winter > 0) ratios.push(winter / summer);
     }
-    // 580 pilot douars give ~1.50 in the current contract.
+    // The TTH walk legs give ~1.50 in the current contract.
     return median(ratios, 1.5);
   }
 

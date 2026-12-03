@@ -1,7 +1,7 @@
 // Data access: Taha's API first (docs/platform-handoff.md), handoff files as fallback.
-import { CONFIG, type ScenType } from "./config";
+import { CONFIG, TTH_PROVINCES, type ScenType } from "./config";
 import { coerce, parseCSV, parseRows } from "./csv";
-import type { Commune, DataBundle, FeatureCollection, Manifest, Plan, Row, ScenData, Site, Village } from "./types";
+import type { Commune, DataBundle, FeatureCollection, Manifest, Plan, ProvinceSummary, Row, ScenData, Site, Village } from "./types";
 
 export class HttpError extends Error {
   constructor(message: string, public status: number) { super(message); }
@@ -60,7 +60,9 @@ function douarFromApi(f: Row): Row {
     isolation_score_winter: p.isolation_score_winter, isolated_flag_winter: p.isolated_flag_winter,
     reasons_winter: p.reasons_winter || "", isolation_rank: p.isolation_rank,
     m1_pred_winter_min: r1.m1_pred_cv, m1_p10_winter_min: r1.m1_q10_cv, m1_q90_winter_min: r1.m1_q90_cv,
-    eari: p.eari, eari_rank: p.eari_rank, eari_top20: p.eari_top20, equity_intersection: p.equity_intersection,
+    eari: p.eari, eari_rank: p.eari_rank, regional_eari_rank: p.regional_eari_rank ?? null,
+    regional_isolation_rank: p.regional_isolation_rank ?? null, regional_school_eari_rank: p.regional_school_eari_rank ?? null,
+    eari_top20: p.eari_top20, equity_intersection: p.equity_intersection,
     service_bundle: p.service_bundle, access_deficit: p.access_deficit, seasonal_penalty: p.seasonal_penalty,
     capacity_gap: p.capacity_gap, abi_total: p.abi_total, abi_per_capita: p.abi_per_capita,
     prediction_source: p.prediction_source ?? null, // API 0.3: stage05_gis | regional_m1_surrogate | m1_cv
@@ -82,25 +84,34 @@ async function loadFromApi(apiHealth: Row): Promise<Partial0> {
     fetchJSON(`${B}/methodology`).catch(() => null),
   ]);
   const all = (dj.features as Row[]).map(douarFromApi);
-  // Pilot douars have Stage 05 GIS times (D-021); the others only carry the regional M1 surrogate.
-  const pilotRow = (v: Row) => (v.prediction_source ? v.prediction_source === "stage05_gis" : v.time_health_winter_min != null);
-  const villages = all.filter(pilotRow);
-  const region = all.filter((v) => !pilotRow(v));
+  // Every province now has Stage 05 GIS times. Rows without times (unlocated
+  // douars) stay available for counts/search but never enter the map analysis.
+  const stage05Row = (v: Row) => v.prediction_source === "stage05_gis" || v.time_health_winter_min != null;
+  const villages = all.filter(stage05Row);
+  const region = all.filter((v) => !stage05Row(v));
   const byC: Record<string, Row[]> = {};
   for (const v of villages) (byC[v.commune_code] = byC[v.commune_code] || []).push(v);
-  const communes: Commune[] = (cj.features as Row[]).map((f) => f.properties).filter((p) => p.r1_priority_rank != null).map((p) => {
+  const communes: Commune[] = (cj.features as Row[]).map((f) => f.properties)
+    .filter((p) => String(p.commune_type ?? "").toLowerCase() !== "urban")
+    .map((p) => {
     const vs = byC[String(p.commune_code)] || [];
     return {
-      commune_code: String(p.commune_code), commune_name_fr: p.commune_name_fr, douars: vs.length,
-      population: vs.reduce((s, v) => s + (v.population || 0), 0),
-      pct_douars_high_confidence: vs.length ? (100 * vs.filter((v) => v.geolocation_confidence === "high").length) / vs.length : null,
+      commune_code: String(p.commune_code), commune_name_fr: p.commune_name_fr, province: p.province,
+      douars: p.douars_count ?? vs.length,
+      douars_located: p.douars_located ?? vs.length,
+      douars_unlocated: p.douars_unlocated ?? null,
+      population: p.rural_population_2024 ?? p.population_2024 ?? vs.reduce((s, v) => s + (v.population || 0), 0),
+      population_located: p.population_located ?? null,
+      population_unlocated: p.population_unlocated ?? null,
+      pct_douars_high_confidence: p.pct_douars_high_confidence ?? (vs.length ? (100 * vs.filter((v) => v.geolocation_confidence === "high").length) / vs.length : null),
       pct_covered_60_winter: p.pct_covered_60_winter, pct_covered_60_summer: p.pct_covered_60_summer,
       population_beyond_60_winter: p.population_beyond_60_winter, mean_time_health_winter_min: p.mean_time_health_winter_min,
       mean_isolation_score_winter: p.mean_isolation_score_winter, mean_eari: p.mean_eari,
       equity_intersection_douars: p.equity_intersection_douars, equity_intersection_population: p.equity_intersection_population,
       mean_school_eari: p.mean_school_eari ?? null, mean_vulnerability_pct: p.mean_vulnerability_pct ?? null, school_equity_intersection_douars: p.school_equity_intersection_douars ?? null,
       school_equity_intersection_population: p.school_equity_intersection_population ?? null,
-      r1_priority_rank: p.r1_priority_rank,
+      r1_priority_rank: p.r1_priority_rank ?? null,
+      regional_priority_rank: p.regional_priority_rank ?? null,
     };
   });
   const pilot = new Set(communes.map((c) => c.commune_code));
@@ -108,7 +119,10 @@ async function loadFromApi(apiHealth: Row): Promise<Partial0> {
     type: "FeatureCollection",
     features: (cj.features as Row[]).filter((f) => f.geometry).map((f) => ({
       type: "Feature", geometry: f.geometry,
-      properties: { commune_code: String(f.properties.commune_code), commune_name_fr: f.properties.commune_name_fr, in_pilot: pilot.has(String(f.properties.commune_code)) },
+      properties: {
+        commune_code: String(f.properties.commune_code), commune_name_fr: f.properties.commune_name_fr,
+        province: f.properties.province, in_pilot: pilot.has(String(f.properties.commune_code)),
+      },
     })),
   };
   const facilities: FeatureCollection | null = fj
@@ -117,22 +131,35 @@ async function loadFromApi(apiHealth: Row): Promise<Partial0> {
   if (mj?.isolation?.weights) CONFIG.method.weights = mj.isolation.weights;
   if (mj?.thresholds_min) for (const k of Object.keys(CONFIG.method.thresholds)) if (mj.thresholds_min[k] != null) CONFIG.method.thresholds[k] = mj.thresholds_min[k];
   let manifest: Manifest;
-  try { manifest = JSON.parse(await fetchText(CONFIG.dataBase + "manifest.json")); }
-  catch { manifest = { schema_version: "API", generated_at: apiHealth.timestamp || new Date().toISOString() }; }
+  try { manifest = JSON.parse(await fetchText(CONFIG.layersBase + "tth/manifest.json")); }
+  catch {
+    try { manifest = JSON.parse(await fetchText(CONFIG.dataBase + "manifest.json")); }
+    catch { manifest = { schema_version: "API", generated_at: apiHealth.timestamp || new Date().toISOString() }; }
+  }
   return { villages, region, communes, communeGeo, facilities, manifest, methodology: mj };
 }
 
 async function loadFromFiles(): Promise<Partial0> {
+  // Prefer the consolidated TTH handoff written by
+  // scripts/build_tth_frontend_layers.py; fall back to the Chefchaouen root.
+  const tth = CONFIG.layersBase + "tth/";
   const [vt, ct, mt] = await Promise.all([
-    fetchText(CONFIG.dataBase + "r1_villages.csv"), fetchText(CONFIG.dataBase + "r1_communes.csv"), fetchText(CONFIG.dataBase + "manifest.json"),
+    fetchText(tth + "r1_villages.csv").catch(() => fetchText(CONFIG.dataBase + "r1_villages.csv")),
+    fetchText(tth + "r1_communes.csv").catch(() => fetchText(CONFIG.dataBase + "r1_communes.csv")),
+    fetchText(tth + "manifest.json").catch(() => fetchText(CONFIG.dataBase + "manifest.json")),
   ]);
   const [communeGeo, facilities] = await Promise.all([
     optionalJSON<FeatureCollection>(CONFIG.layersBase + "communes.geojson"),
     optionalJSON<FeatureCollection>(CONFIG.layersBase + "facilities.geojson"),
   ]);
+  const all = parseCSV(vt).map((r) => coerce(r));
+  const villages = all.filter((r) => r.lat != null && r.lon != null);
+  const region = all.filter((r) => r.lat == null || r.lon == null);
+  for (const row of [...villages, ...region]) if (!row.province) row.province = "Chefchaouen";
+  const communes = parseCSV(ct).map((r) => coerce<Commune>(r));
+  for (const c of communes) if (!c.province) c.province = "Chefchaouen";
   return {
-    villages: parseCSV(vt).map((r) => coerce(r)), region: [], communes: parseCSV(ct).map((r) => coerce<Commune>(r)),
-    communeGeo, facilities, manifest: JSON.parse(mt), methodology: null,
+    villages, region, communes, communeGeo, facilities, manifest: JSON.parse(mt), methodology: null,
   };
 }
 
@@ -192,6 +219,39 @@ export async function loadAll(): Promise<DataBundle> {
     return v;
   });
   const communeByCode = new Map(base.communes.map((c) => [c.commune_code, c]));
+
+  // Province coverage: all rows (located + unlocated) for the region selectors.
+  const provinceMap = new Map<string, ProvinceSummary>();
+  for (const v of byCode.values()) {
+    const name = v.province || "Chefchaouen";
+    let p = provinceMap.get(name);
+    if (!p) {
+      p = { province: name, douars: 0, located: 0, unlocated: 0, population: 0, located_population: 0, unlocated_population: 0 };
+      provinceMap.set(name, p);
+    }
+    const pop = Number(v.population) || 0;
+    p.douars += 1;
+    p.population += pop;
+    if (v.lat != null && v.lon != null) {
+      p.located += 1;
+      p.located_population += pop;
+    } else {
+      p.unlocated += 1;
+      p.unlocated_population += pop;
+    }
+  }
+  const provinceOrder = [...TTH_PROVINCES] as string[];
+  const provinces = [...provinceMap.values()].sort((a, b) => {
+    const ia = provinceOrder.indexOf(a.province), ib = provinceOrder.indexOf(b.province);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.province.localeCompare(b.province, "fr");
+  });
+
+  const siteConstraints = new Map<string, Row>();
+  for (const x of constraintRows) {
+    siteConstraints.set(String(x.site_id), x);
+    if (x.province) siteConstraints.set(`${x.province}:${x.site_id}`, x);
+  }
+
   base.communeGeo = cleanPolygons(base.communeGeo);
   if (base.communeGeo) {
     for (const f of base.communeGeo.features) {
@@ -205,56 +265,61 @@ export async function loadAll(): Promise<DataBundle> {
     : undefined;
 
   return {
-    source, apiHealth, manifest: base.manifest, villages, region, communes: base.communes,
+    source, apiHealth, manifest: base.manifest, villages, region, provinces, communes: base.communes,
     communeGeo: base.communeGeo, facilities: base.facilities, access, severeSummary, legs,
-    siteConstraints: new Map(constraintRows.map((x) => [String(x.site_id), x])),
+    siteConstraints,
     methodology: base.methodology, byCode, communeByCode, warning,
   };
 }
 
 // ---------- Scenarios ----------
-const scenCache: Partial<Record<ScenType, ScenData>> = {};
+const scenCache: Partial<Record<string, ScenData>> = {};
 
 /** Primary plans only: the high-confidence demand run is a sensitivity (handoff 1.2.0+). */
 const primary = (plans: Plan[]) => plans.filter((p) => p.demand_confidence !== "high");
 
-export async function loadScenarios(type: ScenType, source: DataBundle["source"]): Promise<ScenData> {
-  const cached = scenCache[type];
+export async function loadScenarios(type: ScenType, source: DataBundle["source"], province: string): Promise<ScenData> {
+  if (!province) return { plans: [], sites: [], source, province: "" };
+  const key = `${type}:${province}`;
+  const cached = scenCache[key];
   if (cached) return cached;
   const cfg = CONFIG.scenarios[type];
   if (source === "api") {
-    // Health: /scenarios ; schools: /school-scenarios (Taha's API, same shapes).
+    // Health: /scenarios ; schools: /school-scenarios. Always scope to one
+    // province so the UI keeps its 3 objectives × budgets × thresholds.
     const route = type === "health" ? "scenarios" : "school-scenarios";
     try {
-      const list = await fetchJSON<{ plans: Plan[] }>(`${CONFIG.api.base}/${route}`);
+      const q = `?province=${encodeURIComponent(province)}`;
+      const list = await fetchJSON<{ plans: Plan[] }>(`${CONFIG.api.base}/${route}${q}`);
       const plans = primary(list.plans);
-      const details = await Promise.all(plans.map((p) => fetchJSON<Row>(`${CONFIG.api.base}/${route}/${encodeURIComponent(p.plan_id)}`)));
+      const details = await Promise.all(plans.map((p) => fetchJSON<Row>(`${CONFIG.api.base}/${route}/${encodeURIComponent(p.plan_id)}${q}`)));
       const sites = details.flatMap((d) => ((d.sites || []) as Row[]).map((f) => ({
-        ...f.properties, plan_id: d.plan_id, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1],
+        ...f.properties, province, plan_id: d.plan_id, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1],
       }) as Site));
-      return (scenCache[type] = { plans, sites, source: "api" });
-    } catch (err) { console.warn(`Scénarios API (${route}) indisponibles, fichiers utilisés :`, err); }
+      return (scenCache[key] = { plans, sites, source: "api", province });
+    } catch (err) { console.warn(`Scénarios API (${route}, ${province}) indisponibles, fichiers utilisés :`, err); }
   }
-  const [pt, st] = await Promise.all([fetchText(CONFIG.dataBase + cfg.plans), fetchText(CONFIG.dataBase + cfg.sites)]);
-  return (scenCache[type] = {
-    plans: primary(parseCSV(pt).map((r) => coerce<Plan>(r))),
-    sites: parseCSV(st).map((r) => coerce<Site>(r)),
-    source: "files",
-  });
+  const [pt, st] = await Promise.all([
+    fetchText(CONFIG.layersBase + "tth/" + cfg.plans).catch(() => fetchText(CONFIG.dataBase + cfg.plans)),
+    fetchText(CONFIG.layersBase + "tth/" + cfg.sites).catch(() => fetchText(CONFIG.dataBase + cfg.sites)),
+  ]);
+  const plans = primary(parseCSV(pt).map((r) => coerce<Plan>(r)).filter((p) => (p.province ?? "Chefchaouen") === province));
+  const sites = parseCSV(st).map((r) => coerce<Site>(r)).filter((s) => (s.province ?? "Chefchaouen") === province);
+  return (scenCache[key] = { plans, sites, source: "files", province });
 }
 
 /** POST /scenarios/solve for the three objectives (live solve). Throws HttpError (503 when the 05b matrix is missing). */
-export async function solveLive(budget: number, threshold: number, highConfidenceOnly: boolean): Promise<ScenData> {
+export async function solveLive(budget: number, threshold: number, highConfidenceOnly: boolean, province: string): Promise<ScenData> {
   const objectives = Object.keys(CONFIG.objectives) as Plan["objective"][];
   const res = await Promise.all(objectives.map((objective) => fetchJSON<Row>(`${CONFIG.api.base}/scenarios/solve`, {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ budget_mad: budget, threshold_min: threshold, objective, cost_per_site_mad: 4e6, max_per_commune: 1, high_confidence_only: highConfidenceOnly, time_limit_s: 15 }),
+    body: JSON.stringify({ budget_mad: budget, threshold_min: threshold, objective, cost_per_site_mad: 4e6, max_per_commune: 1, high_confidence_only: highConfidenceOnly, time_limit_s: 15, province }),
   }, 70000)));
-  const plans = res.map((r, i) => ({ ...r, plan_id: r.plan_id || `live_${objectives[i]}`, objective: r.objective || objectives[i] }) as Plan);
+  const plans = res.map((r, i) => ({ ...r, plan_id: r.plan_id || `live_${objectives[i]}`, objective: r.objective || objectives[i], province }) as Plan);
   const sites = res.flatMap((r, i) => ((r.sites || []) as Row[]).map((f) => ({
-    ...f.properties, plan_id: plans[i].plan_id, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1],
+    ...f.properties, province, plan_id: plans[i].plan_id, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1],
   }) as Site));
-  return { plans, sites, source: "api" };
+  return { plans, sites, source: "api", province };
 }
 
 // ---------- Method tables ----------

@@ -5,6 +5,18 @@ import type { Level, Village } from "./types";
 
 export type Season = "summer" | "winter" | "severe";
 export type IndicatorKey = "eari" | "school_eari" | "score" | "health" | "hospital" | "school" | "road";
+
+/** The eight provinces of Tanger-Tétouan-Al Hoceima, in the team's canonical order. */
+export const TTH_PROVINCES = [
+  "Chefchaouen",
+  "Tanger-Assilah",
+  "M'diq-Fnideq",
+  "Fahs-Anjra",
+  "Al Hoceima",
+  "Larache",
+  "Tétouan",
+  "Ouezzane",
+] as const;
 export type ScenType = "health" | "school";
 export type Objective = "efficient" | "balanced" | "equity_first";
 
@@ -42,7 +54,7 @@ export const CONFIG = {
 
   thresholdMin: 60,
 
-  view: { center: [-5.02, 35.1] as [number, number], zoom: 9.2, pitch: 55, bearing: -12 },
+  view: { center: [-5.0, 35.3] as [number, number], zoom: 8.35, pitch: 48, bearing: 0 },
 
   basemap: {
     satellite: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
@@ -65,7 +77,7 @@ export const CONFIG = {
   indicators: {
     // EARI is the team's priority/display index (decision D-026); the old score stays as the reference.
     eari: { label: "Indice EARI (priorité)", field: "eari", unit: "/100", stops: [0, 20, 40, 70], winterOnly: true },
-    // Contract 1.6.0 (D-028): school EARI from the 151 official MENPS schools (142 located).
+    // Contract 1.6.0 (D-028): school EARI from the official MENPS primary schools of each province.
     school_eari: { label: "Indice EARI école", field: "school_eari", unit: "/100", stops: [0, 20, 40, 70], winterOnly: true },
     score: { label: "Ancien score d'isolement (référence)", field: "isolation_score_winter", unit: "/100", stops: [0, 15, 40, 70], winterOnly: true },
     health: { label: "Temps au centre de santé", field: { winter: "time_health_winter_min", summer: "time_health_summer_min", severe: "time_health_severe_min" }, unit: "min", stops: [0, 30, 60, 120] },
@@ -75,6 +87,7 @@ export const CONFIG = {
   } as Record<IndicatorKey, Indicator>,
   rampColors: ["#2ea078", "#f0b429", "#e8692e", "#c81e32"],
 
+  // TTH-wide access-time raster, mosaicked from the 8 provincial Stage 05 rasters.
   layers: { access: true, communes: true, health: true, hospital: true, schools: false, park: false, forest: false, rivers: false, flood: false },
   // Stage 05c constraint layers, loaded on first use. Protected areas and the 100-year flood zone exclude sites (D-027).
   constraintLayers: {

@@ -61,7 +61,7 @@ function Tooltip({ f, data, s }: { f: { layer: string; props: Row }; data: DataB
       <>
         <div className="tt-k">Douar · {v.province}</div><b dir="rtl" lang="ar">{v.douar_name_ar || v.douar_code}</b>
         <div>{v.commune_name_fr} · {fmt(v.population)} hab.</div>
-        <div className="s" style={{ color: "#cbd5e1" }}>Hors pilote · estimation M1 : {fmt(v.m1_pred_winter_min)} min (santé, hiver)</div>
+        <div className="s" style={{ color: "#cbd5e1" }}>Hors analyse R1 · estimation M1 : {fmt(v.m1_pred_winter_min)} min (santé, hiver)</div>
       </>
     );
     const ind = CONFIG.indicators[s.indicator];
@@ -94,7 +94,7 @@ function Tooltip({ f, data, s }: { f: { layer: string; props: Row }; data: DataB
     );
   }
   const c = data.communeByCode.get(String(f.props.commune_code));
-  if (!c) return <><div style={{ fontWeight: 700 }}>{f.props.commune_name_fr}</div><div style={{ color: "#94a3b8" }}>Hors pilote rural</div></>;
+  if (!c) return <><div style={{ fontWeight: 700 }}>{f.props.commune_name_fr}</div><div style={{ color: "#94a3b8" }}>Commune hors analyse R1</div></>;
   return (
     <>
       <div style={{ fontWeight: 700 }}>{c.commune_name_fr}</div><div>{fmt(c.douars)} douars · {fmt(c.population)} hab.</div>
@@ -131,6 +131,7 @@ export default function MapView() {
   const commune = useUI((s) => s.commune);
   const listCommune = useUI((s) => s.list.commune);
   const scenType = useUI((s) => s.scen.type);
+  const scenProvince = useUI((s) => s.scen.province);
   const showCandidates = useUI((s) => s.scen.showCandidates);
   const selectedSite = useUI((s) => s.scen.selectedSite);
   const pin = useUI((s) => s.pin);
@@ -184,7 +185,7 @@ export default function MapView() {
       onAdd(map: MLMap) {
         el = document.createElement("div");
         el.className = "maplibregl-ctrl maplibregl-ctrl-group rif-reset-ctrl";
-        el.innerHTML = `<button title="Recentrer sur le pilote" aria-label="Recentrer">⌖</button><button title="Vue 2D / 3D" aria-label="Basculer 2D/3D" style="font-weight:700;font-size:11px">3D</button>`;
+        el.innerHTML = `<button title="Recentrer sur la région TTH" aria-label="Recentrer">⌖</button><button title="Vue 2D / 3D" aria-label="Basculer 2D/3D" style="font-weight:700;font-size:12px">3D</button>`;
         const [reset, dim] = Array.from(el.querySelectorAll("button"));
         reset.onclick = () => map.flyTo({ ...CONFIG.view, duration: 1200 });
         dim.onclick = () => {
@@ -204,7 +205,7 @@ export default function MapView() {
     if (data.access) {
       accessUrlRef.current = accessUrl(s.season);
       map.addSource("access", { type: "image", url: accessUrlRef.current, coordinates: data.access.coordinates });
-      map.addLayer({ id: "access", type: "raster", source: "access", paint: { "raster-opacity": 0.55, "raster-fade-duration": 0 } });
+      map.addLayer({ id: "access", type: "raster", source: "access", paint: { "raster-opacity": 0.42, "raster-fade-duration": 0 } });
     }
     if (data.communeGeo) {
       map.addSource("communes", { type: "geojson", data: data.communeGeo as Expr });
@@ -259,12 +260,21 @@ export default function MapView() {
 
     // Candidate sites (Stage 05c screening colours) — scenarios view only, behind the ★ markers.
     if (data.siteConstraints.size) {
+      const seenSites = new Set<string>();
+      const candidateRows: Row[] = [];
+      for (const k of data.siteConstraints.values()) {
+        const key = `${k.province ?? ""}:${k.site_id}`;
+        if (seenSites.has(key)) continue;
+        seenSites.add(key);
+        candidateRows.push(k);
+      }
       map.addSource("candidates", {
         type: "geojson",
         data: {
           type: "FeatureCollection",
-          features: [...data.siteConstraints.values()].filter((k) => k.lon != null && k.lat != null).map((k) => ({
-            type: "Feature", geometry: { type: "Point", coordinates: [k.lon, k.lat] }, properties: { site_id: String(k.site_id), cls: siteClass(k) },
+          features: candidateRows.filter((k) => k.lon != null && k.lat != null).map((k) => ({
+            type: "Feature", geometry: { type: "Point", coordinates: [k.lon, k.lat] },
+            properties: { site_id: String(k.site_id), cls: siteClass(k), province: String(k.province ?? "") },
           })),
         } as Expr,
       });
@@ -517,7 +527,8 @@ export default function MapView() {
     if (!route || view !== "map") { routeKeyRef.current = null; clear(); return; }
     const key = `${route.douar}:${route.kind}`;
     if (routeKeyRef.current !== key) { routeKeyRef.current = key; clear(); }
-    getRoute(route.douar, route.kind, season).then((r) => {
+    const province = getState().data?.byCode.get(route.douar)?.province ?? "Chefchaouen";
+    getRoute(route.douar, route.kind, season, province).then((r) => {
       if (stale) return;
       clear();
       if (!r) {
@@ -647,8 +658,11 @@ export default function MapView() {
 
   useEffect(() => {
     const m = mapRef.current; if (!ready || !m) return;
-    if (m.getLayer("candidates")) m.setLayoutProperty("candidates", "visibility", view === "scen" && showCandidates ? "visible" : "none");
-  }, [ready, view, showCandidates]);
+    if (m.getLayer("candidates")) {
+      m.setLayoutProperty("candidates", "visibility", view === "scen" && showCandidates ? "visible" : "none");
+      m.setFilter("candidates", ["==", ["get", "province"], scenProvince] as Expr);
+    }
+  }, [ready, view, showCandidates, scenProvince]);
 
   useEffect(() => {
     const m = mapRef.current; if (!ready || !m) return;

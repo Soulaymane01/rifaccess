@@ -13,6 +13,16 @@ export interface Level {
   test: (v: Village) => boolean;
 }
 
+export interface ProvinceSummary {
+  province: string;
+  douars: number;
+  located: number;
+  unlocated: number;
+  population: number;
+  located_population: number;
+  unlocated_population: number;
+}
+
 export interface Village {
   douar_code: string;
   douar_name_ar: string;
@@ -37,6 +47,9 @@ export interface Village {
   // Contract 1.3.0 (EARI spike, D-026)
   eari?: number | null;
   eari_rank?: number | null;
+  regional_eari_rank?: number | null;
+  regional_isolation_rank?: number | null;
+  regional_school_eari_rank?: number | null;
   eari_top20?: number | null;
   equity_intersection?: number | null;
   service_bundle?: number | null;
@@ -46,7 +59,7 @@ export interface Village {
   abi_total?: number | null;
   abi_per_capita?: number | null;
   prediction_source?: string | null;
-  // Contract 1.4.0 (D-028): school EARI from the 151 official MENPS schools.
+  // Contract 1.4.0 (D-028): school EARI from the official MENPS primary schools of each province.
   school_eari?: number | null;
   school_eari_rank?: number | null;
   school_eari_top20?: number | null;
@@ -77,8 +90,13 @@ export interface MeasureEstimate {
 export interface Commune {
   commune_code: string;
   commune_name_fr: string;
+  province?: string;
   douars: number;
+  douars_located?: number | null;
+  douars_unlocated?: number | null;
   population: number;
+  population_located?: number | null;
+  population_unlocated?: number | null;
   pct_douars_high_confidence: number | null;
   pct_covered_60_winter: number | null;
   pct_covered_60_summer: number | null;
@@ -92,13 +110,16 @@ export interface Commune {
   school_equity_intersection_population?: number | null;
   equity_intersection_douars?: number | null;
   equity_intersection_population?: number | null;
-  r1_priority_rank: number;
+  r1_priority_rank: number | null;
+  regional_priority_rank?: number | null;
 }
 
 export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export interface Plan extends Row {
   plan_id: string;
+  base_plan_id?: string;
+  province?: string;
   objective: "efficient" | "balanced" | "equity_first";
   budget_mad: number;
   threshold_min: number;
@@ -117,6 +138,7 @@ export interface Plan extends Row {
 
 export interface Site extends Row {
   plan_id: string;
+  province?: string;
   site_id: string;
   commune_code: string;
   commune_name_fr: string;
@@ -156,6 +178,7 @@ export interface DataBundle {
   manifest: Manifest;
   villages: Village[];
   region: Village[];
+  provinces: ProvinceSummary[];
   communes: Commune[];
   communeGeo: FeatureCollection | null;
   facilities: FeatureCollection | null;
@@ -169,4 +192,4 @@ export interface DataBundle {
   warning?: string;
 }
 
-export interface ScenData { plans: Plan[]; sites: Site[]; source: "api" | "files" }
+export interface ScenData { plans: Plan[]; sites: Site[]; source: "api" | "files"; province: string }

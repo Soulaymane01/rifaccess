@@ -306,7 +306,7 @@ export default function AssistantView() {
                 <span className="assistant-avatar large" aria-hidden="true">✦</span>
                 <h2>Bonjour, je suis l&apos;assistant RifAccess.</h2>
                 <p>
-                  Je réponds à partir des données du pilote Chefchaouen et de la région TTH, des scénarios
+                  Je réponds à partir des données des 8 provinces TTH, des scénarios
                   d&apos;investissement, des modèles et de la documentation du projet. Chaque réponse indique ses sources.
                 </p>
                 <div className="assistant-prompts">
@@ -478,7 +478,7 @@ export default function AssistantView() {
           <section className="assistant-side-card assistant-about">
             <div className="assistant-side-title"><div><b>Comment ça marche</b><span>Transparence</span></div></div>
             <ul>
-              <li>Réponses fondées sur les données du pilote et la documentation.</li>
+              <li>Réponses fondées sur les données des 8 provinces TTH et la documentation.</li>
               <li>Sources et outils affichés sous chaque réponse.</li>
               <li>Calculs SQL déterministes ; le LLM local explique le contexte.</li>
               <li>Pas de validation terrain : les sites restent à vérifier.</li>

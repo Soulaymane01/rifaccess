@@ -22,15 +22,17 @@ function eariColor(e: number | null | undefined): string {
 
 type Props = {
   data: DataBundle;
+  province?: string;
   focus: string;
   onPick: (code: string) => void;
   hint?: string;
   ariaLabel?: string;
 };
 
-export default function MiniMap({ data, focus, onPick, hint, ariaLabel }: Props) {
+export default function MiniMap({ data, province, focus, onPick, hint, ariaLabel }: Props) {
   const [hover, setHover] = useState<string | null>(null);
-  const vs = data.villages.filter((v): v is Village & { lon: number; lat: number } => v.lon != null && v.lat != null);
+  const vs = data.villages.filter((v): v is Village & { lon: number; lat: number } =>
+    v.lon != null && v.lat != null && (!province || v.province === province));
   if (!vs.length) return null;
 
   const W = 380, H = 300, pad = 10;
@@ -41,7 +43,7 @@ export default function MiniMap({ data, focus, onPick, hint, ariaLabel }: Props)
   const px = (lon: number) => (pad + (lon - lon0) * kx * sc).toFixed(1);
   const py = (lat: number) => (H - pad - (lat - lat0) * sc).toFixed(1);
 
-  const feats = (data.communeGeo?.features ?? []).filter((f) => f.properties.in_pilot);
+  const feats = (data.communeGeo?.features ?? []).filter((f) => f.properties.in_pilot && (!province || f.properties.province === province));
   const polys = feats.map((f) => {
     const code = String(f.properties.commune_code);
     const coords: number[][][][] = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
@@ -53,7 +55,7 @@ export default function MiniMap({ data, focus, onPick, hint, ariaLabel }: Props)
         fill={on ? "#dbeafe" : hv ? "#eef2ff" : "#f8fafc"} stroke={on ? "#2563eb" : hv ? "#93a4c3" : "#cbd5e1"} strokeWidth={on ? 2 : hv ? 1.4 : 0.8}
         onMouseEnter={() => setHover(code)} onMouseLeave={() => setHover((h) => (h === code ? null : h))}
         onClick={() => onPick(on ? "" : code)}>
-        <title>{String(f.properties.commune_name_fr)}{on ? " · cliquer pour revenir à la province" : ""}</title>
+        <title>{String(f.properties.commune_name_fr)}{on ? " · cliquer pour revenir à la vue précédente" : ""}</title>
       </path>
     );
   });
@@ -71,7 +73,7 @@ export default function MiniMap({ data, focus, onPick, hint, ariaLabel }: Props)
 
   const hoverName = hover ? data.communeByCode.get(hover)?.commune_name_fr : null;
   const defaultHint = focus
-    ? "Cliquez à nouveau sur la commune pour revenir à la province"
+    ? "Cliquez à nouveau sur la commune pour revenir à la vue précédente"
     : "Cliquez sur une commune pour afficher sa fiche";
 
   return (

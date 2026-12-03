@@ -1,21 +1,21 @@
 {
- "source": "data/interim/rasters/chefchaouen_access_health_{season}.tif (Stage 05, Mohamed) \u2014 EPSG:32630, 90 m",
+ "source": "data/interim/rasters/<province>_access_health_{summer,winter_moderate}.tif — 8 TTH provinces, EPSG:32630, 90 m",
  "coordinates": [
   [
-   -5.610599,
-   35.470012
+   -6.336923,
+   35.9894
   ],
   [
-   -4.418827,
-   35.489916
+   -3.742479,
+   35.9894
   ],
   [
-   -4.405751,
-   34.732155
+   -3.742479,
+   34.4376
   ],
   [
-   -5.586561,
-   34.712799
+   -6.336923,
+   34.4376
   ]
  ],
  "stops_min": [
@@ -33,5 +33,15 @@
   "rgb(232,110,50)",
   "rgb(200,30,50)",
   "rgb(110,10,40)"
+ ],
+ "provinces": [
+  "chefchaouen",
+  "tanger-assilah",
+  "mdiq-fnideq",
+  "fahs-anjra",
+  "al_hoceima",
+  "larache",
+  "tétouan",
+  "ouezzane"
  ]
 }

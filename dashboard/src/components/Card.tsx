@@ -33,12 +33,12 @@ function RegionalCard({ v }: { v: Village }) {
     <>
       <h2 dir="rtl" lang="ar">{v.douar_name_ar || v.douar_code}</h2>
       <div className="sub">{v.commune_name_fr} · province {v.province} · {fmt(v.population)} hab.</div>
-      <div className="badges"><span className="badge" style={{ background: "#64748b" }}>Hors pilote</span><ConfBadge v={v} /></div>
+      <div className="badges"><span className="badge" style={{ background: "#64748b" }}>Hors analyse R1</span><ConfBadge v={v} /></div>
       <div className="rows">
         <TimeRow icon={I.health} label="Centre de santé ❄" value={num(v.m1_pred_winter_min)} flagged={false}
           sub={`estimation du modèle · fourchette ${fmt(Math.max(0, v.m1_p10_winter_min ?? 0))}–${fmt(v.m1_q90_winter_min)} min`} />
       </div>
-      <div className="warnbox">Prédit par le modèle (M1 régional), pas calculé sur le réseau routier. Ce modèle sert au repérage : il classe mal les douars entre eux (R² 0,04 hors pilote). Le score d&apos;isolement n&apos;existe que dans le pilote Chefchaouen.</div>
+      <div className="warnbox">Prédit par le modèle M1 pooled TTH, pas calculé sur le réseau routier. Ce modèle sert au repérage : il ne remplace pas le temps SIG. Le score d&apos;isolement n&apos;existe que pour les douars localisés.</div>
       <div className="src">Source : API RifAccess{v.prediction_source === "m1_cv" ? " (modèle M1, validation croisée)" : " (modèle M1 régional, table r1_m1_tth, étape 14)"}.</div>
     </>
   );
@@ -66,7 +66,7 @@ function ScoreGauge({ v, season, total }: { v: Village; season: Season; total: n
       <div className="score-head">
         <b style={{ color: v.level.color }}>{v.level.label}</b>
         <span className="score-num">
-          {hasEari ? <>EARI {fmt(v.eari)} / 100{v.eari_rank != null ? ` · rang ${fmt(v.eari_rank)} / ${fmt(total)}` : ""}</> : <>isolement {fmt(v.isolation_score_winter)} / 100</>}{winterTag}
+          {hasEari ? <>EARI {fmt(v.eari)} / 100{(v.regional_eari_rank ?? v.eari_rank) != null ? ` · rang TTH ${fmt(v.regional_eari_rank ?? v.eari_rank)} / ${fmt(total)}` : ""}</> : <>isolement {fmt(v.isolation_score_winter)} / 100</>}{winterTag}
         </span>
       </div>
       <div className="gauge" style={{ background: ramp }} role="img" aria-label={`${hasEari ? "Indice EARI" : "Score d'isolement"} ${fmt(val)} sur 100 : 0 accessible, 100 très isolé`}
@@ -97,7 +97,7 @@ function Bundle({ n, season }: { n: number; season: Season }) {
 function SchoolEari({ v, total }: { v: Village; total: number }) {
   const e = v.school_eari as number, st = CONFIG.indicators.school_eari.stops, c = CONFIG.rampColors;
   const col = e >= st[3] ? c[3] : e >= st[2] ? c[2] : e >= st[1] ? c[1] : c[0];
-  const title = "Indice EARI école (hiver) : accès à l'école primaire officielle la plus proche (151 écoles MENPS), effet de la saison, "
+  const title = "Indice EARI école (hiver) : accès à l'école primaire officielle la plus proche de la province, effet de la saison, "
     + "amplifié par la part d'enfants. 0 = école proche, 100 = école très difficile d'accès."
     + (v.nearest_primary_school_name ? ` École la plus proche : ${v.nearest_primary_school_name}.` : "");
   return (
@@ -105,7 +105,7 @@ function SchoolEari({ v, total }: { v: Village; total: number }) {
       <span className="sch-l">🏫 EARI école</span>
       <span className="sch-bar"><i style={{ width: `${Math.max(3, Math.min(100, e))}%`, background: col }} /></span>
       <b style={{ color: col }}>{fmt(e)}</b>
-      <span className="sch-r">{v.school_eari_rank != null ? `rang ${fmt(v.school_eari_rank)} / ${fmt(total)}` : ""}{v.school_eari_top20 === 1 ? " · top 20 %" : ""}</span>
+      <span className="sch-r">{(v.regional_school_eari_rank ?? v.school_eari_rank) != null ? `rang TTH ${fmt(v.regional_school_eari_rank ?? v.school_eari_rank)} / ${fmt(total)}` : ""}{v.school_eari_top20 === 1 ? " · top 20 %" : ""}</span>
       {v.school_equity_intersection === 1 && (
         <span className="sch-dd" title="Groupe d'équité école de l'équipe : des enfants de 7–12 ans ET un EARI école élevé (35 douars, 1 653 enfants). C'est le groupe ❤ des scénarios école.">◆ enfants en double désavantage</span>
       )}
@@ -159,13 +159,15 @@ function VillageCard({ v, season, data }: { v: Village; season: Season; data: Da
   const route = useUI((s) => s.route);
   const routeActive = (kind: RouteKind) => route?.douar === v.douar_code && route.kind === kind;
   const routeHover = (kind: RouteKind) => ({
-    onMouseEnter: () => prefetchRoute(kind),
-    onFocus: () => prefetchRoute(kind),
+    onMouseEnter: () => prefetchRoute(kind, v.province ?? "Chefchaouen"),
+    onFocus: () => prefetchRoute(kind, v.province ?? "Chefchaouen"),
   });
 
   // Reasons that the tiles do not already show.
   const extra = reasons(codes.filter((c) => c.startsWith("no_paved_road")).join(";"));
   const commune = data.communeByCode.get(v.commune_code);
+  const communeRank = commune?.regional_priority_rank ?? commune?.r1_priority_rank ?? null;
+  const communeTotal = commune?.regional_priority_rank != null ? data.communes.length : commune ? data.communes.filter((x) => x.province === commune.province).length : 0;
   const abis = data.villages.map((x) => x.abi_per_capita).filter((x): x is number => x != null).sort((p, q) => p - q);
   const abiMedian = abis.length ? abis[Math.floor(abis.length / 2)] : null;
   const hw = num(v.time_health_winter_min), hsu = num(v.time_health_summer_min);
@@ -229,7 +231,7 @@ function VillageCard({ v, season, data }: { v: Village; season: Season; data: Da
         </div>
       )}
       {v.abi_per_capita != null && (
-        <div className="burden" title={`Fardeau d'accès (hypothèse de l'équipe) : temps de trajet cumulé vers les services sur une année. Total du douar : ${fmt(v.abi_total)} heures-personnes par an. Médiane du pilote : ${fmt(abiMedian)} h par habitant.`}>
+        <div className="burden" title={`Fardeau d'accès (hypothèse de l'équipe) : temps de trajet cumulé vers les services sur une année. Total du douar : ${fmt(v.abi_total)} heures-personnes par an. Médiane régionale : ${fmt(abiMedian)} h par habitant.`}>
           ⏱ <b>≈ {fmt(v.abi_per_capita, v.abi_per_capita < 10 ? 1 : 0)} h</b> de trajet par an et par habitant <span className="muted">(hypothèse)</span>
         </div>
       )}
@@ -246,7 +248,7 @@ function VillageCard({ v, season, data }: { v: Village; season: Season; data: Da
         <span className="info" tabIndex={0} title={note} aria-label={note}>ⓘ</span>
       </div>
       <button className="btn" onClick={() => selectCommune(v.commune_code)}>
-        {v.commune_name_fr}{commune ? ` · priorité ${commune.r1_priority_rank}/${data.communes.length}` : ""} →
+        {v.commune_name_fr}{communeRank != null ? ` · priorité ${communeRank}/${communeTotal}` : ""} →
       </button>
     </>
   );
@@ -268,6 +270,8 @@ function communeSeason(vs: Village[], season: Season) {
 function CommuneCard({ c, data, season }: { c: Commune; data: DataBundle; season: Season }) {
   const router = useRouter();
   const vs = data.villages.filter((v) => v.commune_code === c.commune_code);
+  const communeRank = c.regional_priority_rank ?? c.r1_priority_rank;
+  const communeTotal = c.regional_priority_rank != null ? data.communes.length : data.communes.filter((x) => x.province === c.province).length;
   const S = communeSeason(vs, season);
   const t = CONFIG.thresholdMin;
   const pct = S.pct ?? 0;
@@ -278,7 +282,7 @@ function CommuneCard({ c, data, season }: { c: Commune; data: DataBundle; season
   return (
     <>
       <h2 className="cc-name">{c.commune_name_fr}</h2>
-      <div className="cc-sub"><span className="cc-prio">priorité {c.r1_priority_rank} / {data.communes.length}</span><span className="sub">{fmt(c.population)} hab. · {fmt(c.douars)} douars</span></div>
+      <div className="cc-sub"><span className="cc-prio">priorité {communeRank ?? "–"} / {communeTotal}</span><span className="sub">{fmt(c.population)} hab. · {fmt(c.douars)} douars{c.province ? ` · ${c.province}` : ""}</span></div>
       <div className="cc-big"><b>{fmt(S.pct)} %</b><span>des habitants à moins de {t === 60 ? "1 h" : `${t} min`} d&apos;un centre de santé, {when}</span></div>
       <div className="cc-bar"><i style={{ width: `${pct}%`, background: "#2ea078" }} /><i style={{ width: `${100 - pct}%`, background: "#c81e32" }} /></div>
       <div className="cc-lab"><span>{fmt(S.within)} à moins de 1 h</span><span style={{ color: "#c81e32" }}>{fmt(S.beyond)} au-delà</span></div>
@@ -302,7 +306,7 @@ function CommuneCard({ c, data, season }: { c: Commune; data: DataBundle; season
               ◆ {fmt(c.equity_intersection_douars)} douar{c.equity_intersection_douars > 1 ? "s" : ""} en double désavantage{c.equity_intersection_douars ? ` (${fmt(c.equity_intersection_population)} hab.)` : ""}
             </span>
           )}
-          {c.mean_school_eari != null && <span title="EARI école moyen pondéré par la population (151 écoles officielles)">🏫 EARI école moyen <b>{fmt(c.mean_school_eari)}</b></span>}
+          {c.mean_school_eari != null && <span title="EARI école moyen pondéré par la population (écoles officielles de la province)">🏫 EARI école moyen <b>{fmt(c.mean_school_eari)}</b></span>}
           {!!c.school_equity_intersection_douars && (
             <span className="dd" title="Douars avec beaucoup d'enfants ET une école très difficile d'accès (EARI école) — groupe d'équité des scénarios école">
               ◆ {fmt(c.school_equity_intersection_douars)} douar{c.school_equity_intersection_douars > 1 ? "s" : ""} école en double désavantage ({fmt(c.school_equity_intersection_population)} hab.)
@@ -363,10 +367,10 @@ export default function Card() {
             <>
               <span className="cdot" style={{ background: v.regional ? "#64748b" : v.level.color }} />
               <span dir="rtl" lang="ar" className="ar">{v.douar_name_ar || v.douar_code}</span>
-              {v.regional ? <span className="muted">· hors pilote</span> : <b style={{ color: v.level.color }}>· {v.eari != null ? `EARI ${fmt(v.eari)}` : `${fmt(v.isolation_score_winter)}/100`}</b>}
+              {v.regional ? <span className="muted">· hors analyse R1</span> : <b style={{ color: v.level.color }}>· {v.eari != null ? `EARI ${fmt(v.eari)}` : `${fmt(v.isolation_score_winter)}/100`}</b>}
             </>
           ) : (
-            <>{c!.commune_name_fr} <span className="muted">· priorité {c!.r1_priority_rank}/{data.communes.length}</span></>
+            <>{c!.commune_name_fr} <span className="muted">· priorité {c!.regional_priority_rank ?? c!.r1_priority_rank ?? "–"}/{c!.regional_priority_rank != null ? data.communes.length : data.communes.filter((x) => x.province === c!.province).length}</span></>
           )}
           <span className="chev">▾</span>
         </button>

@@ -55,7 +55,7 @@ const PAGE_META: Record<string, { label: string; prompts: string[] }> = {
   "/carte": {
     label: "Carte d'enclavement",
     prompts: [
-      "Quels douars sont prioritaires autour de Chefchaouen ?",
+      "Quels douars sont prioritaires dans la région TTH ?",
       "Combien de douars sont non localisés ?",
       "Compare Tassift et Bni Selmane.",
     ],
@@ -95,7 +95,7 @@ const PAGE_META: Record<string, { label: string; prompts: string[] }> = {
 };
 
 export const MISSIONS = [
-  { id: "dashboard", label: "Voir le tableau de bord", href: "/", detail: "La vue d'ensemble du pilote" },
+  { id: "dashboard", label: "Voir le tableau de bord", href: "/", detail: "La vue d'ensemble de la région TTH" },
   { id: "carte", label: "Explorer la carte", href: "/carte", detail: "Repérer les douars isolés" },
   { id: "douars", label: "Ouvrir les douars", href: "/douars", detail: "Lire une fiche détaillée" },
   { id: "scenarios", label: "Tester un scénario", href: "/scenarios", detail: "Comparer les plans d'investissement" },
@@ -408,7 +408,7 @@ export default function GlobalAssistant() {
                   <div className="ga-welcome">
                     <AiOrb size={46} className="ga-welcome-orb" />
                     <h3>Que cherchez-vous ?</h3>
-                    <p>Je réponds avec les données du pilote et de la région TTH. Chaque réponse indique ses sources.</p>
+                    <p>Je réponds avec les données des 8 provinces TTH. Chaque réponse indique ses sources.</p>
                     <div className="ga-prompts">
                       {page.prompts.map((prompt) => (
                         <button key={prompt} type="button" onClick={() => void send(prompt)} disabled={busy}>
