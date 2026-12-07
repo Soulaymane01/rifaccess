@@ -735,7 +735,7 @@ export default function MapView() {
 
   return (
     <>
-      <div id="map" ref={container} aria-label="Carte des douars" />
+      <div id="map" ref={container} role="region" aria-label="Carte des douars" />
       {failed && <div className="error glass-strong">MapLibre n&apos;a pas pu être chargé. Les panneaux fonctionnent, mais pas la carte.</div>}
       {tip && (
         <div className="tooltip" style={{ left: tip.x + 14, top: tip.y + 14 }}>

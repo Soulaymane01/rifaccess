@@ -52,7 +52,7 @@ export default function Sidebar() {
         </Link>
       </div>
 
-      <nav className="nav">
+      <nav className="nav" aria-label="Sections du dashboard">
         {NAV.map((item) => (
           <Link key={item.href} href={item.href} className={active(item.href) ? "on" : ""} aria-current={active(item.href) ? "page" : undefined} title={collapsed ? item.label : undefined}>
             <span className="nav-ico"><SidebarIcon name={item.icon} /></span>

@@ -42,10 +42,34 @@ const CORE_ASSETS = [
   "/data/layers/tth/manifest.json",
   "/data/layers/tth/r1_villages.csv",
   "/data/layers/tth/r1_communes.csv",
+  "/data/layers/tth/r2_plans.csv",
+  "/data/layers/tth/r2_sites.csv",
+  "/data/layers/tth/school_plans.csv",
+  "/data/layers/tth/school_sites.csv",
+  "/data/layers/access_health_summer.png",
+  "/data/layers/access_health_winter.png",
+  // Fallback tables for the Method page (small; the large gallery images are
+  // deliberately left to the network).
+  "/data/tables/desk_m1_by_confidence.csv",
+  "/data/tables/desk_rai_by_confidence.csv",
+  "/data/tables/desk_threshold_sensitivity.csv",
+  "/data/tables/desk_rank_stability.csv",
+  "/data/tables/m1_cv_metrics.csv",
+  "/data/tables/desk_equity.csv",
+  "/data/tables/m1_feature_importance.csv",
+  "/data/tables/feature_dictionary.csv",
+  "/data/tables/index_equity_groups.csv",
+  "/data/tables/index_top20_changes.csv",
+  "/data/tables/index_spike_summary.json",
+  "/data/tables/r2_sensitivity_summary.csv",
   // Legacy handoff fallback used when the consolidated TTH files are absent.
   "/data/handoff/manifest.json",
   "/data/handoff/r1_villages.csv",
   "/data/handoff/r1_communes.csv",
+  "/data/handoff/r2_plans.csv",
+  "/data/handoff/r2_sites.csv",
+  "/data/handoff/school_plans.csv",
+  "/data/handoff/school_sites.csv",
 ];
 
 // Replaced with a JSON array by scripts/build-sw.mjs.

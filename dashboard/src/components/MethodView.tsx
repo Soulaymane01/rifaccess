@@ -1,6 +1,7 @@
 "use client";
 // Méthode & limites: how the numbers are computed, and what they do not say (output/tables, desk validation).
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { CONFIG } from "@/lib/config";
 import { loadTables, type MethodTables, type SensRow } from "@/lib/data";
 import { fmt } from "@/lib/format";
@@ -141,6 +142,14 @@ const MAPS: Array<[string, string]> = [
 function Gallery() {
   const [open, setOpen] = useState<string | null>(null);
   const [missing, setMissing] = useState<Record<string, boolean>>({});
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   const shown = MAPS.filter(([f]) => !missing[f]);
   if (!shown.length) return null;
   return (
@@ -149,18 +158,19 @@ function Gallery() {
         {shown.map(([f, label]) => (
           <button key={f} type="button" className="gal-item" onClick={() => setOpen(f)} title={`${label} — cliquer pour agrandir`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={CONFIG.mapsBase + f} alt={label} onError={() => setMissing((m) => ({ ...m, [f]: true }))} />
+            <img src={CONFIG.mapsBase + f} alt="" onError={() => setMissing((m) => ({ ...m, [f]: true }))} />
             <span>{label}</span>
           </button>
         ))}
       </div>
       <p className="bn">Cartes produites par l&apos;équipe (dossier output/maps).</p>
-      {open && (
-        <div className="lightbox no-print" role="dialog" aria-label="Carte en grand" onClick={() => setOpen(null)}>
+      {open && mounted && createPortal(
+        <div className="lightbox no-print" role="dialog" aria-modal="true" aria-label="Carte en grand" onClick={() => setOpen(null)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={CONFIG.mapsBase + open} alt={MAPS.find(([f]) => f === open)?.[1] || ""} />
           <span>{MAPS.find(([f]) => f === open)?.[1]} · cliquer pour fermer</span>
-        </div>
+        </div>,
+        document.body,
       )}
     </section>
   );
@@ -250,7 +260,7 @@ export default function MethodView() {
   const generated = data.manifest.generated_at ? new Date(data.manifest.generated_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : null;
 
   return (
-    <section className="method-page method-only" id="method">
+    <section className="method-page method-only" id="method" role="main" aria-label="Méthode et limites">
       <div className="method-wrap">
         <header className="method-head method-card">
           <div className="method-head-main">
@@ -306,8 +316,8 @@ export default function MethodView() {
         </section>
 
         <div className="method-grid">
-          <main className="method-main">
-            <section className="method-card" id="method-coverage" data-method-section>
+          <div className="method-main">
+            <section className="method-card" id="method-coverage" data-method-section tabIndex={0} role="region" aria-label="Tableau de couverture TTH">
               <h2>0. Couverture TTH : {data.provinces.length} provinces, {fmt(data.villages.length + unlocated)} douars</h2>
               <p>Le même moteur d&apos;accès à deux étapes (marche Tobler anisotrope + réseau routier OSM) et le même modèle M1 pooled couvrent les huit provinces. Les douars sans coordonnées restent comptés mais ne reçoivent aucune valeur inventée.</p>
               <table className="bt">
@@ -440,10 +450,10 @@ export default function MethodView() {
             <ul>{Object.entries(lic).map(([k, v]) => <li key={k}><b>{k}</b> : {String(v)}</li>)}</ul>
           </section>
         )}
-          </main>
+          </div>
           <aside className="method-toc" aria-label="Sommaire de la méthode">
             <div className="method-toc-head"><b>Sommaire</b><span>Méthode &amp; limites</span></div>
-            <nav>
+            <nav aria-label="Sections de la méthode">
               {METHOD_TOC.map(([id, label]) => (
                 <a key={id} href={`#${id}`} className={active === id ? "on" : ""} onClick={() => setActive(id)}>{label}</a>
               ))}

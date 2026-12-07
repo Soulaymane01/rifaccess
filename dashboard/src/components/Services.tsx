@@ -9,11 +9,11 @@ export default function Services({ vs }: { vs: Village[] }) {
   if (!known.length) return null;
   const n = (f: (b: number) => boolean) => known.filter((v) => f(v.service_bundle as number)).length;
   const parts = [
-    { k: "5/5", c: "#2ea078", v: n((b) => b >= 5) },
-    { k: "4", c: "#7cbf6b", v: n((b) => b === 4) },
-    { k: "3", c: "#f0b429", v: n((b) => b === 3) },
-    { k: "1–2", c: "#e8692e", v: n((b) => b === 1 || b === 2) },
-    { k: "0", c: "#c81e32", v: n((b) => b <= 0) },
+    { k: "5/5", c: "#2ea078", tc: "#0f172a", v: n((b) => b >= 5) },
+    { k: "4", c: "#7cbf6b", tc: "#0f172a", v: n((b) => b === 4) },
+    { k: "3", c: "#f0b429", tc: "#0f172a", v: n((b) => b === 3) },
+    { k: "1–2", c: "#e8692e", tc: "#0f172a", v: n((b) => b === 1 || b === 2) },
+    { k: "0", c: "#c81e32", tc: "#ffffff", v: n((b) => b <= 0) },
   ].filter((x) => x.v > 0);
   const zero = n((b) => b <= 0);
   return (
@@ -21,7 +21,7 @@ export default function Services({ vs }: { vs: Village[] }) {
       <div className="svc-t">Services à portée en hiver (sur 5 : santé, hôpital, école, collège, route)</div>
       <div className="svc-bar">
         {parts.map((x) => (
-          <div key={x.k} style={{ flexGrow: x.v, background: x.c }} title={`${x.k} service(s) : ${fmt(x.v)} douars`}>
+          <div key={x.k} style={{ flexGrow: x.v, background: x.c, color: x.tc }} title={`${x.k} service(s) : ${fmt(x.v)} douars`}>
             {(100 * x.v) / known.length >= 7 ? `${x.k} · ${fmt(x.v)}` : ""}
           </div>
         ))}

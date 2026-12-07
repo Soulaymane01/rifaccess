@@ -5,7 +5,7 @@ import "./globals.css";
 import PwaRegister from "@/components/PwaRegister";
 
 export const metadata: Metadata = {
-  title: "RifAccess — Dashboard",
+  title: "Dashboard — RifAccess",
   description: "Indice d'accès rural : mesurer l'enclavement des douars et comparer les options d'investissement dans les 8 provinces TTH.",
   applicationName: "RifAccess",
   manifest: "/manifest.json",

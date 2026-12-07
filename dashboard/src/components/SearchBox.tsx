@@ -39,6 +39,7 @@ export default function SearchBox() {
       <span>🔍</span>
       <input
         id="search" type="search" placeholder="Douar, commune, code…" autoComplete="off" value={q}
+        aria-label="Rechercher un douar, une commune ou un code"
         onChange={(e) => { setQ(e.target.value); setItems(search(e.target.value)); setActive(-1); }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") { setActive((a) => Math.min(items.length - 1, a + 1)); e.preventDefault(); }

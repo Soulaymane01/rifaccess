@@ -236,7 +236,7 @@ export default function OverviewView() {
               </div>
               <Link href="/douars" className="dash-link">Tous les douars →</Link>
             </div>
-            <div className="dash-table-wrap">
+            <div className="dash-table-wrap" tabIndex={0} role="region" aria-label="Tableau des communes les plus touchées">
               <table className="dash-table" aria-label="Communes les plus touchées par l'enclavement hivernal">
                 <thead>
                   <tr>

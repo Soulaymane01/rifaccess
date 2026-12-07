@@ -18,6 +18,15 @@ import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
 
 const VIEWS = ["dash", "assistant", "map", "scen", "list", "brief", "method"] as const;
+const PAGE_TITLES: Record<View, string> = {
+  dash: "Dashboard",
+  assistant: "Assistant",
+  map: "Carte d'enclavement",
+  list: "Douars prioritaires",
+  scen: "Scénarios d'investissement",
+  brief: "Fiche de synthèse",
+  method: "Méthode & limites",
+};
 let loading: Promise<void> | null = null; // one load, even when React runs effects twice in dev
 
 export default function Dashboard({ page }: { page: View }) {
@@ -71,6 +80,11 @@ export default function Dashboard({ page }: { page: View }) {
 
   return (
     <div className={`app app-${page}`}>
+      {withMap && (
+        <main className="map-main">
+          <h1 className="sr-only">{PAGE_TITLES[page]}</h1>
+        </main>
+      )}
       {withMap && <MapView />}
       <Sidebar />
       {page === "dash" && <OverviewView />}

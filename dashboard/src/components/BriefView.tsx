@@ -165,7 +165,7 @@ export default function BriefView() {
   const regionHealthBase = (headline.r2_base_8m_60min ?? null) as Record<string, any> | null; // eslint-disable-line @typescript-eslint/no-explicit-any
 
   return (
-    <section className="brief brief-only" id="brief">
+    <section className="brief brief-only" id="brief" role="main" aria-label="Fiche de synthèse">
       <div className="brief-inner">
         <div className="brief-tools no-print">
           <label>Périmètre
@@ -260,7 +260,7 @@ export default function BriefView() {
                 <div><h2>{commune ? "Douars les plus isolés" : province ? "Communes prioritaires (province)" : "Communes prioritaires (TTH)"}</h2><p>{commune ? `Rang EARI · ${fmt(vs.length)} douars` : `Top 6 · ${fmt(communes.length)} communes`}</p></div>
                 <span className="brief-chip">Priorité</span>
               </div>
-              <div className="brief-table-wrap">
+              <div className="brief-table-wrap" tabIndex={0} role="region" aria-label={commune ? "Tableau des douars les plus isolés" : "Tableau des communes prioritaires"}>
                 {commune ? (
                   <table className="bt brief-table">
                     <thead><tr><th>Douar</th><th className="num">Hab.</th><th className="num">Santé ❄</th><th className="num">École ❄</th><th className="num">EARI</th><th>Conf.</th></tr></thead>
@@ -318,7 +318,7 @@ export default function BriefView() {
             {!province ? (
               regionHealthBase ? (
                 <>
-                  <div className="brief-table-wrap">
+                  <div className="brief-table-wrap" tabIndex={0} role="region" aria-label="Tableau des plans d'investissement santé (région)">
                     <table className="bt brief-table brief-invest-table">
                       <thead>
                         <tr><th>Plan</th><th className="num">Atteintes</th><th className="num">dont ◆</th><th className="num">Gain couv.</th><th className="num">Sites</th><th>Périmètre</th></tr>
@@ -347,7 +347,7 @@ export default function BriefView() {
               ) : <p className="bn">Agrégat régional indisponible.</p>
             ) : plans.length ? (
               <>
-                <div className="brief-table-wrap">
+                <div className="brief-table-wrap" tabIndex={0} role="region" aria-label="Tableau des plans d'investissement (province)">
                   <table className="bt brief-table brief-invest-table">
                     <thead>
                       <tr><th>Plan</th><th className="num">Atteintes</th><th className="num">dont ◆</th><th className="num">Couverture</th><th className="num">Coût / pers.</th><th>Sites</th><th>Terrain</th></tr>

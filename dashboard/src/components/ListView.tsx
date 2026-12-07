@@ -318,7 +318,7 @@ export default function ListView() {
                   const overSchool = Number(v.time_primary_school_winter_min) > CONFIG.scenarios.school.defaults.threshold;
                   return (
                     <Fragment key={v.douar_code}>
-                      <tr className={`list-row${open ? " open" : ""}`} tabIndex={0} aria-expanded={open} data-code={v.douar_code}
+                      <tr className={`list-row${open ? " open" : ""}`} tabIndex={0} data-code={v.douar_code}
                         onClick={() => openRow(v.douar_code)} onKeyDown={(e) => onRowKey(e, v.douar_code)}>
                         <td className="num">{fmt(v.regional_eari_rank ?? v.eari_rank ?? v.isolation_rank)}</td>
                         <td dir="rtl" lang="ar" className="ar">
