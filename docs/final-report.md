@@ -1,10 +1,17 @@
-# RifAccess — final report draft
+# RifAccess — Chefchaouen pilot final report (draft)
 
 **Project:** RifAccess / SihaMap, Datathon Data-Territoires 2026
 **Region:** Tanger-Tétouan-Al Hoceima
 **Pilot:** Chefchaouen province
 **Date:** 2026-11-24
+**Last data update:** 2026-11-28 (zero-fallback revision)
 **Validation status:** **desk-validated only** — no field visits, no interviews.
+
+> **Scope:** this report covers the **Chefchaouen pilot** (792 douars, 580 located,
+> 27 plans), which is the detailed methodological validation. The TTH-wide
+> 8-province product uses different numbers. Use
+> [canonical-numbers.md](canonical-numbers.md) for the official TTH figures and
+> [../RUN_GUIDE.md](../RUN_GUIDE.md) to run the full product.
 
 ---
 
@@ -35,9 +42,9 @@ The second finding is a trade-off, not a single answer. At 8 M MAD:
 
 | Plan | Total gain | People reached | Equity group newly covered |
 |---|---:|---:|---:|
-| Efficient | **+2.41 pp** | **8,440** | 0 |
-| Balanced | +1.77 pp | 6,192 | 985 |
-| Equity-first | +0.69 pp | 2,397 | **1,519** |
+| Efficient | **+3.49 pp** | **9,198** | 928 |
+| Balanced | +3.49 pp | 9,198 | 928 |
+| Equity-first | +1.88 pp | 4,969 | **1,462** |
 
 The cheapest coverage is not the fairest coverage. The tool makes that choice
 explicit instead of hiding it in a single ranking.
@@ -360,6 +367,13 @@ Key artifacts:
 ---
 
 ## 9. Ten-minute pitch outline
+
+> **This outline is the Chefchaouen pilot version.** For the TTH-wide pitch,
+> replace the pilot hook and pilot R2 numbers with the TTH values in
+> [canonical-numbers.md](canonical-numbers.md) (101,810 people beyond 60 min;
+> 8 M/60 efficient 28,087 / equity-first 14,251 / 4,591 equity). Keep the same
+> method, trade-off and limits narrative. A ready-to-use TTH demo script is in
+> [../RUN_GUIDE.md](../RUN_GUIDE.md) section 6.
 
 | # | Slide | Message |
 |---|---|---|

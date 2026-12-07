@@ -1,5 +1,7 @@
 # Decisions log
 
+> **Scope:** pilot-era decisions (Chefchaouen). The TTH scale-up and its current numbers are in [tth-ml-scaleup.md](tth-ml-scaleup.md) and [canonical-numbers.md](canonical-numbers.md).
+
 One line of rationale per decision. A decision without a reason is not closed.
 
 ## Accepted
@@ -17,7 +19,7 @@ One line of rationale per decision. A decision without a reason is not closed.
 | D-009 | Team roles: **Soulaymane** (ML + team lead), **Mohamed** (Geo), **Taha** (Platform), **Rim** (Product). | Four owners, one critical path; Geo and Platform pair on the access engine. | 2026-11-23 |
 | D-010 | Merge PR #1 as the **Chefchaouen pilot baseline**; performance and HCP correlation are follow-ups. | Stages 02–05 reproduce and the headline metrics match; the road-graph build is too slow for full TTH. | 2026-11-23 |
 | D-011 | M1 is a **surrogate** for the GIS; use GroupKFold by commune and calibrated intervals. | Random CV leaks neighbouring douars; raw quantile intervals under-cover (43% vs 80%). | 2026-11-23 |
-| D-012 | The **geoinfo bundle is verified**; the local `data/interim` remains the ML working copy, while the bundle is the shared reference. | 37/37 structural checks; headline metrics match after the zero-fallback revision. | 2026-11-28 |
+| D-012 | The **geoinfo bundle is verified**; the local `data/interim` remains the ML working copy, while the bundle is the shared reference. | Structural checks pass and headline metrics match after the zero-fallback revision; see `data-verification.md` for the final 33/33 check count. | 2026-11-28 |
 | D-013 | **Field visits and interviews are not possible**; all validation is desk-based. | Constraint. Use HCP distances, confidence tiers, sensitivity, backtesting and satellite spot checks; label results "desk-validated". | 2026-11-24 |
 | D-014 | Report R1 with **high-confidence-only** and **all-located** variants; use high-confidence for primary claims. | Medium tier has a larger winter gap (40.5 pp vs 22.7 pp) and a wider M1 interval; top-20 overlap is 18/20 once unlocated douars are removed. | 2026-11-28 |
 | D-015 | R2 **primary siting uses all 580 located demand points**; high-confidence-only is a sensitivity. R1 claims remain high-confidence (D-014). | Excluding the 126 medium-confidence douars removes **50,213 located people** and shrinks the 60-min gap from 38,534 to ~27,300, but hides part of the most isolated population. Siting is population coverage, not a location claim; unlocated douars are reported separately. | 2026-11-28 |

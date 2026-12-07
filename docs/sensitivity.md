@@ -1,5 +1,7 @@
 # Sensitivity analysis — R1 and R2
 
+> **Scope:** Chefchaouen pilot sensitivity analysis. TTH-wide product numbers are in [canonical-numbers.md](canonical-numbers.md).
+
 **Status:** rerun 2026-11-28 on the zero-fallback grid.
 **Question:** does the headline survive plausible changes in the assumptions?
 **Answer:** the **direction** of the result survives; the exact site coordinates do not.

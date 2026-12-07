@@ -1,189 +1,211 @@
 # RifAccess / SihaMap — Datathon Data-Territoires 2026
 
-**Region:** Tanger-Tétouan-Al Hoceima (TTH / TTA), Morocco
-**Question:** Where should we build or send a service so that the most isolated villages get access first?
+**Territoire :** Tanger-Tétouan-Al Hoceima (TTH / TTA), Maroc.
+**Question :** où implanter ou envoyer un service pour que les villages les plus isolés soient desservis en premier ?
+**Livrable :** dashboard web, API PostGIS/FastAPI, assistant RAG local, PWA installable et hors ligne.
 
-**Core flow:** Data → GIS → M1/R1 → M2 + OR/R2 → planner. The mobile convoy (R3) is an optional add-on.
-
----
-
-## Repository map
-
-```
-.
-├── config/
-│   ├── parameters.yml      # thresholds, weights, CRS, seasons
-│   └── sources.json        # every data source, URL, licence, status
-├── data/
-│   ├── raw/                # immutable downloads (git-ignored, manifest committed)
-│   ├── interim/            # cleaned and joined layers (git-ignored)
-│   ├── processed/          # analysis-ready outputs (git-ignored)
-│   └── external/           # third-party extracts (git-ignored)
-├── docs/
-│   ├── data.md             # inventory, links, first findings
-│   ├── team.md             # 4 roles, RACI, weekly focus
-│   ├── decisions.md        # accepted and open decisions
-│   ├── architecture/       # method + history
-│   ├── guides/             # plain-language guide
-│   ├── plan/               # four-week plan
-│   └── visuals/            # four visuals + A3 pack
-├── pipelines/              # 10 stages: boundaries → geolocate → access → features → M1 → M2 → validate
-├── src/rifaccess/          # shared Python package (config, geo helpers)
-├── scripts/
-│   ├── download_data.py    # manifest-driven downloader
-│   ├── check_data.py       # verifies the core set
-│   └── prepare_hcp.py      # douar table + verification maps
-├── tests/                  # smoke tests
-├── notebooks/              # engineering evidence + exploration
-├── output/
-│   ├── maps/               # verification maps
-│   ├── tables/             # province summary, later R1/R2 tables
-│   └── reports/            # one-page briefs
-├── models/                 # model artifacts + cards (git-ignored)
-├── Makefile
-├── pyproject.toml
-└── requirements.txt
-```
+> **Vous êtes juré ou pressé ?**
+> Suivez **[RUN_GUIDE.md](RUN_GUIDE.md)** : lancement Docker, URL, script de démo en 5 minutes et dépannage.
+> Les chiffres officiels et les pièges à éviter sont dans **[docs/canonical-numbers.md](docs/canonical-numbers.md)**.
 
 ---
 
-## Quick start
+## Deux périmètres, à ne jamais mélanger
+
+| Périmètre | Ce que c’est | Où le voir |
+|---|---|---|
+| **Produit TTH** | 8 provinces, 3 017 douars, 1 939 localisés, 1 078 sans coordonnées, 129 communes rurales, 1 382 463 habitants, **216 plans santé + 216 plans école** | Dashboard, API, PWA |
+| **Pilote Chefchaouen** | Validation méthodologique détaillée : 792 douars, 580 localisés, 212 sans coordonnées, 27 plans | Rapport final, one-page brief, docs de validation |
+
+**Chiffres d’impact TTH :** 101 810 personnes à plus de 60 min d’un centre de santé en hiver ; 30 235 enfants à plus de 30 min d’une école primaire ; 104 douars en double désavantage santé et 102 en double désavantage école.
+
+**Chiffres de validation pilote :** écart hiver de 22,7 pp en haute confiance (26,1 pp tous localisés) ; 38 534 personnes à plus de 60 min ; 13 383 enfants à plus de 30 min.
+
+Les tableaux complets, les sources et les règles d’usage sont dans **[docs/canonical-numbers.md](docs/canonical-numbers.md)**.
+
+---
+
+## Ce que fait le produit
+
+- **Dashboard** : vue TTH, KPI, exposition saisonnière, services, EARI, communes prioritaires, santé et école.
+- **Carte** : 1 939 douars localisés, pentes/relief, routes, saisons, itinéraires réels marche + véhicule, recherche et fiches douar/commune.
+- **Douars prioritaires** : table complète, recherche, filtres, détail, export CSV.
+- **Scénarios** : 27 plans par province (santé et école), budgets 4/8/12 M MAD, seuils 60/90/120 min, trade-off efficacité / équité, sites et contraintes.
+- **Fiche de synthèse** : région, province ou commune ; 6 KPI, carte EARI, plans, hypothèses, impression A4/PDF.
+- **Méthode & limites** : chaque indicateur, modèle, validation, sensibilité, licence et limite.
+- **Assistant RAG** : réponses sourcées sur les douars, agrégats, scénarios, modèles et définitions ; outils SQL déterministes, LLM local optionnel.
+- **PWA** : installation, plein écran, cache des routes/données, page hors ligne.
+
+---
+
+## Ce qui est déjà fait
+
+| Brique | État |
+|---|---|
+| Données TTH | 3 017 douars, 129 communes rurales, 146 polygones de communes, 1 502 équipements, DEM 30 m, 8 provinces ; géolocalisation avec niveaux de confiance |
+| Moteur d’accès | marche Tobler + réseau routier OSM, 5 services, 3 saisons, itinéraires réels marche + véhicule |
+| R1 / M1 | EARI, gap distance–accès, raisons d’isolement, M1 pooled avec validation spatiale et intervalles à 80 % |
+| M2 / R2 | sites candidats, contraintes aires protégées/crue, MCLP sous budget et équité ; 216 plans santé + 216 plans école |
+| Produit | dashboard, carte, liste, fiche, scénarios, méthode, assistant, PWA |
+| API / PostGIS | endpoints TTH, solveur de scénarios, healthcheck, contrat handoff v1.6.0 |
+| RAG | outils SQL, sources, streaming, LLM local optionnel |
+| Qualité | tests backend, typecheck/build, mobile, accessibilité Axe, PWA hors ligne |
+
+---
+
+## Démarrage rapide
+
+### A. Pile complète Docker — recommandé pour le jury
 
 ```bash
-# 1. Data — works with the system Python
-make data          # download 26 core files (~490 MB)
-make data-check    # verify 26/26
+docker compose up -d --build
+docker compose ps
+```
 
-# 2. Geo environment — Python 3.11 (the system 3.14 is too new for the geo stack)
-~/.pyenv/versions/3.11.9/bin/python -m venv .venv
+Attendez que `postgis` soit **healthy**, puis chargez les données PostGIS une fois :
+
+```bash
+docker compose exec api python scripts/01_load_postgis.py
+docker compose exec api python scripts/01_load_postgis.py --check
+```
+
+Ouvrez **http://localhost:5175/**.
+
+| Service | URL |
+|---|---|
+| Dashboard | http://localhost:5175/ |
+| API Swagger | http://localhost:8000/docs |
+| RAG Swagger | http://localhost:8001/docs |
+| Santé API | http://localhost:8000/api/v1/health |
+| Santé RAG | http://localhost:8001/api/v1/health |
+
+Le dashboard peut aussi fonctionner **sans API** (service arrêté) grâce au fallback fichiers ; dans Docker, chargez PostGIS avant la démo pour éviter une API vide. Le chargement est nécessaire pour l’API et le solveur en direct. Voir **[RUN_GUIDE.md](RUN_GUIDE.md)** pour les détails, Ollama, les ports et le dépannage.
+
+### B. Frontend seul — revue rapide
+
+```bash
+cd dashboard
+npm ci
+npm run dev
+```
+
+Ouvrez **http://localhost:5175/**. Le dashboard, la carte, la liste, la fiche, la méthode et les scénarios précalculés fonctionnent sans backend.
+
+### C. Build de production / PWA
+
+```bash
+cd dashboard
+npm ci
+npm run typecheck
+npm run build
+npm start
+```
+
+`npm start` sert `out/` sur **http://localhost:5175/**. Le service worker n’est enregistré qu’en production, jamais en `npm run dev`.
+
+---
+
+## Documentation
+
+| Document | Contenu |
+|---|---|
+| **[RUN_GUIDE.md](RUN_GUIDE.md)** | **Guide unique de lancement et de démo pour le jury** : prérequis, Docker, frontend seul, script 5 min, PWA, tests, dépannage. |
+| **[docs/canonical-numbers.md](docs/canonical-numbers.md)** | Chiffres officiels TTH et pilote, sources, erreurs à ne pas faire. |
+| **[dashboard/README.md](dashboard/README.md)** | Dashboard : routes, données, PWA, mobile, limites, structure du code. |
+| **[docs/final-report.md](docs/final-report.md)** | Rapport final du **pilote Chefchaouen** : constat, méthode, résultats, pitch. |
+| **[docs/system-report.md](docs/system-report.md)** | Rapport système : données, GIS, M1/R1, M2, R2, validation. |
+| **[docs/tth-ml-scaleup.md](docs/tth-ml-scaleup.md)** | Passage à l’échelle TTH : 8 provinces, M1 pooled, R1/M2/R2, handoffs. |
+| **[docs/platform-handoff.md](docs/platform-handoff.md)** | Contrat dashboard/API et démarrage de la stack plateforme. |
+| **[docs/rag-backend.md](docs/rag-backend.md)** | Assistant RAG : outils, sources, streaming, limites. |
+| **[docs/README.md](docs/README.md)** | Index complet de la documentation. |
+| **[docs/one-page-brief.md](docs/one-page-brief.md)** | Brief décideur du pilote Chefchaouen. |
+
+---
+
+## Structure du dépôt
+
+```text
+.
+├── RUN_GUIDE.md              # guide de lancement / démo (jury)
+├── README.md                 # ce fichier
+├── docker-compose.yml        # PostGIS + API + RAG + frontend
+├── Dockerfile                # backend FastAPI + frontend Nginx
+├── Makefile                  # raccourcis data / tests / dashboard
+├── api/                      # FastAPI, RAG, endpoints, sécurité
+├── src/rifaccess/            # package Python partagé (config, geo)
+├── pipelines/                # étapes data → GIS → M1/R1 → M2/R2
+├── scripts/                  # téléchargement, chargement PostGIS, checks
+├── tests/                    # tests API, intégrité, solveur, RAG
+├── output/
+│   ├── handoff/              # contrat CSV/JSON (pilote + 8 provinces)
+│   ├── tables/               # tables de validation / méthode
+│   └── maps/                 # cartes de restitution
+├── dashboard/                # Next.js 16 : dashboard + PWA
+│   ├── data/                 # couches dérivées suivies
+│   ├── public/               # manifest, SW, offline, icônes
+│   └── src/                  # pages, composants, store, data client
+├── docs/                     # documentation méthode, données, RAG, pitch
+└── config/                   # paramètres, sources, CRS
+```
+
+---
+
+## Statut (8 décembre 2026)
+
+- **Données TTH** : 3 017 douars, 1 939 localisés, 1 078 sans coordonnées, 129 communes, 8 provinces.
+- **Produit** : dashboard, carte, liste, fiche, scénarios, méthode, assistant, PWA.
+- **Plans** : 216 santé + 216 école (27 par province).
+- **API/PostGIS** : endpoints TTH, solveur de scénarios, healthcheck.
+- **RAG** : outils SQL, sources, streaming, LLM local optionnel.
+- **Qualité** : `npm run typecheck` et `npm run build` passent ; 133 tests backend passent, 1 skip attendu ; 7 routes sans erreur ; mobile 390×844 / 360×800 / 844×390 ; Axe 4.10.3 : 0 violation desktop/mobile ; Chrome : 0 erreur d’installabilité PWA ; hors ligne : 7 routes + scénarios + méthode.
+- **Limites** : validation desk uniquement, capacité/foncier/forêt non modélisés, coût 4 M MAD hypothèse, 1 078 douars sans coordonnées exclus des taux principaux, fond de carte externe.
+
+---
+
+## Reproduire l’analyse
+
+```bash
+# Données (si nécessaire)
+make data
+make data-check
+
+# Environnement Python 3.11
+python3.11 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-# 3. First clean tables and maps
-.venv/bin/python scripts/prepare_hcp.py
-
-# 4. Tests
+# Tests
 .venv/bin/pytest -q
+
+# Dashboard
+cd dashboard && npm ci && npm run dev
 ```
 
-### Quick start — Docker, PostGIS & FastAPI
-
-```bash
-# 1. Start PostGIS (port 5433) and FastAPI (port 8000)
-docker compose up -d
-
-# 2. (Optional) Re-run regional M1 inference across all 3,017 TTH douars
-make m1-regional
-
-# 3. Load master TTH layers, regional M1 predictions, and ML handoff into PostGIS
-make db-load        # or: make db-reload
-make db-check       # verify table row counts
-
-# 4. Run full test suite (API + PostGIS + optimizer + smoke tests)
-.venv/bin/pytest -v
-```
-
-- **Planner dashboard:** `make dashboard` → `http://localhost:5175/dashboard/` (handoff fallback works without the API)
-- **RAG backend:** `make rag-api` → `http://localhost:8001/docs` (JSON + SSE streaming, local Ollama, read-only PostGIS; see `docs/rag-backend.md`)
-- **Interactive API docs (Swagger UI):** `http://localhost:8000/docs`
-- **Health check:** `http://localhost:8000/api/v1/health`
-- **Platform handoff guide:** see [`docs/platform-handoff.md`](docs/platform-handoff.md)
+Les étapes détaillées des pipelines sont dans `pipelines/`, `docs/tth-ml-scaleup.md` et `docs/architecture/rifaccess-system-architecture.md`.
 
 ---
 
-## What is already done
+## Équipe
 
-| Item | Status |
-|---|---|
-| Core data | **28/28 files, 504.6 MB**, manifest with SHA-256 |
-| HCP douars | **3,017** douars, 8 provinces, 129 rural communes, 591 fractions |
-| HCP distances | 6 columns: paved road, carrossable road, primary, collège, lycée, health centre/hospital |
-| Communes | **146 polygons** from OSM `admin_level=8`, saved as GeoPackage |
-| Facilities | 883 health + 1,625 education points (HOT/OSM); 888 Healthsites points |
-| Terrain | 8 Copernicus DEM tiles, 30 m |
-| Population grid | WorldPop 2024, 100 m |
-| Maps | `output/maps/tth_communes.png`, `output/maps/tth_facilities.png` |
-| Tables | `output/tables/hcp_douars_by_province.csv` |
-| Geoinfo bundle | Verified 37/37; 146 communes, 3,017 douars, 792 access rows (580 located), metrics match |
-| M1 baseline | Ridge surrogate: spatial CV MAE **13.9 min**, R² **0.58**, conformal 80% interval |
-| Desk validation | Confidence-aware R1: high-confidence gap **22.7 pp** vs **26.1 pp** all located; top-20 stable **18/20**; 212 unlocated reported separately |
-| M2 candidate sites + suitability | 511 feasible; **474 eligible** after protected-area/100-yr-flood exclusions; 33 located health centres; AUC **0.934** / AP **0.650** |
-| R2 scenarios | 27 plans; 8M/60 efficient/balanced: **+3.49 pp**, 9,198 people, equity group **+928**; equity-first **+1.88 pp / 1,462 equity**; 60 min is the binding threshold; all-located demand primary; equity group = vulnerability ∩ EARI; protected/flood-100 excluded |
-| Isolation index | **EARI** adopted as the R1 priority/display index; old R1 score kept as reference; R2 health equity group = **vulnerability ∩ EARI** (29 douars / 9,697 people) |
-| Sensitivity | Direction robust to ±15 min, ±20% budget/cost and demand weights; exact sites are scenario-dependent |
-| School siting | Official **151 schools** (142 located); HCP **7–12** demand in 580 located douars; **62.6%** within 30 min, **13,383** beyond; 4M/30 efficient **+3.04 pp / 1,088 children** vs equity-first **298 equity children**; school EARI group = 35 douars / 1,653 children |
-| Capacity diagnostic | No beds/staff/classrooms; relative health pressure table + selected-site pressure (`docs/capacity.md`) |
-| Engineering evidence | Model-family comparisons, MCLP vs greedy/p-median/M2 ranking, executed notebooks (`docs/engineering-evidence.md`) |
-| Handoff package | Stable CSV/JSON contract for the dashboard/API in `output/handoff/` (schema v1.6.0, health + school, primary-age demand, EARI/equity/constraints, explicit unlocated counts) |
-| Platform API | PostGIS + FastAPI, TTH-wide douars/communes, **216 health + 216 school plans** (27 per province), pooled TTH M1; Docker stack documented in `docs/platform-handoff.md` |
-| Final report draft | `docs/final-report.md`: findings, trade-off, limits and 10-minute pitch outline |
-| System report | `docs/system-report.md`: data flow, both ML models, decision layer, validation and improvement roadmap |
-| TTH ML Phase B + C | 8 provinces, **3,906 candidate sites**, pooled TTH M1, per-province R1/M2/R2/schools/EARI/capacity and **8 handoff packages** (Chefchaouen at the root, 7 in `output/handoff/<slug>/`). Al Hoceima HCP attributes were repaired for 355/429 located douars; the remaining 74 keep genuine NaN. See [`docs/tth-ml-scaleup.md`](docs/tth-ml-scaleup.md) |
-
-The two data facts that matter most:
-
-1. **The HCP douar file has distances but no coordinates.** The distances are a ready-made validation layer.
-2. **The OSM/HOT facility points are urban-biased.** Official lists + geocoding + confidence are required.
-
-See **`docs/data.md`** for the full inventory, direct links and findings.
-
----
-
-## Visuals
-
-| File | What it is |
-|---|---|
-| `docs/visuals/rifaccess-village-story.png` | Non-technical one-village story |
-| `docs/visuals/rifaccess-technical-map.png` | Technical architecture with the tools |
-| `docs/visuals/rifaccess-geo-toolkit.png` | Geo concepts, tools and learning order |
-| `docs/visuals/rifaccess-plan.png` | Four-week visual plan |
-| `docs/visuals/rifaccess-visual-pack.pdf` | All four on A3 pages |
-| `docs/guides/rifaccess-simple-guide.pdf` | 7-page plain-language guide |
-| `docs/architecture/rifaccess-system-architecture.md` | Detailed method and architecture |
-
-The superseded originals are archived outside the repository at `/home/soulaymane/dev/Hackathons/datathon-docs` and are not tracked by git. See `docs/architecture/history.md`.
-
----
-
-## Team
-
-Four roles:
-
-| Name | Role | Owns |
+| Nom | Rôle | Périmètre |
 |---|---|---|
-| **Soulaymane** | **ML + Team Lead** | Feature store, M1/R1, M2, MCLP/p-median, validation |
-| **Mohamed** | **Geo** | Data, CRS, douar geolocation, cost surface, access engine |
-| **Taha** | **Platform** | Pipeline, PostGIS, API, deployment, reproducibility |
-| **Rim** | **Product** | Dashboard, MapLibre, UX, narrative, pitch |
+| **Soulaymane** | ML + Team Lead | Feature store, M1/R1, M2, MCLP, validation |
+| **Mohamed** | Geo | Données, CRS, géolocalisation des douars, coût surface, moteur d’accès |
+| **Taha** | Platform | Pipeline, PostGIS, API, déploiement, reproductibilité |
+| **Rim** | Product | Dashboard, MapLibre, UX, narration, pitch |
 
-See **`docs/team.md`** for the RACI, the weekly focus and the first 48 hours.
-
----
-
-## Plan
-
-The four-week plan:
-
-1. **Week 1 — Data:** CRS, commune crosswalk, douar geolocation, pilot province.
-2. **Week 2 — R1:** cost surface, walk + drive, E2SFCA, M1, first map.
-3. **Week 3 — R2:** candidate sites, M2, MCLP/p-median, dashboard.
-4. **Week 4 — Proof:** desk validation, sensitivity, report, pitch.
-
-See **`docs/plan/rifaccess-plan.md`** and **`docs/visuals/rifaccess-plan.png`**. The convoy is outside the critical path.
+Voir **[docs/team.md](docs/team.md)** pour le RACI et le planning.
 
 ---
 
-## Data
+## Limites et honnêteté
 
-- Machine-readable sources: `config/sources.json`
-- Download log: `data/raw/MANIFEST.csv`
-- Inventory and findings: `docs/data.md`
-- Download: `make data` or `python3 scripts/download_data.py --tier core`
-- Check: `make data-check`
+RifAccess est un **outil de priorisation**, pas un plan de construction :
 
----
+- pas de validation terrain ni d’entretiens ;
+- capacité, personnel, foncier et domaines forestiers manquants ;
+- coût de 4 M MAD par centre : hypothèse, et le portefeuille est sensible au coût ;
+- sites = options sous un scénario, pas des coordonnées définitives ;
+- 1 078 douars sans coordonnées (458 303 personnes) sont comptés séparément, jamais imputés ;
+- le fond satellite/terrain dépend d’internet ; la PWA garde les données et les couches locales.
 
-## Status
-
-**Data foundation:** done. **Access engine:** all 8 TTH provinces done (3,017 douars, 1,939 located). **M1:** pooled TTH model + per-province desk validation done. **M2 + R2:** done for the 8 provinces. **Sensitivity + handoff:** done. **School siting:** done with the official schools, HCP 7–12 demand and school EARI per province (same tier-agnostic matrix). **Constraints:** protected area + JRC 100-year flood excluded; forest/river/500-year flood flagged. **Capacity:** relative pressure diagnostic added; real beds/staff/classrooms are still missing. **PostGIS/API:** TTH-wide, verified end-to-end. **Dashboard:** TTH-wide region, province/commune scopes, 3,017 douars. **Next:** HCP data response, field validation and final pitch.
-
-The research core and PostGIS/API stack are complete for the TTH region. What remains is capacity/tenure data, field validation and the final pitch — not more model tuning.
+**Phrase de clôture :** *le trade-off est robuste ; les coordonnées sont un scénario, pas une certitude.*

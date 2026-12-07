@@ -1,9 +1,16 @@
-# RifAccess — How the ML and Decision System Works
+# RifAccess — Chefchaouen pilot: how the ML and decision system works
 
 **Pilot:** Chefchaouen province, Tanger-Tétouan-Al Hoceima, Morocco
 **Scope:** data → GIS access engine → M1/R1 → M2 → R2 decision layer → handoff
 **Status:** desk-validated prototype, no field visits or interviews
 **Date:** 2026-11-25
+**Last data update:** 2026-11-28 (zero-fallback revision)
+
+> **Scope:** this report describes the **Chefchaouen pilot**, the detailed
+> methodological validation. The TTH-wide 8-province product and its numbers are
+> in [tth-ml-scaleup.md](tth-ml-scaleup.md) and
+> [canonical-numbers.md](canonical-numbers.md). To run the product, see
+> [../RUN_GUIDE.md](../RUN_GUIDE.md).
 
 ---
 

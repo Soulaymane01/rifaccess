@@ -1,4 +1,10 @@
-# Coding plan — after the geoinfo handoff
+# Coding plan — historical snapshot (2026-11-24)
+
+> **Historical snapshot.** Some figures below were superseded by the final pilot
+> and TTH runs. For the current status, tests and numbers, use
+> [../../RUN_GUIDE.md](../../RUN_GUIDE.md) and
+> [../canonical-numbers.md](../canonical-numbers.md). This page is kept for the
+> project history, not as the current source of truth.
 
 **Date:** 2026-11-24
 **Branch:** `feat/ml-desk-validation-m2`
@@ -18,14 +24,14 @@
 | Cost surface | **Done (pilot)** | Chefchaouen 30 m, 3 seasons |
 | Access engine | **Done (pilot)** | 792 douars, 5 service tiers, 3 seasons, E2SFCA |
 | R1 | **Done (pilot)** | Access table, RAI, Isolation Gap, isolation scores |
-| M1 | **Baseline done** | Spatial CV MAE 15.4 min, R² 0.46, Spearman 0.77 |
-| Desk validation | **Done** | `../desk-validation.md`, 22.7 pp high-confidence gap |
-| M2 site suitability | **Done** | 523 sites; spatial AUC 0.954 / AP 0.814; `../m2-siting.md` |
-| R2 optimizer | **Done** | 27 plans; `../r2-scenarios.md` |
-| School siting | **Done** | Official 151 schools; HCP 7–12 demand; 58.6% within 30 min; 19,532 beyond; school EARI group 40 douars / 2,216 children; `../school-siting.md` |
+| M1 | **Done** | Pilot spatial CV MAE 13.9 min, R² 0.58; TTH pooled 13.8 / 0.57; see `../canonical-numbers.md` |
+| Desk validation | **Done** | `../desk-validation.md`, 22.7 pp high-confidence gap (pilot) |
+| M2 site suitability | **Done** | 511 feasible / 474 eligible pilot sites; spatial AUC 0.934 / AP 0.650; `../m2-siting.md` |
+| R2 optimizer | **Done** | 27 plans (pilot); 216 health + 216 school TTH-wide; `../r2-scenarios.md` |
+| School siting | **Done** | Official 151 schools; HCP 7–12 demand; 62.6% within 30 min; 13,383 beyond; school EARI group 35 douars / 1,653 children (pilot); `../school-siting.md` |
 | API / PostGIS | **Health + school endpoints done** | schema v1.6.0; EARI/equity/constraint fields; `/school-scenarios`; `prediction_source`; reload required |
-| Dashboard | **In progress** | Rim; school endpoints and `prediction_source` are ready |
-| Tests | **73 passed, 1 skipped with PostGIS** (36 passed, 37 skipped without a DB; the skip is the expected missing-matrix 503 check because the matrix is present) | smoke + optimizer + normalization + handoff + school API + live solver + constraints + index + PostGIS/API integration |
+| Dashboard | **Done** | TTH-wide dashboard; see `../dashboard/README.md` |
+| Tests | **Current:** 133 passed, 1 skipped | See `../RUN_GUIDE.md`; the skip is the expected missing-matrix 503 check because the matrix is present |
 | Field validation | **Impossible** | replaced by desk validation |
 
 **Known blockers / caveats**
@@ -132,9 +138,9 @@
 
 - Reuse the tier-agnostic site×douar matrix (no new matrix).
 - 151 official MENPS primary schools; 473 new candidate sites (>1 km), 435 eligible after constraints.
-- School presence model: spatial AUC 0.951 / AP 0.934.
-- Baseline: 58.6% of the HCP 7–12 cohort within 30 min; 19,532 beyond.
-- School EARI equity group: 40 douars / 2,216 children.
+- School presence model: spatial AUC 0.945 (pilot manifest).
+- Baseline: 62.6% of the HCP 7–12 cohort within 30 min; 13,383 beyond.
+- School EARI equity group: 35 douars / 1,653 children.
 - 27 scenarios at 2/4/6 M MAD × 15/30/45 min × efficient/balanced/equity-first.
 - See `../school-siting.md`.
 

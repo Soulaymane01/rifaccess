@@ -1,9 +1,13 @@
-# RifAccess — one-page brief
+# RifAccess — Chefchaouen pilot one-page brief
 
 **For:** Direction régionale de la santé / regional planning team
 **Pilot:** Chefchaouen province, Tanger-Tétouan-Al Hoceima
 **Date:** 2026-11-28
 **Status:** desk-validated prototype — not a field survey
+
+> **Scope:** this brief covers the **Chefchaouen pilot** (792 douars, 580 located,
+> 27 plans). The TTH-wide 8-province product uses different numbers; see
+> [canonical-numbers.md](canonical-numbers.md) and [../RUN_GUIDE.md](../RUN_GUIDE.md).
 
 ---
 

@@ -1,5 +1,7 @@
 # Capacity — what can and cannot be modelled
 
+> **Scope:** Chefchaouen pilot capacity diagnostic (relative pressure only; no beds/staff/classroom counts). TTH product context: [canonical-numbers.md](canonical-numbers.md).
+
 **Status:** diagnostic added 2026-11-26.
 **Inputs:** `health_facility_capacity_chefchaouen.csv`, `douars_access_chefchaouen.parquet`, `r2_sites.csv`.
 **Script:** `pipelines/17_capacity_pressure.py`.

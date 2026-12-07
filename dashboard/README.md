@@ -3,11 +3,16 @@
 Interactive dashboard that turns the R1 diagnosis and the R2 investment scenarios into a tool a
 planner can use: where people are isolated, why, and where to invest.
 
+> **To run and demo the project:** [../RUN_GUIDE.md](../RUN_GUIDE.md).
+> **Official numbers (TTH vs pilot):** [../docs/canonical-numbers.md](../docs/canonical-numbers.md).
+> This README covers the dashboard only; the project-wide overview is [../README.md](../README.md).
+
 **Region:** Tanger-Tétouan-Al Hoceima (TTH) — 3,017 douars (1,939 located, 1,078 unlocated), 129 rural communes, 1,382,463 people.
 **Pilot:** Chefchaouen — 792 douars (580 located, 212 unlocated), 27 rural communes; detailed route geometries and the historical raster access layer.
 **Owner:** Rim (product / frontend).
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · MapLibre GL 6.20.
 **Contract:** handoff schema 1.6.0 (EARI, school EARI, nullable geometry, `unlocated` tier).
+**Last updated:** 2026-12-08.
 
 > The dashboard must work without its author. Everything it shows comes from versioned files or
 > from the platform API — no notebook, no manual step.
@@ -19,7 +24,7 @@ planner can use: where people are isolated, why, and where to invest.
 Requires Node.js 20.9 or later. From the `dashboard/` folder:
 
 ```bash
-npm install        # once
+npm ci             # once
 npm run dev        # http://localhost:5175
 ```
 
@@ -80,7 +85,7 @@ PWA files: `public/manifest.json`, `public/sw.js`, `public/offline.html`, `publi
 | **Map measure** | Direct distance plus a terrain-aware walking estimate: samples the Copernicus DEM along the line, applies Tobler slope speed, reports D+/D−, altitude range and profile, and multiplies by a season factor calibrated from the TTH walk legs (summer ×1.00, winter ≈×1.50, heavy snow from the TTH service ratios). Clearly labelled off-road; switching the dashboard season updates the estimate. |
 | **Itineraries (Trajet)** | The douar card draws the real walking + driving route to the nearest **hospital**, **health centre** or **official primary school** for the 8 TTH provinces. Walking legs are dashed orange, the driving leg is solid blue, and map labels show each leg's time and the destination. An **ambulance** (hospital/health) or **school bus** (school) follows the route and stops at the destination. Route data is one file per province and destination; times match the access tables (max difference < 1.1 min in the generation gate). |
 | **Priority douars** | Full-width, map-free data workspace for all TTH douars: KPI strip, search, province/commune/level/confidence filters, sortable table with regional rank, EARI, summer/winter health times, school EARI, services, vulnerability and confidence; clicking a row unfolds the full douar profile with CSV export. |
-| **Investment scenarios** | Health-centre and primary-school plans for each TTH province, budget and threshold. The province selector scopes the 27 precomputed plans; the three objectives (efficient, balanced, equity-first) are shown as a trade-off, with before/after figures and the selected sites on the map. Selected sites are clickable on the map (★) and in the Sites tab, opening a site sheet with plan, cost, coordinates, plan benefit, screening flags and raw constraint distances. Live solving when the API is available. |
+| **Investment scenarios** | Health-centre and primary-school plans for each TTH province, budget and threshold. The province selector scopes the **27 precomputed plans per province** (216 health + 216 school TTH-wide); the three objectives (efficient, balanced, equity-first) are shown as a trade-off, with before/after figures and the selected sites on the map. Selected sites are clickable on the map (★) and in the Sites tab, opening a site sheet with plan, cost, coordinates, plan benefit, screening flags and raw constraint distances. Live solving when the API is available. |
 | **Synthesis report** | Full-width decision report for the whole TTH region, one province or one commune: six headline KPIs, EARI mini-map, priority communes, three health plans with coverage and site screening (province scope), school access, assumptions, limits and sources. Print/PDF keeps a compact A4 layout. |
 | **Method & limits** | Full-width methodology reference with a TTH coverage table by province, summary KPIs, a sticky section index, distance-vs-access gap, EARI construction, calculation chain, pooled TTH M1 metrics, pilot validation detail by confidence tier, SHAP drivers, threshold/season/scenario sensitivity, rank stability, equity, team maps, assumptions, caveats, licences and print/PDF. |
 
@@ -246,6 +251,8 @@ The map mounts on the map and scenario routes; the priority-douars page is a ded
 - The access surface exists for summer and moderate winter only; the severe-snow toggle shows the moderate-winter surface, labelled as such.
 - Some douars lack summer / severe-winter values for health, school or college (version differences in the working files).
 - The map needs internet access; prepare screenshots or a recording as an offline fallback for demos.
+- The PWA caches the app shell, routes, scenario CSVs, Method tables and access rasters (≈10 MB), but **not** the external basemap/terrain tiles nor the large Method gallery images (5–6 MB each). Offline, the local vector layers and data remain usable.
+- The Docker full stack needs a one-time PostGIS load for API data and live solving; if the API is running with an empty database, load the data before the demo (or stop the API to force the files fallback).
 - R3 (mobile convoy) is not implemented — optional, outside the critical path.
 - The protected-area, forest, river and flood polygon overlays remain Chefchaouen pilot layers; the candidate-site flags used by scenarios are TTH-wide.
 - 1,078 TTH douars (458,303 people; including the 212 Chefchaouen douars) have no coordinates. They are excluded from the map and access indicators and reported separately; they are never imputed.

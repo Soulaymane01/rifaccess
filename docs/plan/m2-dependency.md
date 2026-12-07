@@ -1,5 +1,10 @@
 # M2 dependency — site × douar travel-time matrix
 
+> **Final pilot matrix:** the validated R2 run uses **511 candidate sites × 580
+> located douars = 296,380 rows** (474 eligible after constraints). See
+> `../r2-scenarios.md`. The 414,216-row request below is the historical first
+> request and is kept as an audit trail.
+
 **Status:** **RESOLVED 2026-11-24.** Matrix received from Geo: 414,216 rows
 (523 × 792), no missing values; validation gate **0.0024 min** median difference
 vs Stage 05. R2 results: `../r2-scenarios.md`. The request below is kept as

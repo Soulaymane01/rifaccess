@@ -1,9 +1,11 @@
 # TTH ML scale-up — Phase B + Phase C
 
-**Status:** Phase B and Phase C complete for the seven new provinces.
-Chefchaouen remains the untouched pilot baseline.
+**Status:** Phase B and Phase C complete for the seven new provinces; integrated
+into the TTH-wide product. Chefchaouen remains the pilot validation baseline.
 
-**Branch:** `feat/tth-ml-scaleup`
+> **Official TTH numbers:** [canonical-numbers.md](canonical-numbers.md).
+> **Run/demo the product:** [../RUN_GUIDE.md](../RUN_GUIDE.md).
+> **Dashboard documentation:** [../dashboard/README.md](../dashboard/README.md).
 
 ## Scope
 

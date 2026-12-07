@@ -1,5 +1,7 @@
 # Engineering evidence — why these models and algorithms
 
+> **Scope:** Chefchaouen pilot evidence. TTH-wide product numbers are in [canonical-numbers.md](canonical-numbers.md).
+
 **Purpose.** This page records the model-selection and algorithm-selection
 evidence behind RifAccess. It is not a second model; it is the audit trail for
 the choices already made in the pipeline.
