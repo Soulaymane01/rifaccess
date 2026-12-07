@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b3b66" />
+  <meta name="robots" content="noindex" />
+  <title>Hors ligne — RifAccess</title>
+  <style>
+    :root { color-scheme: light; --ink: #0f172a; --muted: #475569; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: grid; place-items: center; padding: 24px;
+      padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 0%, rgba(20, 184, 166, .18), transparent 42%),
+        radial-gradient(circle at 100% 100%, rgba(37, 99, 235, .14), transparent 46%),
+        #eef3f9;
+    }
+    .card {
+      width: min(430px, 100%); padding: 30px 26px 26px; text-align: center;
+      background: rgba(255, 255, 255, .94); border: 1px solid #dbe4ef; border-radius: 22px;
+      box-shadow: 0 22px 60px rgba(15, 23, 42, .16);
+    }
+    .logo {
+      width: 76px; height: 76px; margin: 0 auto 18px; display: block;
+      border-radius: 20px; box-shadow: 0 10px 24px rgba(11, 59, 102, .24);
+    }
+    .eyebrow {
+      margin: 0 0 8px; color: #0f766e; font-size: 11px; font-weight: 800;
+      letter-spacing: .14em; text-transform: uppercase;
+    }
+    h1 { margin: 0 0 10px; font-size: clamp(24px, 7vw, 30px); line-height: 1.1; letter-spacing: -.02em; }
+    p { margin: 0 auto 20px; max-width: 34ch; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+    .actions { display: grid; gap: 9px; }
+    button, a {
+      display: flex; align-items: center; justify-content: center; min-height: 46px;
+      padding: 12px 16px; border-radius: 13px; font: inherit; font-size: 14px; font-weight: 700;
+      text-decoration: none; cursor: pointer;
+    }
+    button { border: 0; color: #fff; background: linear-gradient(100deg, #0b3b66, #1d4ed8); box-shadow: 0 8px 20px rgba(37, 99, 235, .28); }
+    a { color: #0f766e; border: 1px solid #cfe8e4; background: #f0fdfa; }
+    button:focus-visible, a:focus-visible { outline: 3px solid rgba(20, 184, 166, .45); outline-offset: 2px; }
+    .hint { margin: 18px 0 0; font-size: 11.5px; color: #64748b; }
+    .status { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 11.5px; color: #64748b; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #dc2626; }
+    body.online .dot { background: #10b981; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <svg class="logo" viewBox="0 0 48 48" role="img" aria-label="RifAccess">
+      <defs>
+        <linearGradient id="offline-bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#0b3b66" />
+          <stop offset=".58" stop-color="#0f766e" />
+          <stop offset="1" stop-color="#14b8a6" />
+        </linearGradient>
+        <clipPath id="offline-clip"><rect width="48" height="48" rx="13" /></clipPath>
+      </defs>
+      <g clip-path="url(#offline-clip)">
+        <rect width="48" height="48" rx="13" fill="url(#offline-bg)" />
+        <path d="M4 42V32.5L18.5 15l6 9 4.8-6.5L43 33v9Z" fill="#07293d" opacity=".82" />
+        <path d="M4 32.5 18.5 15l6 9 4.8-6.5L43 33" fill="none" stroke="#e0f2fe" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M9 41c5-2 7.6-5.2 12-7.4 4.3-2.2 7-6.1 8.3-14.6" fill="none" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round" stroke-dasharray=".1 4.6" />
+        <circle cx="29.3" cy="16.2" r="3.1" fill="#f59e0b" stroke="#e0f2fe" stroke-width="1.7" />
+      </g>
+    </svg>
+    <p class="eyebrow">RifAccess</p>
+    <h1>Vous êtes hors ligne</h1>
+    <p>Les pages principales et les données TTH essentielles restent disponibles. La carte de fond nécessite une connexion.</p>
+    <div class="actions">
+      <button type="button" onclick="location.reload()">Réessayer</button>
+      <a href="/">Revenir au dashboard</a>
+    </div>
+    <p class="status"><span class="dot" aria-hidden="true"></span><span id="status-text">Connexion indisponible</span></p>
+    <p class="hint">Astuce : ajoutez RifAccess à l’écran d’accueil pour un accès plein écran.</p>
+  </main>
+  <script>
+    (function () {
+      function refresh() {
+        document.body.classList.toggle("online", navigator.onLine);
+        document.getElementById("status-text").textContent = navigator.onLine
+          ? "Connexion rétablie — vous pouvez réessayer"
+          : "Connexion indisponible";
+      }
+      window.addEventListener("online", refresh);
+      window.addEventListener("offline", refresh);
+      refresh();
+    })();
+  </script>
+</body>
+</html>

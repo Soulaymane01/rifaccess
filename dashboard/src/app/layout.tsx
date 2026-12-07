@@ -1,11 +1,37 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
+import PwaRegister from "@/components/PwaRegister";
 
 export const metadata: Metadata = {
   title: "RifAccess — Dashboard",
   description: "Indice d'accès rural : mesurer l'enclavement des douars et comparer les options d'investissement dans les 8 provinces TTH.",
+  applicationName: "RifAccess",
+  manifest: "/manifest.json",
+  formatDetection: { telephone: false },
+  appleWebApp: {
+    capable: true,
+    title: "RifAccess",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  other: {
+    "mobile-web-app-capable": "yes",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#0b3b66",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -33,6 +59,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             __html: `try{if(localStorage.getItem("rifaccess-sidebar-collapsed")==="1")document.body.classList.add("side-collapsed")}catch(e){}`,
           }}
         />
+        <PwaRegister />
         {children}
       </body>
     </html>

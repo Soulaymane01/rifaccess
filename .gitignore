@@ -129,7 +129,12 @@ dist/
 Thumbs.db
 
 # Next.js dashboard generated data
-dashboard/public/
+dashboard/public/*
+!dashboard/public/manifest.json
+!dashboard/public/sw.js
+!dashboard/public/offline.html
+!dashboard/public/icons/
+!dashboard/public/icons/*.png
 
 # TTH scale-up outputs (Stages 06-10)
 !output/tables/m1_cv_metrics_*.csv
