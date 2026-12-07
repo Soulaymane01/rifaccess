@@ -38,7 +38,7 @@ export default function SearchBox() {
     <div className="pill search">
       <span>🔍</span>
       <input
-        id="search" type="search" placeholder="Rechercher un douar, une commune, un code…" autoComplete="off" value={q}
+        id="search" type="search" placeholder="Douar, commune, code…" autoComplete="off" value={q}
         onChange={(e) => { setQ(e.target.value); setItems(search(e.target.value)); setActive(-1); }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") { setActive((a) => Math.min(items.length - 1, a + 1)); e.preventDefault(); }

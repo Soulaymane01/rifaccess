@@ -36,6 +36,20 @@ npm run dev        # http://localhost:5175
 
 Each sidebar item is a real route: `/` (dashboard), `/assistant` (RAG assistant), `/carte` (map), `/douars`, `/scenarios`, `/brief` and `/method`. The old single-page static version has been removed.
 
+### Mobile layout
+
+Below **700 px** (and on phone landscape up to 950 × 520), the interface switches to a phone-first layout:
+
+- the sidebar becomes a **bottom navigation bar** with icons and short labels;
+- the map/scenario dock becomes a **bottom sheet above that bar**, with labelled tabs;
+- the map top bar keeps a compact region chip, full-width search and season selector;
+- dashboard, priority list, brief, method and assistant pages use the full width and stop above the bottom bar;
+- the floating assistant button is hidden because the bottom bar already exposes the Assistant page;
+- the scenario map fits the selected province without the desktop-side padding;
+- tables remain horizontally scrollable inside their cards.
+
+Tested at 390 × 844, 360 × 800 and 844 × 390.
+
 ---
 
 ## Screens

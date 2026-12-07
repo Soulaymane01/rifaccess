@@ -55,12 +55,14 @@ export default function MapDock() {
             className={`dock-tab${dock.open && dock.tab === tab.id ? " on" : ""}`}
             aria-selected={dock.open && dock.tab === tab.id}
             aria-controls="map-dock-panel"
+            aria-label={tab.label}
             title={tab.label}
             onClick={() => choose(tab.id)}
           >
             <DockIcon name={tab.icon} />
             {tab.id === "place" && hasPlace && (!dock.open || dock.tab !== "place") && <i className="dock-dot" aria-hidden="true" />}
             {tab.id === "display" && winterHint && (!dock.open || dock.tab !== "display") && <i className="dock-dot" aria-hidden="true" />}
+            <span className="dock-tab-label" aria-hidden="true">{tab.label}</span>
             <span className="dock-tip">{tab.label}</span>
           </button>
         ))}

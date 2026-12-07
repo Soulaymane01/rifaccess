@@ -146,7 +146,7 @@ export default function AssistantView() {
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: streaming ? "auto" : "smooth" });
+    if (el && messages.length) el.scrollTo({ top: el.scrollHeight, behavior: streaming ? "auto" : "smooth" });
   }, [messages, streaming]);
 
   useEffect(() => () => { abortRef.current?.abort(); }, []);
@@ -411,7 +411,7 @@ export default function AssistantView() {
               value={input}
               placeholder={
                 online
-                  ? "Posez votre question sur RifAccess…"
+                  ? "Posez votre question…"
                   : degraded
                     ? "Base PostGIS indisponible — seules les questions générales restent accessibles."
                     : "L'assistant local est indisponible — réessayez après reconnexion."

@@ -4,15 +4,15 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo, SidebarIcon, type SidebarIconName } from "./icons";
 
-type NavItem = { href: string; label: string; icon: SidebarIconName };
+type NavItem = { href: string; label: string; short: string; icon: SidebarIconName };
 
 const NAV: NavItem[] = [
-  { href: "/", label: "Dashboard", icon: "dashboard" },
-  { href: "/assistant", label: "Assistant", icon: "assistant" },
-  { href: "/carte", label: "Carte d'enclavement", icon: "map" },
-  { href: "/douars", label: "Douars prioritaires", icon: "douars" },
-  { href: "/scenarios", label: "Scénarios d'investissement", icon: "scenarios" },
-  { href: "/brief", label: "Fiche de synthèse", icon: "brief" },
+  { href: "/", label: "Dashboard", short: "Dashboard", icon: "dashboard" },
+  { href: "/assistant", label: "Assistant", short: "Assistant", icon: "assistant" },
+  { href: "/carte", label: "Carte d'enclavement", short: "Carte", icon: "map" },
+  { href: "/douars", label: "Douars prioritaires", short: "Douars", icon: "douars" },
+  { href: "/scenarios", label: "Scénarios d'investissement", short: "Scénarios", icon: "scenarios" },
+  { href: "/brief", label: "Fiche de synthèse", short: "Brief", icon: "brief" },
 ];
 
 const STORAGE_KEY = "rifaccess-sidebar-collapsed";
@@ -57,6 +57,7 @@ export default function Sidebar() {
           <Link key={item.href} href={item.href} className={active(item.href) ? "on" : ""} aria-current={active(item.href) ? "page" : undefined} title={collapsed ? item.label : undefined}>
             <span className="nav-ico"><SidebarIcon name={item.icon} /></span>
             <span className="nav-label">{item.label}</span>
+            <span className="nav-label-mobile">{item.short}</span>
           </Link>
         ))}
       </nav>
@@ -65,6 +66,7 @@ export default function Sidebar() {
         <Link href="/method" className={`side-help${active("/method") ? " on" : ""}`} aria-current={active("/method") ? "page" : undefined} title="Méthode, sources, limites et hypothèses">
           <span className="nav-ico"><SidebarIcon name="help" /></span>
           <span className="help-label">Aide &amp; méthodologie</span>
+          <span className="help-label-mobile">Méthode</span>
         </Link>
         <button
           type="button"

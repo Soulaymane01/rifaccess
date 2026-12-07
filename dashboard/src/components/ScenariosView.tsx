@@ -151,10 +151,15 @@ export default function ScenariosView() {
   // left of the scenario dock when it is open on a wide screen.
   useEffect(() => {
     setState({ sites });
+    const mobile = typeof window !== "undefined" && (window.innerWidth < 700 || (window.innerWidth <= 950 && window.innerHeight <= 520));
     const wideDock = dockOpen && (typeof window === "undefined" || window.innerWidth >= 1100);
-    flyToSites(sites, wideDock
-      ? { top: 90, bottom: 80, left: 300, right: 480 }
-      : { top: 90, bottom: 80, left: 300, right: 80 });
+    // On phones the desktop left padding (for the old left panel) leaves no
+    // room for the map and makes fitBounds zoom out to Europe/Atlantic scale.
+    flyToSites(sites, mobile
+      ? { top: 90, bottom: dockOpen ? Math.round(Math.min(400, window.innerHeight * 0.48)) : 90, left: 24, right: 24 }
+      : wideDock
+        ? { top: 90, bottom: 80, left: 300, right: 480 }
+        : { top: 90, bottom: 80, left: 300, right: 80 });
   }, [siteKey, dockOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => setState({ sites: [] }), []);
 
@@ -209,10 +214,12 @@ export default function ScenariosView() {
             className={`dock-tab${dockOpen && dockTab === tab.id ? " on" : ""}`}
             aria-selected={dockOpen && dockTab === tab.id}
             aria-controls="scen-dock-panel"
+            aria-label={tab.label}
             title={tab.label}
             onClick={() => chooseTab(tab.id)}
           >
             <DockIcon name={tab.icon} />
+            <span className="dock-tab-label" aria-hidden="true">{tab.label}</span>
             <span className="dock-tip">{tab.label}</span>
           </button>
         ))}
