@@ -1,23 +1,26 @@
 # Data notice
 
-This repository is the **RifAccess / SihaMap** submission for the
-**Datathon Data-Territoires 2026**. It is public so the jury can inspect,
-clone and run the prototype.
+This repository is the **RifAccess** submission for the **Datathon
+Data-Territoires 2026**. It is public so the jury can inspect, clone and run the
+prototype.
 
 ## HCP data
 
 Some source files were provided directly by the **Haut-Commissariat au Plan
 (HCP)** for the Datathon. The raw HCP files are **not committed** to this
-repository. Derived tables in `output/handoff/`, `output/tables/`,
-`dashboard/data/` and the cleaned-data archive are provided **for jury
-evaluation only**. They must not be redistributed or reused outside the
-Datathon without HCP permission.
+repository. Derived tables in `output/handoff/`, `output/tables/` and
+`dashboard/data/` are provided **for jury evaluation only**. They must not be
+redistributed or reused outside the Datathon without HCP permission.
+
+The cleaned-data archive (`rifaccess_tth_cleaned_data.zip`) is **not published in
+the GitHub release**. It is transmitted directly to the jury by email because it
+contains sensitive HCP-derived layers.
 
 ## Other sources
 
 OpenStreetMap / HOT (ODbL), Copernicus DEM, JRC CEMS-GLOFAS, MENPS, MSPS,
 Healthsites and WorldPop are used under their respective licences. The exact
-links, licences and SHA-256 manifests are in:
+links and licences are in:
 
 - `config/sources.json`
 - `data/raw/MANIFEST.csv`
@@ -32,7 +35,6 @@ the team for any other use.
 
 ## Integrity
 
-The submission tag and the data archive checksum are listed in the submission
-email and in `docs/canonical-numbers.md` (for the figures) and the release notes
-(for the archive). Do not modify a released artefact; open an issue or a pull
-request instead.
+The submission tag is `datathon-2026-submission`. Do not modify a released
+artefact; open an issue or a pull request instead. The repository has no
+published data archive; data is provided separately by email.
