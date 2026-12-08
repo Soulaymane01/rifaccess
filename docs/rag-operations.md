@@ -25,7 +25,7 @@
 Verify:
 
 ```bash
-cd /home/soulaymane/dev/Hackathons/Datathon
+cd /path/to/rifaccess
 
 ss -ltn | grep -E ':5433|:8001|:8002|:11434'
 ollama list

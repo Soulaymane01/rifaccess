@@ -104,7 +104,7 @@ Each visual also exists as `.svg` (editable) and `.pdf` (one page).
 The superseded originals — the first combined plan, the whiteboard photos, the original source notes and the earlier one-page overview — are stored **outside the repository** at:
 
 ```text
-/home/soulaymane/dev/Hackathons/datathon-docs/
+../../datathon-docs/
 ```
 
 They are not tracked by git. See [architecture/history.md](architecture/history.md) for what each file was and why it was replaced.

@@ -53,6 +53,7 @@ Le rapport méthodologique détaillé porte sur le **pilote Chefchaouen** ; le d
 ### Option frontend seul
 
 - Node.js **20.9 ou plus** (`node -v`).
+- Le dépôt : `git clone https://github.com/Soulaymane01/rifaccess.git && cd rifaccess`.
 - npm.
 - Aucun backend n’est nécessaire pour consulter le dashboard, la carte, la liste, les scénarios précalculés, la fiche et la méthode.
 

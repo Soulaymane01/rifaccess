@@ -3,7 +3,7 @@
 This document records the first version of the project and explains why the current architecture replaced it. The original files are **not** in the repository; they are stored at:
 
 ```
-/home/soulaymane/dev/Hackathons/datathon-docs/
+../../../datathon-docs/
 ```
 
 ## 1. The original combined plan

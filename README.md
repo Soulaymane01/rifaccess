@@ -4,6 +4,9 @@
 **Question :** où implanter ou envoyer un service pour que les villages les plus isolés soient desservis en premier ?
 **Livrable :** dashboard web, API PostGIS/FastAPI, assistant RAG local, PWA installable et hors ligne.
 
+**Dépôt public :** <https://github.com/Soulaymane01/rifaccess>
+**Notice données :** [DATA_NOTICE.md](DATA_NOTICE.md)
+
 > **Vous êtes juré ou pressé ?**
 > Suivez **[RUN_GUIDE.md](RUN_GUIDE.md)** : lancement Docker, URL, script de démo en 5 minutes et dépannage.
 > Les chiffres officiels et les pièges à éviter sont dans **[docs/canonical-numbers.md](docs/canonical-numbers.md)**.
